@@ -252,7 +252,6 @@
   }
   /* the contents changed: refresh everything that depends on them */
   function retoc(b) {
-    chapters();
     b.toc.forEach((t) => (t[3] = headY(t[1], t[2])?.[1] || 0));
     open = {};
     sec = -1;
@@ -361,11 +360,10 @@
     });
   });
 
-  /* the book's scrollbar has a piece for each chapter. Pointing at it names the chapter and page there, clicking goes there */
+  /* the book's scrollbar fills in as you read. Pointing at it names the page and chapter there, clicking goes there */
   const KNOB = 40,
     lane = $('place');
-  let parts = [],
-    hush,
+  let hush,
     hover = false,
     grab = null;
   const most = () => Math.max(1, view.scrollHeight - view.clientHeight),
@@ -373,23 +371,11 @@
     toY = (top) => (Math.min(1, top / most()) * run() + KNOB / 2) | 0,
     toTop = (y) => Math.max(0, Math.min(1, (y - KNOB / 2) / run())) * most();
   const chapterAt = (p) => book.toc.filter((t) => t[0] < 2 && t[2] <= p).reduce((a, t) => (a && a[2] > t[2] ? a : t), null);
-  function chapters() {
-    if (!book || gone() || !lane.clientHeight) return;
-    /* chapters, with their sections or parts when there are few enough to tell apart */
-    let from = book.toc.filter((t) => t[0] < 2);
-    if (from.length > 40) from = book.toc.filter((t) => !t[0]);
-    if (from.length > 40) from = [];
-    const starts = [0];
-    for (const y of from.map((t) => toY(view.children[t[2] - 1].offsetTop)).sort((a, b) => a - b))
-      if (y - starts.at(-1) >= 9 && lane.clientHeight - y >= 9) starts.push(y);
-    parts = starts.map((y, i) => [y, (starts[i + 1] ?? lane.clientHeight + 3) - 3]);
-    $('chs').innerHTML = parts.map(([a, b]) => `<i style="top:${a}px;height:${b - a}px"></i>`).join('');
-    place();
-  }
   function place() {
+    if (!book || gone() || !lane.clientHeight) return;
     const y = toY(view.scrollTop);
     $('knob').style.top = y - KNOB / 2 + 'px';
-    parts.forEach(([a, b], i) => $('chs').children[i].style.setProperty('--past', Math.max(0, Math.min(b - a, y - a)) + 'px'));
+    $('past').style.height = y + 'px';
   }
   /* name the chapter and page at a height on the scrollbar, or where the reader is */
   function tell(y) {
@@ -400,15 +386,11 @@
     el.innerHTML = `${ch ? `<b>${esc(ch[1])}</b>` : ''}<span>Page ${esc(label(p))}, ${Math.round(((p - 1) / Math.max(1, book.count - 1)) * 100)}%</span>`;
     el.style.top = Math.max(24, Math.min(lane.clientHeight - 24, at)) + 'px';
     el.classList.add('on');
-    parts.forEach(([a, b], i) => $('chs').children[i].classList.toggle('at', at >= a && at < b + 3));
     clearTimeout(hush);
   }
   const quiet = (ms) => {
     clearTimeout(hush);
-    hush = setTimeout(() => {
-      $('here').classList.remove('on');
-      for (const i of $('chs').children) i.classList.remove('at');
-    }, ms);
+    hush = setTimeout(() => $('here').classList.remove('on'), ms);
   };
   view.addEventListener('scroll', () => {
     if (!book || gone()) return;
@@ -449,7 +431,7 @@
     if (!grab) quiet(150);
   });
   lane.addEventListener('wheel', (e) => (view.scrollTop += e.deltaY), { passive: true });
-  new ResizeObserver(chapters).observe(lane);
+  new ResizeObserver(place).observe(lane);
 
   /* pages */
   const cx = document.createElement('canvas').getContext('2d');
@@ -1458,7 +1440,7 @@ Open section: ${t ? t[1] : ''}. Open page: ${label(n.page)}.
     }
     if (!wide()) {
       app.style.gridTemplateColumns = '';
-      chapters();
+      place();
       return;
     }
     const [a, b, W] = widths();
@@ -1475,7 +1457,7 @@ Open section: ${t ? t[1] : ''}. Open page: ${label(n.page)}.
       $(g).setAttribute('aria-valuemin', lo);
       $(g).setAttribute('aria-valuemax', Math.round(hi));
     });
-    chapters();
+    place();
   }
   /* redraw PDF pages that are now shown larger than they were drawn */
   let st2;
@@ -1614,7 +1596,7 @@ Open section: ${t ? t[1] : ''}. Open page: ${label(n.page)}.
     st.z = Math.max(0.6, Math.min(2, +z.toFixed(1)));
     view.style.setProperty('--z', st.z);
     $('zl').textContent = Math.round(st.z * 100) + '%';
-    chapters();
+    place();
     jumping = performance.now();
     view.scrollTop = el.offsetTop + f * el.offsetHeight;
     spot = pos();
@@ -1708,7 +1690,6 @@ Open section: ${t ? t[1] : ''}. Open page: ${label(n.page)}.
     );
     [...view.children].forEach((c) => io.observe(c));
     drawToc();
-    chapters();
     secs(b);
     libs().then(() => {
       if (book !== b) return;

@@ -1827,7 +1827,7 @@ button.bt:hover {
 :is(#t, .pv, .katex-display)::-webkit-scrollbar-track-piece {
   background: none;
 }
-/* the book's own scrollbar: one piece for each chapter, kept clear of the handle that resizes the columns */
+/* the book's own scrollbar: kept clear of the handle that resizes the columns */
 #view {
   margin-right: 38px;
   scrollbar-width: none;
@@ -1852,27 +1852,15 @@ button.bt:hover {
   touch-action: none;
   user-select: none;
 }
-#chs i {
+#track {
   position: absolute;
-  left: 8px;
-  right: 8px;
+  inset: 0 8px;
   overflow: hidden;
-  border-radius: 3px;
+  border-radius: 4px;
   background: var(--sbrest);
-  transition:
-    left 0.1s,
-    right 0.1s;
 }
-#chs i::before {
-  content: '';
-  position: absolute;
-  inset: 0 0 auto;
-  height: var(--past, 0);
+#past {
   background: var(--sbpast);
-}
-#chs i.at {
-  left: 5px;
-  right: 5px;
 }
 #knob {
   position: absolute;
