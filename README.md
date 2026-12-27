@@ -32,12 +32,13 @@ The installer replaces any older version it finds, and keeps notes, settings and
 
 ## Where things are
 
-| Folder               | What it holds                                                                                              |
-| -------------------- | ---------------------------------------------------------------------------------------------------------- |
-| `src/`               | The main process: windows and menus, the list of textbooks, saved notes, and requests to Gemini and Claude |
-| `app/`               | The page: library, reader, notes and chat                                                                  |
-| `scripts/vendor.mjs` | Copies PDF.js, KaTeX, MathLive and the fonts into `app/vendor` so the app works offline                    |
-| `test/`              | End-to-end tests that run the real app with made-up books and stand-ins for the Gemini and Claude APIs     |
+| Folder               | What it holds                                                                                                        |
+| -------------------- | -------------------------------------------------------------------------------------------------------------------- |
+| `src/`               | The main process: windows and menus, the list of textbooks, saved notes, and requests to Gemini and Claude           |
+| `app/`               | The page: library, reader, notes and chat                                                                            |
+| `scripts/vendor.mjs` | Copies PDF.js, KaTeX, MathLive and the fonts into `app/vendor` so the app works offline                              |
+| `prototype/`         | What the browser prototype on claude.ai needs instead of the main process. `npm run prototype` builds it from `app/` |
+| `test/`              | End-to-end tests that run the real app with made-up books and stand-ins for the Gemini and Claude APIs               |
 
 ## Your data
 

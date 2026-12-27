@@ -1,7 +1,7 @@
 {
   "name": "fermat",
   "productName": "Fermat",
-  "version": "0.2.1",
+  "version": "0.3.0",
   "description": "A desktop reader for math textbooks, with an assistant beside the page",
   "author": "Rishi Pappu",
   "private": true,
