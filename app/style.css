@@ -18,6 +18,8 @@
   --chip: #ffdf9e;
   --chipink: #5c3900;
   --edge: #93727c;
+  --toast: #26111a;
+  --toastink: #fff;
   --bad: #a3231b;
   --hover: #f8edef;
 }
@@ -55,6 +57,8 @@
   --chip: #5d420f;
   --chipink: #ffe2a3;
   --edge: #977480;
+  --toast: #f6eaed;
+  --toastink: #26111a;
   --focus: #f08aa2;
   --bad: #ffb4a8;
 }
@@ -644,9 +648,9 @@ button {
   gap: 0 10px;
   width: 100%;
   text-align: left;
-  padding: 8px;
-  border-radius: 6px;
-  border-bottom: 1px solid var(--line);
+  padding: 10px 8px;
+  border-radius: 0;
+  border-bottom: 1px solid var(--edge);
 }
 .item:hover {
   background: var(--hover);
@@ -898,7 +902,19 @@ button {
   margin: 0 14px 10px;
   padding: 4px 6px 4px 14px;
   border-radius: 9px;
-  background: var(--hover);
+  background: var(--toast);
+  color: var(--toastink);
+  box-shadow: 0 4px 14px #0004;
+}
+#undo .ghost {
+  color: inherit;
+}
+#undo .ghost:hover {
+  background: color-mix(in srgb, currentColor 16%, transparent);
+}
+#ub {
+  text-decoration: underline;
+  text-underline-offset: 3px;
 }
 #undo[hidden] {
   display: none;
@@ -1062,9 +1078,21 @@ select:is(#look, #model, #service) {
 .wait .sk {
   height: 12px;
 }
-.shot img:not([src]) {
+.pv img:not([src]),
+.pv img[src] + .ph {
+  display: none;
+}
+.ph {
+  display: grid;
+  place-items: center;
   width: 100%;
-  height: 130px;
+  min-height: 96px;
+  max-height: 230px;
+  padding: 8px;
+  border-radius: 3px;
+  color: var(--ink);
+  font-size: 13px;
+  text-align: center;
   background: linear-gradient(90deg, var(--s1) 30%, var(--s2) 50%, var(--s1) 70%) 0 0/300% 100%;
   animation: sk 1.4s linear infinite;
 }
@@ -1461,8 +1489,8 @@ button.bt:hover {
   width: 100%;
   text-align: left;
   padding: 13px 10px;
-  border-bottom: 1px solid var(--line);
-  border-radius: 6px;
+  border-bottom: 1px solid var(--edge);
+  border-radius: 0;
 }
 .nn:hover {
   background: var(--hover);
@@ -1829,8 +1857,12 @@ button.bt:hover {
 }
 #rail,
 #lt,
-#nt {
+#nt,
+:root:not([data-mode='dark']) #undo {
   --focus: #ffb9c8;
+}
+[data-mode='dark'] #undo {
+  --focus: #c8325c;
 }
 #rail,
 #toc {

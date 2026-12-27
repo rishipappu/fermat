@@ -722,8 +722,6 @@
     const b = book;
     if (!online() || !b) return;
     getSelection().removeAllRanges();
-    const L = await Promise.all(parts.map(([p]) => b.lines(p).catch(() => [])));
-    if (b !== book) return;
     const k = parts.length,
       name = k > 1 ? `Selected area across ${k} pages` : 'Selected area';
     propose({
@@ -732,14 +730,24 @@
       more: Object.fromEntries(parts.slice(1).map(([p, q]) => [p, [q]])),
       kind: 'area',
       label: name,
-      text:
+      text: name,
+    });
+    /* the selection shows at once; its text is read meanwhile, and a question waits for it */
+    const n = st.draft;
+    const read = Promise.all(parts.map(([p]) => b.lines(p).catch(() => []))).then((L) => {
+      n.text =
         parts
           .map(([, q], i) => textIn(L[i], q))
           .filter(Boolean)
           .join('\n\n')
-          .slice(0, k > 1 ? 14000 : 4000) || name,
+          .slice(0, k > 1 ? 14000 : 4000) || name;
+      texts.delete(n.id);
+      save();
     });
+    texts.set(n.id, read);
+    await read;
   }
+  const texts = new Map();
   const shots = new Map();
   async function crops(n, b = book) {
     return Promise.all(
@@ -775,6 +783,13 @@
     });
     return c;
   }
+  /* the selection's picture, or a placeholder of the same shape until it is drawn */
+  function preview(n) {
+    const src = shots.get(n.id),
+      q = [n.rects[0], ...Object.values(n.more || {}).map((a) => a[0])],
+      shape = q[0][2] / (q.reduce((sum, r) => sum + r[3], 0) * book.ar);
+    return `<span class="pv"><img data-shot="${esc(n.id)}" alt="${esc(n.label)}"${src ? ` src="${src}"` : ''}><span class="ph" style="aspect-ratio:${shape.toFixed(3)}"><span><span class="spin"></span>Loading your selection…</span></span></span>`;
+  }
   async function showShot(n) {
     const k = n.id;
     try {
@@ -782,7 +797,11 @@
       document.querySelectorAll(`img[data-shot="${k}"]`).forEach((i) => {
         i.src = shots.get(k);
       });
-    } catch {}
+    } catch {
+      document.querySelectorAll(`img[data-shot="${k}"] + .ph`).forEach((e) => {
+        e.textContent = 'The preview could not be drawn';
+      });
+    }
   }
   let drawn = 0;
   let stopDrag = null,
@@ -1167,7 +1186,7 @@
       (n.kind === 'book'
         ? ''
         : n.kind
-          ? `<button class="shot${pagesOf(n).length > 1 ? ' long' : ''}" id="jump" title="Go to page"><span class="pv"><img data-shot="${esc(n.id)}" alt="${esc(n.label)}"></span><b>${esc(n.label)}</b></button>`
+          ? `<button class="shot${pagesOf(n).length > 1 ? ' long' : ''}" id="jump" title="Go to page">${preview(n)}<b>${esc(n.label)}</b></button>`
           : `<button class="quote" id="jump" title="Go to passage">${qt(n)}</button>`) +
       `<span class="meta">${n.kind === 'book' ? 'About the whole book, started on page' : Object.keys(n.more || {}).length ? 'Pages' : 'Page'} ${esc(label(n.page))}${Object.keys(n.more || {}).length ? ' to ' + esc(label(pagesOf(n).at(-1))) : ''}</span>${dr && n.kind === 'figure' && !n.msgs.length ? '<p class="tip">To pick out text inside it instead, drag across that text now.</p>' : ''}` +
       n.msgs
@@ -1474,6 +1493,7 @@
       }
       if (bk !== book) throw {};
       const t = book.toc[secAt(n.page, topY(n) || 12)];
+      await texts.get(n.id);
       await Promise.all([n.page - 1, n.page].map((p) => (p > 0 ? bk.lines(p).catch(() => []) : [])));
       const plan = bk.toc
         .filter((t) => t[0] < 3)
