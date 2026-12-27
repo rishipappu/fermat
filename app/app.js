@@ -21,7 +21,8 @@
       c = (s, k) => (s.length > k ? s.slice(0, k).replace(/\s+\S*$/, '') + '…' : s);
     return c((q ? (n.label ? n.label + ': ' : '') + q : h ? h[0] : n.text).replace(/[$\\{}]/g, ''), 46);
   };
-  const PRE = ['Explain this', 'Give an example', 'Explain that more simply'];
+  /* the sample prompts, with the older wording that saved notes may hold */
+  const PRE = ['Explain this', 'Provide an example', 'Give an example', 'Explain that more simply'];
   {
     const s = store.get(KEY);
     if (s && Array.isArray(s.notes)) st = { ...st, ...s };
@@ -31,6 +32,7 @@
     n.msgs = n.msgs.filter((m) => !m.busy || m.content);
     n.msgs.forEach((m) => {
       delete m.busy;
+      delete m.from;
     });
   });
   const save = () => store.set(KEY, st);
@@ -333,6 +335,18 @@
     }
     save();
   }
+  /* the page being read and how far down it, in percent: the one a third of the way down the window */
+  function reading(top = view.scrollTop) {
+    const y = top + view.clientHeight * 0.35,
+      c = view.children;
+    let a = 0,
+      b = c.length - 1;
+    while (a < b) {
+      const m = (a + b + 1) >> 1;
+      c[m].offsetTop <= y ? (a = m) : (b = m - 1);
+    }
+    return [a + 1, ((y - c[a].offsetTop) / c[a].offsetHeight) * 100];
+  }
   let raf = 0;
   view.addEventListener('scroll', () => {
     if (raf || !book) return;
@@ -341,17 +355,83 @@
       if (!book || gone()) return;
       if (performance.now() - jumping < 250) return;
       spot = pos();
-      const y = view.scrollTop + view.clientHeight * 0.35,
-        c = view.children;
-      let a = 0,
-        b = c.length - 1;
-      while (a < b) {
-        const m = (a + b + 1) >> 1;
-        c[m].offsetTop <= y ? (a = m) : (b = m - 1);
-      }
-      setCur(a + 1, secAt(a + 1, ((y - c[a].offsetTop) / c[a].offsetHeight) * 100));
+      const [p, y] = reading();
+      setCur(p, secAt(p, y));
     });
   });
+
+  /* the book's scrollbar fills in as you read. Pointing at it names the page and chapter there, clicking goes there */
+  const KNOB = 40,
+    lane = $('place');
+  let hush,
+    hover = false,
+    grab = null;
+  const most = () => Math.max(1, view.scrollHeight - view.clientHeight),
+    run = () => Math.max(1, lane.clientHeight - KNOB),
+    toY = (top) => (Math.min(1, top / most()) * run() + KNOB / 2) | 0,
+    toTop = (y) => Math.max(0, Math.min(1, (y - KNOB / 2) / run())) * most();
+  const chapterAt = (p) => book.toc.filter((t) => t[0] < 2 && t[2] <= p).reduce((a, t) => (a && a[2] > t[2] ? a : t), null);
+  function place() {
+    if (!book || gone() || !lane.clientHeight) return;
+    const y = toY(view.scrollTop);
+    $('knob').style.top = y - KNOB / 2 + 'px';
+    $('past').style.height = y + 'px';
+  }
+  /* name the chapter and page at a height on the scrollbar, or where the reader is */
+  function tell(y) {
+    const p = y === undefined ? reading()[0] : reading(toTop(y))[0],
+      at = y ?? toY(view.scrollTop),
+      ch = chapterAt(p),
+      el = $('here');
+    el.innerHTML = `${ch ? `<b>${esc(ch[1])}</b>` : ''}<span>Page ${esc(label(p))}, ${Math.round(((p - 1) / Math.max(1, book.count - 1)) * 100)}%</span>`;
+    el.style.top = Math.max(24, Math.min(lane.clientHeight - 24, at)) + 'px';
+    el.classList.add('on');
+    clearTimeout(hush);
+  }
+  const quiet = (ms) => {
+    clearTimeout(hush);
+    hush = setTimeout(() => $('here').classList.remove('on'), ms);
+  };
+  view.addEventListener('scroll', () => {
+    if (!book || gone()) return;
+    place();
+    if (hover && !grab) return;
+    tell();
+    if (!grab) quiet(1200);
+  });
+  const laneY = (e) => e.clientY - lane.getBoundingClientRect().top;
+  lane.addEventListener('pointerdown', (e) => {
+    if (e.button || !book) return;
+    e.preventDefault();
+    lane.setPointerCapture(e.pointerId);
+    lane.classList.add('drag');
+    const y = laneY(e),
+      now = toY(view.scrollTop);
+    /* holding the handle keeps it under the pointer; anywhere else brings it there */
+    grab = { off: Math.abs(y - now) <= KNOB / 2 ? y - now : 0 };
+    if (!grab.off && y !== now) view.scrollTop = toTop(y);
+    tell();
+  });
+  lane.addEventListener('pointermove', (e) => {
+    if (!book) return;
+    if (grab) view.scrollTop = toTop(laneY(e) - grab.off);
+    else if (e.pointerType === 'mouse') {
+      hover = true;
+      const y = laneY(e);
+      Math.abs(y - toY(view.scrollTop)) <= KNOB / 2 ? tell() : tell(y);
+    }
+  });
+  lane.addEventListener('lostpointercapture', () => {
+    grab = null;
+    lane.classList.remove('drag');
+    if (!hover) quiet(1200);
+  });
+  lane.addEventListener('pointerleave', () => {
+    hover = false;
+    if (!grab) quiet(150);
+  });
+  lane.addEventListener('wheel', (e) => (view.scrollTop += e.deltaY), { passive: true });
+  new ResizeObserver(place).observe(lane);
 
   /* pages */
   const cx = document.createElement('canvas').getContext('2d');
@@ -587,6 +667,7 @@
     )
       return;
     if (d?.msgs.length) st.prev = d;
+    noUndo();
     st.draft = {
       id: 'n' + Date.now(),
       book: book.id,
@@ -641,8 +722,6 @@
     const b = book;
     if (!online() || !b) return;
     getSelection().removeAllRanges();
-    const L = await Promise.all(parts.map(([p]) => b.lines(p).catch(() => [])));
-    if (b !== book) return;
     const k = parts.length,
       name = k > 1 ? `Selected area across ${k} pages` : 'Selected area';
     propose({
@@ -651,14 +730,24 @@
       more: Object.fromEntries(parts.slice(1).map(([p, q]) => [p, [q]])),
       kind: 'area',
       label: name,
-      text:
+      text: name,
+    });
+    /* the selection shows at once; its text is read meanwhile, and a question waits for it */
+    const n = st.draft;
+    const read = Promise.all(parts.map(([p]) => b.lines(p).catch(() => []))).then((L) => {
+      n.text =
         parts
           .map(([, q], i) => textIn(L[i], q))
           .filter(Boolean)
           .join('\n\n')
-          .slice(0, k > 1 ? 14000 : 4000) || name,
+          .slice(0, k > 1 ? 14000 : 4000) || name;
+      texts.delete(n.id);
+      save();
     });
+    texts.set(n.id, read);
+    await read;
   }
+  const texts = new Map();
   const shots = new Map();
   async function crops(n, b = book) {
     return Promise.all(
@@ -694,6 +783,13 @@
     });
     return c;
   }
+  /* the selection's picture, or a placeholder of the same shape until it is drawn */
+  function preview(n) {
+    const src = shots.get(n.id),
+      q = [n.rects[0], ...Object.values(n.more || {}).map((a) => a[0])],
+      shape = q[0][2] / (q.reduce((sum, r) => sum + r[3], 0) * book.ar);
+    return `<span class="pv"><img data-shot="${esc(n.id)}" alt="${esc(n.label)}"${src ? ` src="${src}"` : ''}><span class="ph" style="aspect-ratio:${shape.toFixed(3)}"><span><span class="spin"></span>Loading your selection…</span></span></span>`;
+  }
   async function showShot(n) {
     const k = n.id;
     try {
@@ -701,20 +797,50 @@
       document.querySelectorAll(`img[data-shot="${k}"]`).forEach((i) => {
         i.src = shots.get(k);
       });
-    } catch {}
+    } catch {
+      document.querySelectorAll(`img[data-shot="${k}"] + .ph`).forEach((e) => {
+        e.textContent = 'The preview could not be drawn';
+      });
+    }
   }
   let drawn = 0;
-  let stopDrag = null;
+  let stopDrag = null,
+    stopKeys = null;
+  /* draw the box being selected, one piece on each page it covers */
+  const outline = (parts) => {
+    const old = new Set(view.querySelectorAll('.lasso'));
+    parts.forEach(([k, o], i) => {
+      const el = view.children[k - 1];
+      let n = el.querySelector('.lasso');
+      if (!n) {
+        n = document.createElement('div');
+        el.append(n);
+      }
+      old.delete(n);
+      n.className = 'lasso' + (i ? ' cutt' : '') + (i < parts.length - 1 ? ' cutb' : '');
+      n.style.cssText = `left:${o[0]}%;top:${o[1]}%;width:${o[2]}%;height:${o[3]}%`;
+    });
+    old.forEach((n) => n.remove());
+  };
   const area = (on) => {
-    if (!on) stopDrag?.();
+    if (!on) {
+      stopDrag?.();
+      stopKeys?.();
+    }
     view.classList.toggle('area', on);
     $('area').setAttribute('aria-pressed', on);
   };
-  $('area').onclick = () => area(!view.classList.contains('area'));
+  $('area').onclick = (e) => {
+    const on = !view.classList.contains('area');
+    area(on);
+    /* pressed with a key, so the box is moved with keys too */
+    if (on && !e.detail) boxKeys();
+  };
   /* the box is kept as two points, each a page and a place on it, so it holds while the book scrolls under it */
   const SPAN = 5,
     EDGE = 48;
   view.addEventListener('pointerdown', (e) => {
+    stopKeys?.();
     if (!view.classList.contains('area') || e.button || stopDrag) return;
     const pg = e.target.closest('.page');
     if (!pg) return;
@@ -777,19 +903,7 @@
           y1 = k === t[0] ? t[2] : 100;
         parts.push([k, [x, y0, w, y1 - y0].map((v) => +v.toFixed(2))]);
       }
-      const old = new Set(view.querySelectorAll('.lasso'));
-      parts.forEach(([k, o], i) => {
-        const el = view.children[k - 1];
-        let n = el.querySelector('.lasso');
-        if (!n) {
-          n = document.createElement('div');
-          el.append(n);
-        }
-        old.delete(n);
-        n.className = 'lasso' + (i ? ' cutt' : '') + (i < parts.length - 1 ? ' cutb' : '');
-        n.style.cssText = `left:${o[0]}%;top:${o[1]}%;width:${o[2]}%;height:${o[3]}%`;
-      });
-      old.forEach((n) => n.remove());
+      outline(parts);
       if (full && !cap) {
         const v = view.getBoundingClientRect();
         cap = document.createElement('div');
@@ -874,6 +988,100 @@
     addEventListener('pointercancel', end);
     run = requestAnimationFrame(tick);
   });
+  /* the same box, moved and sized with the arrow keys. Across it is kept in percent of the page, down in pixels of the book */
+  function boxKeys() {
+    const help = $('keys'),
+      pages = [...view.children],
+      page = pages[reading()[0] - 1],
+      H = view.clientHeight,
+      top = Math.max(page.offsetTop, view.scrollTop),
+      end = Math.min(page.offsetTop + page.offsetHeight, view.scrollTop + H),
+      box = { x: 15, w: 70, h: Math.min(160, (end - top) * 0.6) };
+    box.y = (top + end - box.h) / 2;
+    const last = pages.at(-1).offsetTop + pages.at(-1).offsetHeight;
+    let parts = [],
+      timer;
+    const cut = () => {
+      parts = [];
+      pages.forEach((el, i) => {
+        const a = Math.max(box.y, el.offsetTop),
+          z = Math.min(box.y + box.h, el.offsetTop + el.offsetHeight);
+        if (z > a)
+          parts.push([
+            i + 1,
+            [box.x, ((a - el.offsetTop) / el.offsetHeight) * 100, box.w, ((z - a) / el.offsetHeight) * 100].map((v) => +v.toFixed(2)),
+          ]);
+      });
+    };
+    const say = () => {
+      const [p, q] = parts[0],
+        n = Math.round;
+      $('say').textContent =
+        parts.length > 1
+          ? `Selection from page ${label(p)} to page ${label(parts.at(-1)[0])}`
+          : `Page ${label(p)}, ${n(q[0])}% from the left, ${n(q[1])}% from the top, ${n(q[2])}% wide, ${n(q[3])}% tall`;
+    };
+    const show = () => {
+      cut();
+      outline(parts);
+      clearTimeout(timer);
+      timer = setTimeout(say, 500);
+    };
+    const press = (e) => {
+      const d = { ArrowLeft: [-1, 0], ArrowRight: [1, 0], ArrowUp: [0, -1], ArrowDown: [0, 1] }[e.key];
+      if (e.key === 'Enter') {
+        e.preventDefault();
+        const got = parts.filter(([, q]) => q[3] > 0.3);
+        area(false);
+        region(got).then(() => $('t').focus());
+      } else if (e.key === 'Escape') {
+        e.preventDefault();
+        e.stopPropagation();
+        area(false);
+        $('area').focus();
+      } else if (d) {
+        e.preventDefault();
+        const was = { ...box };
+        if (e.shiftKey) {
+          box.w = Math.max(4, Math.min(100 - box.x, box.w + d[0] * 2));
+          box.h = Math.max(16, Math.min(last - box.y, box.h + d[1] * 16));
+        } else {
+          box.x = Math.max(0, Math.min(100 - box.w, box.x + d[0] * 2));
+          box.y = Math.max(pages[0].offsetTop, Math.min(last - box.h, box.y + d[1] * 16));
+        }
+        cut();
+        if (parts.length > SPAN) {
+          Object.assign(box, was);
+          cut();
+          clearTimeout(timer);
+          $('say').textContent = `One selection can cover up to ${SPAN} pages`;
+          return;
+        }
+        /* keep the edge that moved in sight */
+        const edge = d[1] < 0 && !e.shiftKey ? box.y : box.y + box.h;
+        if (d[1] && edge < view.scrollTop + 40) view.scrollTop = edge - 40;
+        else if (d[1] && edge > view.scrollTop + H - 80) view.scrollTop = edge - H + 80;
+        show();
+      }
+    };
+    const away = () => area(false);
+    /* pages lose the outline when they are drawn again */
+    const fresh = setInterval(() => outline(parts), 200);
+    stopKeys = () => {
+      stopKeys = null;
+      clearTimeout(timer);
+      clearInterval(fresh);
+      help.removeEventListener('keydown', press);
+      help.removeEventListener('blur', away);
+      help.hidden = true;
+      outline([]);
+    };
+    help.hidden = false;
+    help.addEventListener('keydown', press);
+    help.addEventListener('blur', away);
+    help.focus();
+    show();
+  }
   let down = false,
     tm;
   view.addEventListener('pointerdown', (e) => {
@@ -906,6 +1114,7 @@
     $('sv').hidden = true;
   };
   function openNote(id, jump) {
+    noUndo();
     active = id;
     app.classList.add('mopen');
     reveal('ask');
@@ -923,19 +1132,23 @@
       .join('');
   const waiting = (t) =>
     `<p class="meta" role="status"><span class="spin"></span>${esc(t || 'Reading the page…')}</p><div class="wait" aria-hidden="true">${bars(94, 86, 58)}</div>`;
+  const asking = () => (online() ? 'Ask about this book' : 'Notes in this book');
   function drawMargin(top) {
     if (!book || !libsOn) return;
     const n = note(),
       dr = n && n === st.draft,
       b = $('mb');
     $('save').hidden = !dr;
-    $('save').disabled = !n || !asked(n);
-    $('save').title = n && asked(n) ? '' : 'Ask a question or make a comment first';
+    /* it stays reachable while it cannot be used, so its tooltip can say why */
+    $('save').setAttribute('aria-disabled', !n || !asked(n));
+    $('save').title = n && asked(n) ? 'Save note' : 'Save note\nAsk a question or make a comment first';
+    $('chip').hidden = !dr;
     $('ren').hidden = !n || dr;
     $('del').hidden = !n;
-    $('del').textContent = dr ? 'Clear' : 'Delete';
+    $('del').title = dr ? 'Clear this conversation' : 'Delete note';
+    $('del').setAttribute('aria-label', $('del').title);
     $('all').hidden = !n;
-    $('mt').textContent = n ? (dr ? 'Not saved' : n.name) : online() ? 'Ask about this book' : 'Notes in this book';
+    $('mt').textContent = n ? (dr ? (asked(n) ? autoName(n) : 'New conversation') : n.name) : mine().length ? 'Saved notes' : asking();
     $('back').hidden =
       !((dr && !n.msgs.length) || !n) || !(n ? st.prev : st.draft || st.prev) || (n ? st.prev : st.draft || st.prev).book !== book.id;
     $('t').dataset.ph =
@@ -943,6 +1156,7 @@
         ? 'Ask a question or add an equation'
         : 'Ask about ' +
           (n.kind === 'area' ? 'this area' : n.kind ? (/\d/.test(n.label) ? n.label : 'this ' + n.label.toLowerCase()) : 'this passage');
+    $('tl').textContent = $('t').dataset.ph;
     if (!n) {
       const l = mine().sort((a, b) => a.page - b.page || topY(a) - topY(b));
       b.innerHTML =
@@ -950,13 +1164,14 @@
           ? l.length
             ? ''
             : '<p class="tip">There are no saved notes in this book yet.</p>'
-          : '<p class="tip">Ask a question or just add an equation to start a conversation. Fermat can search and read the whole book. To ask about one part, highlight a passage or click a figure.</p>' +
+          : (l.length
+              ? ''
+              : '<p class="tip">Ask a question or just add an equation to start a conversation. Fermat can search and read the whole book. To ask about one part, highlight a passage or click a figure.</p>') +
             (AI.ready()
               ? ''
               : `<div class="setup"><p>To ask questions, add your ${AI.current().name} API key first.${AI.current().id === 'gemini' ? ' It is free with a Google account.' : ''}</p><button class="pri" data-set>Add your API key</button></div>`)) +
         (l.length
-          ? `<h3 class="sh">Saved notes</h3>` +
-            l
+          ? l
               .map(
                 (n) =>
                   `<button class="item" data-n="${esc(n.id)}"><b>${esc(n.name)}</b><small>p. ${esc(label(n.page))}</small><i>${esc(gist(n))}</i></button>`,
@@ -971,19 +1186,19 @@
       (n.kind === 'book'
         ? ''
         : n.kind
-          ? `<button class="shot${pagesOf(n).length > 1 ? ' long' : ''}" id="jump" title="Go to page"><span class="pv"><img data-shot="${esc(n.id)}" alt="${esc(n.label)}"></span><b>${esc(n.label)}</b></button>`
+          ? `<button class="shot${pagesOf(n).length > 1 ? ' long' : ''}" id="jump" title="Go to page">${preview(n)}<b>${esc(n.label)}</b></button>`
           : `<button class="quote" id="jump" title="Go to passage">${qt(n)}</button>`) +
       `<span class="meta">${n.kind === 'book' ? 'About the whole book, started on page' : Object.keys(n.more || {}).length ? 'Pages' : 'Page'} ${esc(label(n.page))}${Object.keys(n.more || {}).length ? ' to ' + esc(label(pagesOf(n).at(-1))) : ''}</span>${dr && n.kind === 'figure' && !n.msgs.length ? '<p class="tip">To pick out text inside it instead, drag across that text now.</p>' : ''}` +
       n.msgs
         .map((m, i) =>
           m.role === 'user'
             ? `<div class="me">${md(m.label || m.content)}</div>`
-            : `<div class="ans" data-m="${i}">${m.err ? `<div class="err">${esc(m.err)}${m.fix ? '<button class="pl" data-set>Open settings</button>' : ''}</div>` : m.busy && !m.content ? waiting(m.status) : cite(md(m.content))}</div>`,
+            : `<div class="ans" data-m="${i}">${m.err ? `<div class="err">${esc(m.err)}${m.fix ? '<button class="pl" data-set>Open settings</button>' : '<button class="pl" data-again>Try again</button>'}</div>` : m.busy && !m.content ? waiting(m.status) : cite(md(m.content))}</div>${m.err ? '' : `<small class="took" aria-live="off" data-w="${i}">${took(m.ms || (m.busy ? performance.now() - m.from : 0))}</small>`}`,
         )
         .join('') +
       (busy(n)
         ? ''
-        : `<div id="acts"><button data-q="Explain this">Explain</button><button data-q="Give an example">Example</button>${n.msgs.length ? '<button data-q="Explain that more simply">Simpler</button>' : ''}</div>`);
+        : `<div id="acts"><button data-q="Explain this">Explain this</button><button data-q="Provide an example">Provide an example</button>${n.msgs.length ? '<button data-q="Explain that more simply">Simpler</button>' : ''}</div>`);
     if (n.kind && n.kind !== 'book') showShot(n);
     Prompt.set(n.draft || '');
     $('send').disabled = busy(n);
@@ -1006,7 +1221,10 @@
     $('nm').focus();
   }
   $('save').onclick = $('ren').onclick = askName;
-  $('nc').onclick = closeName;
+  $('nc').onclick = () => {
+    closeName();
+    $($('ren').hidden ? 'save' : 'ren').focus();
+  };
   $('sv').addEventListener('submit', async (e) => {
     e.preventDefault();
     const n = note(),
@@ -1014,6 +1232,7 @@
     if (!n) return;
     closeName();
     n.name = v || autoName(n);
+    $('mt').focus();
     if (n === st.draft) {
       st.notes.push(n);
       st.draft = null;
@@ -1051,6 +1270,12 @@
       }
     } catch {}
   });
+  /* how long an answer took, for those that took a while */
+  const SLOW = 5000;
+  const took = (ms) => {
+    const s = Math.round(ms / 1000);
+    return ms < SLOW ? '' : s < 60 ? `${s} seconds` : `${Math.floor(s / 60)} min ${s % 60} sec`;
+  };
   const gist = (n) =>
     n.kind && n.kind !== 'book'
       ? n.label
@@ -1060,8 +1285,16 @@
     const b = e.target.closest('button');
     if (!b) return;
     if ('set' in b.dataset) Settings.open();
-    else if (b.dataset.n) openNote(b.dataset.n);
-    else if (b.id === 'jump') {
+    else if ('again' in b.dataset) {
+      const n = note(),
+        q = n.msgs.findLastIndex((m) => m.role === 'user'),
+        [m] = n.msgs.splice(q);
+      send(n, m.content);
+      $('mt').focus();
+    } else if (b.dataset.n) {
+      openNote(b.dataset.n);
+      $('mt').focus();
+    } else if (b.id === 'jump') {
       const n = note();
       reveal('book');
       goPage(n.page, topY(n));
@@ -1071,7 +1304,10 @@
         reveal('book');
         goPage(q);
       }
-    } else if (b.dataset.q) send(note(), b.dataset.q);
+    } else if (b.dataset.q) {
+      send(note(), b.dataset.q);
+      $('mt').focus();
+    }
   });
   $('all').onclick = () => {
     active = null;
@@ -1079,13 +1315,43 @@
     allMarks();
     drawMargin(true);
     save();
+    $('mt').focus();
   };
   $('del').onclick = () => {
-    if (note() === st.draft) return clearDraft();
+    const n = note(),
+      at = st.notes.indexOf(n);
+    if (n === st.draft) {
+      clearDraft();
+      if (asked(n)) offerUndo(n, -1);
+      return;
+    }
     ctl[active]?.abort();
-    st.notes = st.notes.filter((n) => n.id !== active);
+    st.notes.splice(at, 1);
     $('all').onclick();
+    offerUndo(n, at);
   };
+  /* a deleted note, or a cleared conversation, can be brought back until the reader moves on */
+  const noUndo = () => ($('undo').hidden = true);
+  $('ux').onclick = () => {
+    noUndo();
+    $('mt').focus();
+  };
+  function offerUndo(n, at) {
+    $('undo').hidden = false;
+    $('undo').querySelector('span').textContent = at < 0 ? 'Conversation cleared' : 'Note deleted';
+    $('ub').onclick = () => {
+      noUndo();
+      n.msgs = n.msgs.filter((m) => m.content || m.err);
+      if (at < 0) {
+        if (st.draft?.msgs.length) st.prev = st.draft;
+        st.draft = n;
+      } else st.notes.splice(at, 0, n);
+      openNote(n.id);
+      $('mt').focus();
+      save();
+    };
+    $('ub').focus();
+  }
   $('mx').onclick = () => app.classList.remove('mopen');
   $('mbtn').onclick = () => app.classList.toggle('mopen');
   Prompt.start($('t'), {
@@ -1197,7 +1463,7 @@
     if (busy(n) || !online()) return;
     if (!AI.ready()) return Settings.open();
     n.msgs = n.msgs.filter((m) => !m.err);
-    n.msgs.push({ role: 'user', content: q }, { role: 'assistant', content: '', busy: true });
+    n.msgs.push({ role: 'user', content: q }, { role: 'assistant', content: '', busy: true, from: performance.now() });
     const m = n.msgs.at(-1),
       bk = book,
       whole = n.kind === 'book',
@@ -1208,7 +1474,12 @@
       }
     };
     show();
+    $('say').textContent = 'Fermat is working on an answer.';
     $('mb').scrollTop = $('mb').scrollHeight;
+    const clock = setInterval(() => {
+      const el = book && active === n.id && $('mb').querySelector(`[data-w="${n.msgs.indexOf(m)}"]`);
+      if (el) el.textContent = took(performance.now() - m.from);
+    }, 1000);
     try {
       const images = [],
         wide = n.kind === 'area' && pagesOf(n).length > 1;
@@ -1222,6 +1493,7 @@
       }
       if (bk !== book) throw {};
       const t = book.toc[secAt(n.page, topY(n) || 12)];
+      await texts.get(n.id);
       await Promise.all([n.page - 1, n.page].map((p) => (p > 0 ? bk.lines(p).catch(() => []) : [])));
       const plan = bk.toc
         .filter((t) => t[0] < 3)
@@ -1258,6 +1530,7 @@ Open section: ${t ? t[1] : ''}. Open page: ${label(n.page)}.
       };
       const r = await AI.ask(msgs, opt);
       m.content = r.text;
+      m.ms = Math.round(performance.now() - m.from);
       if (r.truncated) m.content += '\n\n*The answer was cut off.*';
     } catch (e) {
       if (!online()) {
@@ -1269,11 +1542,14 @@ Open section: ${t ? t[1] : ''}. Open page: ${label(n.page)}.
       m.content = '';
       [m.err, m.fix] = AI.explain(e);
     } finally {
+      clearInterval(clock);
+      delete m.from;
       delete m.busy;
       delete m.status;
       delete ctl[n.id];
       save();
       show();
+      if (book === bk && active === n.id && (m.err || m.content)) $('say').textContent = m.err || 'Fermat has answered.';
     }
   }
 
@@ -1342,6 +1618,7 @@ Open section: ${t ? t[1] : ''}. Open page: ${label(n.page)}.
     }
     if (!wide()) {
       app.style.gridTemplateColumns = '';
+      place();
       return;
     }
     const [a, b, W] = widths();
@@ -1358,6 +1635,7 @@ Open section: ${t ? t[1] : ''}. Open page: ${label(n.page)}.
       $(g).setAttribute('aria-valuemin', lo);
       $(g).setAttribute('aria-valuemax', Math.round(hi));
     });
+    place();
   }
   /* redraw PDF pages that are now shown larger than they were drawn */
   let st2;
@@ -1496,6 +1774,7 @@ Open section: ${t ? t[1] : ''}. Open page: ${label(n.page)}.
     st.z = Math.max(0.6, Math.min(2, +z.toFixed(1)));
     view.style.setProperty('--z', st.z);
     $('zl').textContent = Math.round(st.z * 100) + '%';
+    place();
     jumping = performance.now();
     view.scrollTop = el.offsetTop + f * el.offsetHeight;
     spot = pos();
@@ -1515,6 +1794,7 @@ Open section: ${t ? t[1] : ''}. Open page: ${label(n.page)}.
   /* the reader appears at once with placeholders; the book fills in as it arrives */
   function shell(it) {
     closeBook();
+    noUndo();
     $('lib').hidden = true;
     app.hidden = false;
     still(true);
@@ -1530,7 +1810,8 @@ Open section: ${t ? t[1] : ''}. Open page: ${label(n.page)}.
     cv.hidden = !it.cover;
     if (it.cover) cv.src = it.cover;
     $('toc').innerHTML = `<div class="skl" aria-hidden="true">${bars(48, 72, 60, 80, 55, 68, 44, 75, 62)}</div>`;
-    $('mt').textContent = online() ? 'Ask about this book' : 'Notes in this book';
+    $('mt').textContent = asking();
+    $('chip').hidden = true;
     ['save', 'ren', 'del', 'all', 'back'].forEach((i) => {
       $(i).hidden = true;
     });
@@ -1695,6 +1976,17 @@ Open section: ${t ? t[1] : ''}. Open page: ${label(n.page)}.
       b.setAttribute('aria-label', t);
     });
   }
+  Theme.onchange = () => {
+    const t = Theme.now() === 'dark' ? 'Switch to light mode' : 'Switch to dark mode';
+    document.querySelectorAll('.th').forEach((b) => {
+      b.title = t;
+      b.setAttribute('aria-label', t);
+    });
+  };
+  Theme.onchange();
+  document.querySelectorAll('.th').forEach((b) => {
+    b.onclick = () => Theme.set(Theme.now() === 'dark' ? 'light' : 'dark');
+  });
   setFont(document.documentElement.dataset.font === 'serif' ? 'serif' : 'sans');
   document.querySelectorAll('.aa').forEach((b) => {
     b.onclick = () => setFont(document.documentElement.dataset.font === 'serif' ? 'sans' : 'serif');
@@ -1705,7 +1997,11 @@ Open section: ${t ? t[1] : ''}. Open page: ${label(n.page)}.
       real = navigator.onLine;
     document.documentElement.classList.toggle('offline', !on);
     document.querySelectorAll('.net').forEach((b) => {
-      b.lastChild.innerHTML = `<b>${on ? 'Online' : 'Offline'}</b>${on ? 'Click to switch to the offline view' : real ? 'Click to go back online' : 'No internet connection'}`;
+      b.title = on
+        ? 'Online\nClick to switch to the offline view'
+        : real
+          ? 'Offline\nClick to go back online'
+          : 'Offline\nNo internet connection';
       b.setAttribute(
         'aria-label',
         on ? 'Online. Switch to the offline view' : real ? 'Offline. Go back online' : 'Offline. No internet connection',

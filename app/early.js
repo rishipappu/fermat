@@ -1,4 +1,4 @@
-/* Runs before the page is drawn, so the chosen font does not flash. */
+/* Runs before the page is drawn, so the chosen font and colors do not flash. */
 /* store: settings and notes, kept as files by the main process */
 const store = {
   cache: Fermat.store.load(),
@@ -11,3 +11,23 @@ const store = {
   },
 };
 document.documentElement.dataset.font = store.get('font') === 'serif' ? 'serif' : 'sans';
+
+/* light or dark: follows the device until the reader picks one */
+const Theme = {
+  device: matchMedia('(prefers-color-scheme: dark)'),
+  /* 'light', 'dark' or 'auto' */
+  choice: () => (['light', 'dark'].includes(store.get('theme')) ? store.get('theme') : 'auto'),
+  now: () => (Theme.choice() === 'auto' ? (Theme.device.matches ? 'dark' : 'light') : Theme.choice()),
+  onchange: null,
+  apply() {
+    document.documentElement.dataset.mode = Theme.now();
+    document.documentElement.style.setProperty('color-scheme', Theme.now(), 'important');
+    Theme.onchange?.();
+  },
+  set(choice) {
+    store.set('theme', choice);
+    Theme.apply();
+  },
+};
+Theme.device.addEventListener('change', Theme.apply);
+Theme.apply();

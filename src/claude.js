@@ -6,7 +6,7 @@ const connect = (key, baseURL = 'https://api.anthropic.com') => new Anthropic({ 
 /* listing models is free, so it is a safe way to check a key */
 const check = (key, baseURL) => connect(key, baseURL).models.list({ limit: 1 });
 
-async function converse({ key, baseURL, model, messages, images, tools, effort, rounds, onText, runTool, signal }) {
+async function converse({ key, baseURL, model, messages, images, tools, effort, rounds, onText, onBusy, runTool, signal }) {
   const client = connect(key, baseURL);
   const turns = messages.map(({ role, content }) => ({ role, content }));
   if (images.length) {
@@ -37,6 +37,7 @@ async function converse({ key, baseURL, model, messages, images, tools, effort, 
       { signal },
     );
     let text = '';
+    stream.on('streamEvent', onBusy);
     stream.on('text', (delta) => {
       text += delta;
       if (text.trim()) onText(before + text);

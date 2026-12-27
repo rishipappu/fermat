@@ -10,6 +10,7 @@ const Settings = (() => {
 
   function draw() {
     const s = AI.current();
+    $('look').value = Theme.choice();
     $('service').value = s.id;
     $('keylabel').textContent = `${s.name} API key`;
     $('key').value = '';
@@ -65,6 +66,7 @@ const Settings = (() => {
     );
   }
 
+  $('look').addEventListener('change', () => Theme.set($('look').value));
   $('service').addEventListener('change', async () => {
     note('');
     await Fermat.ai.setService($('service').value);

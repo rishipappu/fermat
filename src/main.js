@@ -1,4 +1,4 @@
-const { app, BrowserWindow, Menu, dialog, ipcMain, protocol, session, shell } = require('electron');
+const { app, BrowserWindow, Menu, dialog, ipcMain, protocol, session, shell, nativeTheme } = require('electron');
 const fs = require('node:fs/promises');
 const path = require('node:path');
 const { Store, writeSafely } = require('./store');
@@ -46,11 +46,17 @@ app.on('window-all-closed', () => {
 app.on('activate', () => {
   if (app.isReady() && store && !BrowserWindow.getAllWindows().length) createWindow();
 });
+/* the window's own title bar and menus follow the light or dark choice made in the page */
+function matchTheme() {
+  const choice = store.load().theme;
+  nativeTheme.themeSource = ['light', 'dark'].includes(choice) ? choice : 'system';
+}
 app.on('before-quit', () => store?.flush());
 
 async function start() {
   const data = app.getPath('userData');
   store = new Store(path.join(data, 'library'));
+  matchTheme();
   library = new Library(path.join(data, 'textbooks.json'));
   answers = new Answers(data, { baseURL });
   await library.load();
@@ -86,7 +92,10 @@ function connect() {
   ipcMain.on('store:load', (event) => {
     event.returnValue = own(event) ? store.load() : {};
   });
-  on('store:set', (key, json) => store.set(key, json));
+  on('store:set', (key, json) => {
+    store.set(key, json);
+    if (key === 'theme') matchTheme();
+  });
 
   handle('library:list', () => library.list());
   handle('library:read', (file, from, to) => library.read(file, from, to));
@@ -131,6 +140,7 @@ async function createWindow() {
     minWidth: 560,
     minHeight: 480,
     show: false,
+    backgroundColor: nativeTheme.shouldUseDarkColors ? '#170e11' : '#e8dfe1',
     autoHideMenuBar: true,
     icon: path.join(__dirname, '..', 'build', 'icon.png'),
     webPreferences: {

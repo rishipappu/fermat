@@ -9,6 +9,7 @@ const page = {
   Outline: 'writable',
   Prompt: 'writable',
   Settings: 'writable',
+  Theme: 'writable',
   store: 'writable',
 };
 
@@ -19,7 +20,7 @@ export default [
     rules: {
       'no-empty': 'off',
       'no-control-regex': 'off',
-      'no-unused-vars': ['error', { caughtErrors: 'none', varsIgnorePattern: '^(AI|Figures|Lib|Outline|Prompt|Settings|store)$' }],
+      'no-unused-vars': ['error', { caughtErrors: 'none', varsIgnorePattern: '^(AI|Figures|Lib|Outline|Prompt|Settings|Theme|store)$' }],
     },
   },
   {
@@ -28,12 +29,12 @@ export default [
   },
   { files: ['scripts/**'], languageOptions: { globals: globals.node } },
   {
-    files: ['app/**'],
+    files: ['app/**', 'prototype/**'],
     languageOptions: {
       sourceType: 'script',
       globals: { ...globals.browser, ...page, pdfjsLib: 'readonly', katex: 'readonly', MathfieldElement: 'readonly' },
     },
   },
   { files: ['app/**/*.mjs'], languageOptions: { sourceType: 'module' } },
-  { files: ['app/**'], rules: { 'no-redeclare': 'off' } },
+  { files: ['app/**', 'prototype/**'], rules: { 'no-redeclare': 'off' } },
 ];

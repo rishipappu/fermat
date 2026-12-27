@@ -9,7 +9,7 @@ function connect(key, baseUrl = 'https://generativelanguage.googleapis.com') {
 /* listing models does not use up any questions, so it is a safe way to check a key */
 const check = (key, baseURL) => connect(key, baseURL).models.list({ config: { pageSize: 1 } });
 
-async function converse({ key, baseURL, model, messages, images, tools, effort, rounds, onText, runTool, signal }) {
+async function converse({ key, baseURL, model, messages, images, tools, effort, rounds, onText, onBusy, runTool, signal }) {
   const client = connect(key, baseURL);
   const steps = messages.map(({ role, content }) => ({
     type: role === 'user' ? 'user_input' : 'model_output',
@@ -42,7 +42,7 @@ async function converse({ key, baseURL, model, messages, images, tools, effort, 
         retry_codes: ['500', '502', '503', '504'],
       },
     );
-    const reply = await collect(stream, (text) => onText(before + text));
+    const reply = await collect(stream, (text) => onText(before + text), onBusy);
     if (reply.text.trim()) before += `${reply.text.trim()}\n\n`;
 
     const calls = reply.steps.filter((step) => step.type === 'function_call');
@@ -69,12 +69,13 @@ async function converse({ key, baseURL, model, messages, images, tools, effort, 
 }
 
 /* puts the streamed pieces back together as whole steps */
-async function collect(stream, onText) {
+async function collect(stream, onText, onBusy) {
   const steps = [];
   const open = new Map();
   let text = '';
   let status = '';
   for await (const event of stream) {
+    onBusy();
     if (event.event_type === 'error') throw Object.assign(new Error(event.error?.message || 'Stream error'), { error: event });
     if (event.event_type === 'interaction.completed') {
       status = event.interaction.status;

@@ -22,13 +22,23 @@
           <p>Choose a folder and Fermat lists every PDF textbook in it, or open a single book and start reading.</p>
         </div>
         <div class="b"><button class="w" id="bf">Choose a folder</button><button id="b1">Open a textbook</button></div>
-        <button class="set" aria-label="Settings" title="Settings">
+        <button class="th">
+          <svg viewBox="0 0 24 24" aria-hidden="true">
+            <path class="moon" d="M20 14.500A8 8 0 0 1 9.500 4 8 8 0 1 0 20 14.500z" />
+            <g class="sun">
+              <circle cx="12" cy="12" r="4" />
+              <path
+                d="M12 3v2M12 19v2M3 12h2M19 12h2M5.600 5.600l1.500 1.500M16.900 16.900l1.500 1.500M18.400 5.600l-1.500 1.500M7.100 16.900l-1.500 1.500"
+              />
+            </g>
+          </svg></button
+        ><button class="set" aria-label="Settings" title="Settings">
           <svg viewBox="0 0 24 24" aria-hidden="true">
             <path d="M4 7h9M19 7h1M4 17h1M11 17h9" />
             <circle cx="16" cy="7" r="2.6" />
             <circle cx="8" cy="17" r="2.6" />
           </svg></button
-        ><button class="net"><i></i><span></span></button>
+        ><button class="net"><i></i></button>
       </div>
       <section id="ll" aria-label="Textbooks">
         <div id="lh">
@@ -42,6 +52,19 @@
             <option value="author">Sort by author</option>
             <option value="year">Newest first</option>
           </select>
+          <div id="vw" role="group" aria-label="Show textbooks as">
+            <button data-v="list" aria-label="List view" title="List view">
+              <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 6h11M9 12h11M9 18h11M4 6h.010M4 12h.010M4 18h.010" /></svg>
+            </button>
+            <button data-v="grid" aria-label="Grid view" title="Grid view">
+              <svg viewBox="0 0 24 24" aria-hidden="true">
+                <rect x="4" y="4" width="6.500" height="6.500" rx="1" />
+                <rect x="13.500" y="4" width="6.500" height="6.500" rx="1" />
+                <rect x="4" y="13.500" width="6.500" height="6.500" rx="1" />
+                <rect x="13.500" y="13.500" width="6.500" height="6.500" rx="1" />
+              </svg>
+            </button>
+          </div>
         </div>
         <div class="bh" aria-hidden="true">
           <span>Cover</span><span>Title</span><span>Author</span><span>Published</span><span>Edition</span><span>Notes</span><span></span>
@@ -51,7 +74,18 @@
       </section>
       <section id="np" hidden aria-label="Notes">
         <div id="nt">
-          <button id="nbk">Back to library</button><button class="net"><i></i><span></span></button>
+          <button id="nbk">Back to library</button
+          ><button class="th">
+            <svg viewBox="0 0 24 24" aria-hidden="true">
+              <path class="moon" d="M20 14.500A8 8 0 0 1 9.500 4 8 8 0 1 0 20 14.500z" />
+              <g class="sun">
+                <circle cx="12" cy="12" r="4" />
+                <path
+                  d="M12 3v2M12 19v2M3 12h2M19 12h2M5.600 5.600l1.500 1.500M16.900 16.900l1.500 1.500M18.400 5.600l-1.500 1.500M7.100 16.900l-1.500 1.500"
+                />
+              </g>
+            </svg></button
+          ><button class="net"><i></i></button>
           <div id="nd"></div>
         </div>
         <div id="nh">
@@ -107,7 +141,7 @@
         <div id="bk">
           <img id="bc" alt="" hidden />
           <div>
-            <div id="bn"></div>
+            <div id="bn" role="heading" aria-level="1"></div>
             <div id="where"></div>
           </div>
         </div>
@@ -118,7 +152,12 @@
             <svg viewBox="0 0 24 24"><path d="M6 9l6 6 6-6" /></svg>
           </button>
           <label class="sr" for="pno">Page number</label><input id="pno" autocomplete="off" /><span id="of"></span>
-          <button id="area" aria-pressed="false" aria-label="Select an area" title="Select an area. Drag to the edge to keep scrolling.">
+          <button
+            id="area"
+            aria-pressed="false"
+            aria-label="Select an area"
+            title="Select an area&#10;Drag to the edge to keep scrolling. With the keyboard, press Enter."
+          >
             <svg viewBox="0 0 24 24"><path d="M4 8V4h4M16 4h4v4M20 16v4h-4M8 20H4v-4M9 12h6M12 9v6" /></svg>
           </button>
           <button id="zo" aria-label="Zoom out">
@@ -129,31 +168,73 @@
           </button>
         </div>
         <button id="ff2" class="aa">Aa</button
+        ><button class="th">
+          <svg viewBox="0 0 24 24" aria-hidden="true">
+            <path class="moon" d="M20 14.500A8 8 0 0 1 9.500 4 8 8 0 1 0 20 14.500z" />
+            <g class="sun">
+              <circle cx="12" cy="12" r="4" />
+              <path
+                d="M12 3v2M12 19v2M3 12h2M19 12h2M5.600 5.600l1.500 1.500M16.900 16.900l1.500 1.500M18.400 5.600l-1.500 1.500M7.100 16.900l-1.500 1.500"
+              />
+            </g>
+          </svg></button
         ><button class="set" aria-label="Settings" title="Settings">
           <svg viewBox="0 0 24 24" aria-hidden="true">
             <path d="M4 7h9M19 7h1M4 17h1M11 17h9" />
             <circle cx="16" cy="7" r="2.6" />
             <circle cx="8" cy="17" r="2.6" />
           </svg></button
-        ><button class="net"><i></i><span></span></button>
+        ><button class="net"><i></i></button>
         <button id="mbtn" aria-label="Open margin notes">
           <svg viewBox="0 0 24 24"><path d="M5 5h14v11H10l-5 4z" /></svg>
         </button>
       </header>
-      <div id="view" role="region" tabindex="0" aria-label="Book pages"></div>
+      <div id="view" role="main" tabindex="0" aria-label="Book pages"></div>
+      <div id="keys" role="application" tabindex="0" aria-label="Select an area" aria-describedby="kh" hidden>
+        <span id="kh"
+          ><kbd>Arrow keys</kbd> move, <kbd>Shift</kbd> + <kbd>arrow keys</kbd> resize, <kbd>Enter</kbd> selects,
+          <kbd>Esc</kbd> cancels</span
+        >
+      </div>
+      <div id="place" aria-hidden="true">
+        <div id="track"><div id="past"></div></div>
+        <div id="knob"></div>
+        <div id="here"></div>
+      </div>
       <aside id="margin" aria-label="Margin">
         <div id="mh">
-          <h2 id="mt">Margin</h2>
-          <button class="ghost" id="save">Save note</button><button class="ghost" id="ren">Rename</button
-          ><button class="ghost" id="del">Delete</button><button class="ghost" id="all">Notes</button
-          ><button class="ghost" id="mx">Close</button>
+          <div id="mtop">
+            <button class="ghost" id="all">
+              <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M15 5l-7 7 7 7" /></svg>Back to Notes</button
+            ><button class="ghost" id="mx">Close</button>
+          </div>
+          <div id="mn">
+            <h2 id="mt" tabindex="-1">Ask</h2>
+            <span id="chip" hidden>Not saved</span>
+          </div>
+          <div id="mdo">
+            <button class="ghost" id="save" aria-label="Save note">
+              <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6.500 4h11v16.500L12 16l-5.500 4.500z" /></svg></button
+            ><button class="ghost" id="ren" aria-label="Rename note" title="Rename note">
+              <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 20l1-5L16.500 3.500l4 4L9 19z M14 6l4 4" /></svg></button
+            ><button class="ghost" id="del">
+              <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7h16M9 7V4h6v3M6.500 7l1 13h9l1-13M10 11v5.500M14 11v5.500" /></svg>
+            </button>
+          </div>
         </div>
         <form id="sv" hidden>
           <label for="nm">Note name</label><input id="nm" maxlength="80" autocomplete="off" />
           <div><button class="pri">Save</button><button type="button" class="ghost" id="nc">Cancel</button></div>
         </form>
         <div id="back" hidden><span>Your last selection isn't saved.</span><button>Go back</button></div>
-        <div id="mb" aria-live="polite"></div>
+        <div id="mb"></div>
+        <p class="sr" id="say" role="status"></p>
+        <div id="undo" hidden>
+          <span role="status"></span><button class="ghost" id="ub">Undo</button
+          ><button class="ghost" id="ux" aria-label="Dismiss" title="Dismiss">
+            <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 7l10 10M17 7L7 17" /></svg>
+          </button>
+        </div>
         <p id="offn">You're offline. You can read your textbooks and open saved notes. Asking questions needs a connection.</p>
         <form id="ask">
           <span class="sr" id="tl">Ask about this passage</span>
@@ -190,6 +271,12 @@
     <dialog id="settings" aria-labelledby="sth">
       <form method="dialog" id="setf">
         <h2 id="sth">Settings</h2>
+        <label for="look">Appearance</label
+        ><select id="look">
+          <option value="auto">Match this device</option>
+          <option value="light">Light</option>
+          <option value="dark">Dark</option>
+        </select>
         <label for="service">Answers come from</label
         ><select id="service">
           <option value="gemini">Gemini (free, with a Google account)</option>

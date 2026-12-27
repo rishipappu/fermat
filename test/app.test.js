@@ -211,6 +211,27 @@ test('keeps saved notes, the library and the place after a restart', async () =>
   await page.waitForSelector('.ans >> text=Both pages');
 });
 
+test('brings back a deleted note', async () => {
+  const { page } = run;
+  await page.click('#del');
+  await page.waitForSelector('#undo >> text=Note deleted');
+  assert.equal(await page.locator('.item').count(), 0);
+  await page.click('#ub');
+  await page.waitForSelector('#mt >> text=Two pages of groups');
+});
+
+test('selects an area with the keyboard', async () => {
+  const { page } = run;
+  await page.focus('#area');
+  await page.keyboard.press('Enter');
+  await page.keyboard.press('Shift+ArrowDown');
+  await page.keyboard.press('Enter');
+  await page.waitForSelector('.shot >> text=Selected area');
+  await page.waitForSelector('.shot img[src]');
+  await page.click('#del');
+  await page.locator('.item', { hasText: 'Two pages of groups' }).click();
+});
+
 test('offline view keeps notes and hides questions', async () => {
   const { page } = run;
   await page.click('#bar .net');
@@ -218,6 +239,30 @@ test('offline view keeps notes and hides questions', async () => {
   assert.equal(await page.isVisible('.ans'), true);
   await page.click('#bar .net');
   assert.equal(await page.isVisible('#ask'), true);
+});
+
+test('remembers dark mode and the grid after a restart', async () => {
+  let { page } = run;
+  await page.click('#lbar');
+  const paper = () => run.page.evaluate(() => getComputedStyle(document.querySelector('#lib')).backgroundColor);
+  const start = await page.evaluate(() => document.documentElement.dataset.mode);
+  const before = await paper();
+  await page.click('#lt .th');
+  assert.notEqual(await paper(), before);
+  await page.click('[data-v=grid]');
+  assert.deepEqual(run.errors, []);
+  await run.app.close();
+  run = await launch({ data, url: server.url });
+  ({ page } = run);
+  await page.waitForSelector('#ll.grid .bk');
+  assert.notEqual(await page.evaluate(() => document.documentElement.dataset.mode), start);
+  await page.click('#lt .set');
+  await page.selectOption('#look', 'auto');
+  assert.equal(await page.inputValue('#look'), 'auto');
+  await page.waitForFunction((mode) => document.documentElement.dataset.mode === mode, start);
+  await page.keyboard.press('Escape');
+  await page.click('[data-v=list]');
+  await openGroups();
 });
 
 test('notices a book added to the folder, and one that is gone', async () => {
