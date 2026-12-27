@@ -10,6 +10,7 @@ const page = {
   Prompt: 'writable',
   Settings: 'writable',
   Theme: 'writable',
+  Highlight: 'writable',
   store: 'writable',
 };
 
@@ -20,7 +21,10 @@ export default [
     rules: {
       'no-empty': 'off',
       'no-control-regex': 'off',
-      'no-unused-vars': ['error', { caughtErrors: 'none', varsIgnorePattern: '^(AI|Figures|Lib|Outline|Prompt|Settings|Theme|store)$' }],
+      'no-unused-vars': [
+        'error',
+        { caughtErrors: 'none', varsIgnorePattern: '^(AI|Figures|Highlight|Lib|Outline|Prompt|Settings|Theme|store)$' },
+      ],
     },
   },
   {

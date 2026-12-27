@@ -13,7 +13,6 @@
   --btn: #8c1a3a;
   --mark: #ffe08a;
   --focus: #c8325c;
-  --quote: #fff3cf;
   --warn: #ffeccc;
   --chip: #ffdf9e;
   --chipink: #5c3900;
@@ -22,6 +21,59 @@
   --toastink: #fff;
   --bad: #a3231b;
   --hover: #f8edef;
+}
+/* highlight colors. --hl is the color itself, --hledge outlines figures and areas, --hlcue underlines text so that
+   the highlight does not depend on color, and --quote is the same passage in the ask column */
+:root,
+[data-hl] {
+  --hlfill: color-mix(in srgb, rgb(var(--hl)) 40%, #fff);
+  --hlon: color-mix(in srgb, rgb(var(--hl)) 65%, #fff);
+  --hlcue: 0 0 #0000;
+  --hlblend: multiply;
+  --quote: color-mix(in srgb, rgb(var(--hl)) 20%, var(--panel));
+}
+:root,
+[data-hl='yellow'] {
+  --hl: 255 221 0;
+  --hledge: #937000;
+}
+[data-hl='green'] {
+  --hl: 105 218 85;
+  --hledge: #2f7d22;
+}
+[data-hl='blue'] {
+  --hl: 80 180 255;
+  --hledge: #1f6fb5;
+}
+[data-hl='pink'] {
+  --hl: 255 115 175;
+  --hledge: #b5306f;
+}
+/* blue and orange stay apart with every common type of color blindness */
+[data-hl='sky'] {
+  --hl: 86 180 233;
+  --hledge: #00507f;
+  --hlcue: 0 2px #00507f;
+}
+[data-hl='amber'] {
+  --hl: 255 170 0;
+  --hledge: #8a4b00;
+  --hlcue: 0 2px #8a4b00;
+}
+[data-hl='bold'] {
+  --hl: 255 235 0;
+  --hledge: #000;
+  --hlcue: 0 2px #000;
+  --hlfill: rgb(var(--hl));
+  --hlon: rgb(var(--hl));
+}
+/* the page's own black and white swap places under the highlight */
+[data-hl='inverted'] {
+  --hl: 0 0 0;
+  --hledge: #000;
+  --hlfill: #fff;
+  --hlon: #fff;
+  --hlblend: difference;
 }
 :root {
   --f: 'STIX Two Text', Georgia, serif;
@@ -46,7 +98,6 @@
   --rail: #3f0b1a;
   --blue: #f5a6b8;
   --btn: #a52a4c;
-  --quote: #43361c;
   --hover: #38242b;
   --s1: #33222a;
   --s2: #46313a;
@@ -495,6 +546,9 @@ button {
   user-select: none;
   pointer-events: none;
 }
+.tl {
+  mix-blend-mode: multiply;
+}
 .tl span {
   position: absolute;
   white-space: pre;
@@ -506,21 +560,28 @@ button {
 }
 .tl ::selection,
 .tl span::selection {
-  background: #b0244c44;
+  background: rgb(var(--hl) / 0.4);
   color: transparent;
+}
+/* once a selection is taken as a highlight, only the highlight is drawn */
+#view.taken .tl span::selection {
+  background: none;
+}
+.hls {
+  position: absolute;
+  inset: 0;
+  mix-blend-mode: var(--hlblend);
+  pointer-events: none;
 }
 .hl {
   position: absolute;
-  background: var(--mark);
-  mix-blend-mode: multiply;
+  background: var(--hlfill);
+  box-shadow: var(--hlcue);
   border-radius: 2px;
   pointer-events: none;
 }
 .hl.on {
-  background: #ffd152;
-}
-.hl.dr {
-  background: #f7bcc8;
+  background: var(--hlon);
 }
 .tab {
   position: absolute;
@@ -543,7 +604,8 @@ button {
 }
 .flash {
   position: absolute;
-  background: #b0244c33;
+  background: rgb(var(--hl) / 0.65);
+  mix-blend-mode: multiply;
   animation: f 1.8s forwards;
   pointer-events: none;
 }
@@ -1668,17 +1730,12 @@ button.bt:hover {
 }
 .hl.box {
   background: none;
-  mix-blend-mode: normal;
-  border: 2.5px solid #b98a00;
+  box-shadow: none;
+  border: 2.5px solid var(--hledge);
   border-radius: 5px;
 }
-.hl.box.on {
-  border-color: #e0a800;
-  background: #ffd15222;
-}
-.hl.box.dr {
-  border-color: #8c1a3a;
-  background: #f7bcc833;
+.hl.box:is(.on, .dr) {
+  background: rgb(var(--hl) / 0.16);
 }
 #view.area {
   cursor: crosshair;
@@ -1698,8 +1755,8 @@ button.bt:hover {
 }
 .lasso {
   position: absolute;
-  border: 2.5px dashed #8c1a3a;
-  background: #f7bcc840;
+  border: 2.5px dashed var(--hledge);
+  background: rgb(var(--hl) / 0.16);
   border-radius: 4px;
   z-index: 3;
   pointer-events: none;
@@ -2383,6 +2440,90 @@ kbd {
   background: var(--panel);
   color: var(--ink);
   padding: 0 12px;
+}
+#hls {
+  margin: 14px 0 0;
+  padding: 0;
+  border: 0;
+}
+#hls legend {
+  padding: 0;
+  font-weight: 600;
+}
+#hls {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 8px;
+}
+#hls > div {
+  display: grid;
+  gap: 6px;
+}
+#hls > div:first-of-type {
+  grid-column: 1 / -1;
+  grid-template-columns: repeat(4, 1fr);
+  margin-top: 6px;
+}
+#hls h3 {
+  margin: 0;
+  font: inherit;
+  font-size: 14px;
+  color: var(--soft);
+}
+#settings #hls label {
+  position: relative;
+  display: flex;
+  align-items: center;
+  gap: 9px;
+  min-height: 36px;
+  margin: 0;
+  padding: 5px 7px;
+  border: 1px solid var(--edge);
+  border-radius: 8px;
+  font-weight: 400;
+  line-height: 1.25;
+  cursor: pointer;
+}
+#hls label:hover {
+  background: var(--hover);
+}
+#hls label:has(:checked) {
+  border-color: var(--blue);
+  box-shadow: inset 0 0 0 1px var(--blue);
+}
+#hls label:has(:focus-visible) {
+  outline: 3px solid var(--focus);
+  outline-offset: 1px;
+}
+#hls input {
+  position: absolute;
+  opacity: 0;
+  pointer-events: none;
+}
+#hls i {
+  flex: none;
+  width: 34px;
+  height: 24px;
+  border-radius: 4px;
+  background: #fff;
+  color: #000;
+  font:
+    600 15px/24px 'STIX Two Text',
+    Georgia,
+    serif;
+  text-align: center;
+}
+#hls i span {
+  padding: 0 3px;
+  background: rgb(var(--hl) / 0.5);
+  box-shadow: var(--hlcue);
+}
+#hls [data-hl='bold'] i span {
+  background: rgb(var(--hl));
+}
+#hls [data-hl='inverted'] i span {
+  background: #000;
+  color: #fff;
 }
 #keysave {
   flex: none;

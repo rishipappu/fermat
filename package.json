@@ -1,8 +1,10 @@
 {
   "name": "fermat",
   "productName": "Fermat",
-  "version": "0.3.0",
+  "version": "0.3.1",
   "description": "A desktop reader for math textbooks, with an assistant beside the page",
+  "homepage": "https://github.com/rishipappu/fermat",
+  "desktopName": "fermat.desktop",
   "author": "Rishi Pappu",
   "private": true,
   "main": "src/main.js",
@@ -77,13 +79,42 @@
     },
     "mac": {
       "category": "public.app-category.education",
-      "target": "dmg",
-      "icon": "build/icon.icns"
+      "target": [
+        {
+          "target": "dmg",
+          "arch": [
+            "universal"
+          ]
+        }
+      ],
+      "icon": "build/icon.icns",
+      "identity": "-",
+      "hardenedRuntime": false,
+      "artifactName": "Fermat-${version}-mac.${ext}"
     },
     "linux": {
-      "target": "AppImage",
+      "target": [
+        {
+          "target": "deb",
+          "arch": [
+            "x64"
+          ]
+        },
+        {
+          "target": "AppImage",
+          "arch": [
+            "x64"
+          ]
+        }
+      ],
       "category": "Education",
-      "icon": "build/icon.png"
+      "icon": "build/icon.png",
+      "maintainer": "Rishi Pappu <rishipappu@users.noreply.github.com>",
+      "artifactName": "Fermat-${version}-linux.${ext}",
+      "syncDesktopName": true
+    },
+    "toolsets": {
+      "appimage": "1.0.3"
     }
   }
 }
