@@ -192,10 +192,20 @@
       </div>
       <aside id="margin" aria-label="Margin">
         <div id="mh">
+          <div id="mtop">
+            <button class="ghost" id="all">
+              <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M15 5l-7 7 7 7" /></svg>Back to Notes</button
+            ><button class="ghost" id="mx">Close</button>
+          </div>
           <h2 id="mt">Margin</h2>
-          <button class="ghost" id="save">Save note</button><button class="ghost" id="ren">Rename</button
-          ><button class="ghost" id="del">Delete</button><button class="ghost" id="all">Notes</button
-          ><button class="ghost" id="mx">Close</button>
+          <div id="mdo">
+            <button class="ghost" id="save">Save note</button
+            ><button class="ghost" id="ren" aria-label="Rename note" title="Rename note">
+              <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 20l1-5L16.500 3.500l4 4L9 19z M14 6l4 4" /></svg></button
+            ><button class="ghost" id="del">
+              <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7h16M9 7V4h6v3M6.500 7l1 13h9l1-13M10 11v5.500M14 11v5.500" /></svg>
+            </button>
+          </div>
         </div>
         <form id="sv" hidden>
           <label for="nm">Note name</label><input id="nm" maxlength="80" autocomplete="off" />

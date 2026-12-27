@@ -555,17 +555,45 @@ button {
   overflow: hidden;
 }
 #mh {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  gap: 0 2px;
-  padding: 12px 10px 8px 18px;
+  padding: 12px 10px 6px 18px;
 }
 #mh h2 {
-  font: 600 20px/1.2 var(--f);
+  font: 600 20px/1.25 var(--f);
   margin: 0;
-  flex: 1 1 100px;
+  padding-right: 8px;
   overflow-wrap: anywhere;
+}
+#mtop,
+#mdo {
+  display: flex;
+  align-items: center;
+  gap: 2px;
+  margin-left: -8px;
+}
+#mtop {
+  justify-content: space-between;
+}
+#all:not([hidden]) {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  padding-left: 4px;
+}
+#mx {
+  margin-left: auto;
+}
+#mh svg {
+  display: block;
+  width: 19px;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 1.8;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+#mdo :is(#ren, #del) {
+  min-width: 36px;
+  padding: 0 8px;
 }
 .ghost {
   min-height: 36px;

@@ -1013,7 +1013,8 @@
     $('save').title = n && asked(n) ? '' : 'Ask a question or make a comment first';
     $('ren').hidden = !n || dr;
     $('del').hidden = !n;
-    $('del').textContent = dr ? 'Clear' : 'Delete';
+    $('del').title = dr ? 'Clear this conversation' : 'Delete note';
+    $('del').setAttribute('aria-label', $('del').title);
     $('all').hidden = !n;
     $('mt').textContent = n ? (dr ? 'Not saved' : n.name) : online() ? 'Ask about this book' : 'Notes in this book';
     $('back').hidden =
