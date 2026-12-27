@@ -41,15 +41,19 @@ _The book shown is [OpenIntro Statistics](https://www.openintro.org/book/os/), F
 
 ## Install it
 
-Fermat is tested on Windows. No textbooks are included, so you need your own PDFs.
+Fermat runs on Windows, Mac and Linux. No textbooks are included, so you need your own PDFs.
 
 1. Sign in to GitHub and open the [latest builds](https://github.com/rishipappu/fermat/actions/workflows/build.yml?query=branch%3Amain+is%3Asuccess).
-2. Open the build at the top of the list. Under **Artifacts**, download **Fermat-Setup** and unzip it.
-3. Run the installer inside. It is not code-signed yet, so Windows may warn you about it. To continue, choose **More info**, then **Run anyway**.
+2. Open the build at the top of the list. Under **Artifacts**, download the one for your computer and unzip it.
+3. Install it:
+
+**Windows (Fermat-Setup).** Run the installer. It is not code-signed yet, so Windows may warn you about it. To continue, choose **More info**, then **Run anyway**.
+
+**Mac (Fermat-Mac).** Open the `.dmg` and drag Fermat to **Applications**. One file works on both Apple silicon and Intel Macs. Fermat is not yet registered with Apple, so your Mac blocks it the first time. Try to open it once, then go to **System Settings**, **Privacy & Security**, scroll down and choose **Open Anyway**. You only do this once for each version.
+
+**Linux (Fermat-Linux).** On Ubuntu or Debian, install the `.deb`, for example with `sudo apt install ./Fermat-*-linux.deb`. On other systems, make the `.AppImage` executable and run it.
 
 To update, install the newer version the same way. It replaces the old one and keeps your notes, settings and API keys.
-
-On a Mac or Linux, you can [run Fermat from source](#run-it-from-source), but it has not been tested on a Mac.
 
 ## Use it
 
@@ -106,7 +110,7 @@ npm test
 npm run dist
 ```
 
-`npm run dist` makes an installer for the system you run it on, in `dist/`. GitHub also builds the Windows installer for each pull request and each change to `main`.
+`npm run dist` makes an installer for the system you run it on, in `dist/`. GitHub also builds Fermat for Windows, Mac and Linux for each pull request and each change to `main`, and `test/packaged.js` checks that the finished Mac and Linux apps start and open a book.
 
 The installer replaces any older version it finds, and keeps notes, settings and API keys. Its pages are in `build/installer/installer.nsh`. The pictures there come from `npx electron scripts/installer-art.js`. The three fonts are Instrument Sans and STIX Two Text (both under the SIL Open Font License), cut down to one weight each and renamed. `test/installer.ps1` checks updating on real Windows, as part of each build.
 

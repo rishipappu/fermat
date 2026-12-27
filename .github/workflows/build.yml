@@ -46,6 +46,8 @@ jobs:
       - run: npm ci
       - run: npm test
       - run: npm run dist -- --mac
+        env:
+          CSC_FOR_PULL_REQUEST: true # sign the app in pull requests too, so the build tested is the build shipped
       - name: Test the finished app
         run: |
           hdiutil attach dist/Fermat-*-mac.dmg -mountpoint /tmp/fermat -nobrowse
