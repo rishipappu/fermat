@@ -2,6 +2,8 @@
    Tools run here, because the book's text is here. */
 const AI = (() => {
   const open = new Map();
+  /* give up when nothing at all has arrived for this long */
+  const PATIENCE = 120_000;
   let nextId = 1;
   let status = { service: 'gemini', services: [] };
 
@@ -15,6 +17,7 @@ const AI = (() => {
   Fermat.ai.onEvent(async (event) => {
     const call = open.get(event.id);
     if (!call) return;
+    call.alive();
     if (event.type === 'text') return call.onText?.(event.text);
     if (event.type !== 'tool') return;
     const tool = call.tools.find((t) => t.name === event.name);
@@ -32,19 +35,31 @@ const AI = (() => {
   async function ask(messages, { signal, images = [], tools = [], onText, effort } = {}) {
     if (signal?.aborted) throw { code: 'cancelled' };
     const id = nextId++;
-    open.set(id, { onText, tools });
+    let timer, giveUp;
+    const late = new Promise((_, no) => (giveUp = no));
+    const alive = () => {
+      clearTimeout(timer);
+      timer = setTimeout(() => {
+        giveUp({ code: 'timeout' });
+        Fermat.ai.cancel(id);
+      }, PATIENCE);
+    };
+    open.set(id, { onText, tools, alive });
     const stop = () => Fermat.ai.cancel(id);
     signal?.addEventListener('abort', stop, { once: true });
     try {
-      const reply = await Fermat.ai.ask(id, {
+      const asked = Fermat.ai.ask(id, {
         messages: typeof messages === 'string' ? [{ role: 'user', content: messages }] : messages,
         images: await Promise.all(images.map(async (blob) => ({ type: blob.type, data: new Uint8Array(await blob.arrayBuffer()) }))),
         tools: tools.map(({ name, description, input_schema }) => ({ name, description, input_schema })),
         effort,
       });
+      alive();
+      const reply = await Promise.race([asked, late]);
       if (reply.error) throw reply.error;
       return reply;
     } finally {
+      clearTimeout(timer);
       open.delete(id);
       signal?.removeEventListener('abort', stop);
     }
@@ -74,6 +89,8 @@ const AI = (() => {
         ];
       case 'rate_limited':
         return [`Your ${company} account has reached its limit for now. Wait a minute, then ask again.`, false];
+      case 'timeout':
+        return [`${name} took too long to answer, so Fermat stopped waiting. Check your connection, or ask a shorter question.`, false];
       case 'busy':
         return [`${name} is very busy right now. Try again in a minute.`, false];
       case 'network':

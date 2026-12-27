@@ -22,7 +22,17 @@
           <p>Choose a folder and Fermat lists every PDF textbook in it, or open a single book and start reading.</p>
         </div>
         <div class="b"><button class="w" id="bf">Choose a folder</button><button id="b1">Open a textbook</button></div>
-        <button class="set" aria-label="Settings" title="Settings">
+        <button class="th">
+          <svg viewBox="0 0 24 24" aria-hidden="true">
+            <path class="moon" d="M20 14.500A8 8 0 0 1 9.500 4 8 8 0 1 0 20 14.500z" />
+            <g class="sun">
+              <circle cx="12" cy="12" r="4" />
+              <path
+                d="M12 3v2M12 19v2M3 12h2M19 12h2M5.600 5.600l1.500 1.500M16.900 16.900l1.500 1.500M18.400 5.600l-1.500 1.500M7.100 16.900l-1.500 1.500"
+              />
+            </g>
+          </svg></button
+        ><button class="set" aria-label="Settings" title="Settings">
           <svg viewBox="0 0 24 24" aria-hidden="true">
             <path d="M4 7h9M19 7h1M4 17h1M11 17h9" />
             <circle cx="16" cy="7" r="2.6" />
@@ -42,6 +52,19 @@
             <option value="author">Sort by author</option>
             <option value="year">Newest first</option>
           </select>
+          <div id="vw" role="group" aria-label="Show textbooks as">
+            <button data-v="list" aria-label="List view" title="List view">
+              <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 6h11M9 12h11M9 18h11M4 6h.010M4 12h.010M4 18h.010" /></svg>
+            </button>
+            <button data-v="grid" aria-label="Grid view" title="Grid view">
+              <svg viewBox="0 0 24 24" aria-hidden="true">
+                <rect x="4" y="4" width="6.500" height="6.500" rx="1" />
+                <rect x="13.500" y="4" width="6.500" height="6.500" rx="1" />
+                <rect x="4" y="13.500" width="6.500" height="6.500" rx="1" />
+                <rect x="13.500" y="13.500" width="6.500" height="6.500" rx="1" />
+              </svg>
+            </button>
+          </div>
         </div>
         <div class="bh" aria-hidden="true">
           <span>Cover</span><span>Title</span><span>Author</span><span>Published</span><span>Edition</span><span>Notes</span><span></span>
@@ -51,7 +74,18 @@
       </section>
       <section id="np" hidden aria-label="Notes">
         <div id="nt">
-          <button id="nbk">Back to library</button><button class="net"><i></i><span></span></button>
+          <button id="nbk">Back to library</button
+          ><button class="th">
+            <svg viewBox="0 0 24 24" aria-hidden="true">
+              <path class="moon" d="M20 14.500A8 8 0 0 1 9.500 4 8 8 0 1 0 20 14.500z" />
+              <g class="sun">
+                <circle cx="12" cy="12" r="4" />
+                <path
+                  d="M12 3v2M12 19v2M3 12h2M19 12h2M5.600 5.600l1.500 1.500M16.900 16.900l1.500 1.500M18.400 5.600l-1.500 1.500M7.100 16.900l-1.500 1.500"
+                />
+              </g>
+            </svg></button
+          ><button class="net"><i></i><span></span></button>
           <div id="nd"></div>
         </div>
         <div id="nh">
@@ -129,6 +163,16 @@
           </button>
         </div>
         <button id="ff2" class="aa">Aa</button
+        ><button class="th">
+          <svg viewBox="0 0 24 24" aria-hidden="true">
+            <path class="moon" d="M20 14.500A8 8 0 0 1 9.500 4 8 8 0 1 0 20 14.500z" />
+            <g class="sun">
+              <circle cx="12" cy="12" r="4" />
+              <path
+                d="M12 3v2M12 19v2M3 12h2M19 12h2M5.600 5.600l1.500 1.500M16.900 16.900l1.500 1.500M18.400 5.600l-1.500 1.500M7.100 16.900l-1.500 1.500"
+              />
+            </g>
+          </svg></button
         ><button class="set" aria-label="Settings" title="Settings">
           <svg viewBox="0 0 24 24" aria-hidden="true">
             <path d="M4 7h9M19 7h1M4 17h1M11 17h9" />
@@ -141,6 +185,10 @@
         </button>
       </header>
       <div id="view" role="region" tabindex="0" aria-label="Book pages"></div>
+      <div id="place" aria-hidden="true">
+        <div id="chs"></div>
+        <div id="here"></div>
+      </div>
       <aside id="margin" aria-label="Margin">
         <div id="mh">
           <h2 id="mt">Margin</h2>
@@ -190,6 +238,12 @@
     <dialog id="settings" aria-labelledby="sth">
       <form method="dialog" id="setf">
         <h2 id="sth">Settings</h2>
+        <label for="look">Appearance</label
+        ><select id="look">
+          <option value="auto">Match this device</option>
+          <option value="light">Light</option>
+          <option value="dark">Dark</option>
+        </select>
         <label for="service">Answers come from</label
         ><select id="service">
           <option value="gemini">Gemini (free, with a Google account)</option>

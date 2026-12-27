@@ -21,7 +21,8 @@
       c = (s, k) => (s.length > k ? s.slice(0, k).replace(/\s+\S*$/, '') + '…' : s);
     return c((q ? (n.label ? n.label + ': ' : '') + q : h ? h[0] : n.text).replace(/[$\\{}]/g, ''), 46);
   };
-  const PRE = ['Explain this', 'Give an example', 'Explain that more simply'];
+  /* the sample prompts, with the older wording that saved notes may hold */
+  const PRE = ['Explain this', 'Provide an example', 'Give an example', 'Explain that more simply'];
   {
     const s = store.get(KEY);
     if (s && Array.isArray(s.notes)) st = { ...st, ...s };
@@ -31,6 +32,7 @@
     n.msgs = n.msgs.filter((m) => !m.busy || m.content);
     n.msgs.forEach((m) => {
       delete m.busy;
+      delete m.from;
     });
   });
   const save = () => store.set(KEY, st);
@@ -250,6 +252,7 @@
   }
   /* the contents changed: refresh everything that depends on them */
   function retoc(b) {
+    chapters();
     b.toc.forEach((t) => (t[3] = headY(t[1], t[2])?.[1] || 0));
     open = {};
     sec = -1;
@@ -333,6 +336,18 @@
     }
     save();
   }
+  /* the page being read and how far down it, in percent: the one a third of the way down the window */
+  function reading() {
+    const y = view.scrollTop + view.clientHeight * 0.35,
+      c = view.children;
+    let a = 0,
+      b = c.length - 1;
+    while (a < b) {
+      const m = (a + b + 1) >> 1;
+      c[m].offsetTop <= y ? (a = m) : (b = m - 1);
+    }
+    return [a + 1, ((y - c[a].offsetTop) / c[a].offsetHeight) * 100];
+  }
   let raf = 0;
   view.addEventListener('scroll', () => {
     if (raf || !book) return;
@@ -341,16 +356,35 @@
       if (!book || gone()) return;
       if (performance.now() - jumping < 250) return;
       spot = pos();
-      const y = view.scrollTop + view.clientHeight * 0.35,
-        c = view.children;
-      let a = 0,
-        b = c.length - 1;
-      while (a < b) {
-        const m = (a + b + 1) >> 1;
-        c[m].offsetTop <= y ? (a = m) : (b = m - 1);
-      }
-      setCur(a + 1, secAt(a + 1, ((y - c[a].offsetTop) / c[a].offsetHeight) * 100));
+      const [p, y] = reading();
+      setCur(p, secAt(p, y));
     });
+  });
+
+  /* the book's scrollbar shows where each chapter starts, and the page you are passing while you scroll */
+  function chapters() {
+    const all = view.scrollHeight,
+      from = book ? book.toc.filter((t) => !t[0]) : [];
+    /* a flat outline has too many entries to tell apart */
+    $('chs').innerHTML =
+      from.length > 60 || gone()
+        ? ''
+        : from.map((t) => `<i style="top:${((view.children[t[2] - 1].offsetTop / all) * 100).toFixed(2)}%"></i>`).join('');
+  }
+  let hush;
+  view.addEventListener('scroll', () => {
+    if (!book || gone()) return;
+    const H = view.clientHeight,
+      all = view.scrollHeight,
+      thumb = Math.max(48, (H * H) / all),
+      p = reading()[0],
+      el = $('here'),
+      ch = book.toc.filter((t) => !t[0] && t[2] <= p).at(-1);
+    el.innerHTML = `<b>Page ${esc(label(p))}</b> ${Math.round(((p - 1) / Math.max(1, book.count - 1)) * 100)}%${ch ? `<span>${esc(ch[1])}</span>` : ''}`;
+    el.style.top = Math.max(26, Math.min(H - 26, (view.scrollTop / Math.max(1, all - H)) * (H - thumb) + thumb / 2)) + 'px';
+    el.classList.add('on');
+    clearTimeout(hush);
+    hush = setTimeout(() => el.classList.remove('on'), 900);
   });
 
   /* pages */
@@ -978,12 +1012,12 @@
         .map((m, i) =>
           m.role === 'user'
             ? `<div class="me">${md(m.label || m.content)}</div>`
-            : `<div class="ans" data-m="${i}">${m.err ? `<div class="err">${esc(m.err)}${m.fix ? '<button class="pl" data-set>Open settings</button>' : ''}</div>` : m.busy && !m.content ? waiting(m.status) : cite(md(m.content))}</div>`,
+            : `<div class="ans" data-m="${i}">${m.err ? `<div class="err">${esc(m.err)}${m.fix ? '<button class="pl" data-set>Open settings</button>' : '<button class="pl" data-again>Try again</button>'}</div>` : m.busy && !m.content ? waiting(m.status) : cite(md(m.content))}</div>${m.err ? '' : `<small class="took" aria-live="off" data-w="${i}">${took(m.ms || (m.busy ? performance.now() - m.from : 0))}</small>`}`,
         )
         .join('') +
       (busy(n)
         ? ''
-        : `<div id="acts"><button data-q="Explain this">Explain</button><button data-q="Give an example">Example</button>${n.msgs.length ? '<button data-q="Explain that more simply">Simpler</button>' : ''}</div>`);
+        : `<div id="acts"><button data-q="Explain this">Explain this</button><button data-q="Provide an example">Provide an example</button>${n.msgs.length ? '<button data-q="Explain that more simply">Simpler</button>' : ''}</div>`);
     if (n.kind && n.kind !== 'book') showShot(n);
     Prompt.set(n.draft || '');
     $('send').disabled = busy(n);
@@ -1051,6 +1085,12 @@
       }
     } catch {}
   });
+  /* how long an answer took, for those that took a while */
+  const SLOW = 5000;
+  const took = (ms) => {
+    const s = Math.round(ms / 1000);
+    return ms < SLOW ? '' : s < 60 ? `${s} seconds` : `${Math.floor(s / 60)} min ${s % 60} sec`;
+  };
   const gist = (n) =>
     n.kind && n.kind !== 'book'
       ? n.label
@@ -1060,7 +1100,12 @@
     const b = e.target.closest('button');
     if (!b) return;
     if ('set' in b.dataset) Settings.open();
-    else if (b.dataset.n) openNote(b.dataset.n);
+    else if ('again' in b.dataset) {
+      const n = note(),
+        q = n.msgs.findLastIndex((m) => m.role === 'user'),
+        [m] = n.msgs.splice(q);
+      send(n, m.content);
+    } else if (b.dataset.n) openNote(b.dataset.n);
     else if (b.id === 'jump') {
       const n = note();
       reveal('book');
@@ -1197,7 +1242,7 @@
     if (busy(n) || !online()) return;
     if (!AI.ready()) return Settings.open();
     n.msgs = n.msgs.filter((m) => !m.err);
-    n.msgs.push({ role: 'user', content: q }, { role: 'assistant', content: '', busy: true });
+    n.msgs.push({ role: 'user', content: q }, { role: 'assistant', content: '', busy: true, from: performance.now() });
     const m = n.msgs.at(-1),
       bk = book,
       whole = n.kind === 'book',
@@ -1209,6 +1254,10 @@
     };
     show();
     $('mb').scrollTop = $('mb').scrollHeight;
+    const clock = setInterval(() => {
+      const el = book && active === n.id && $('mb').querySelector(`[data-w="${n.msgs.indexOf(m)}"]`);
+      if (el) el.textContent = took(performance.now() - m.from);
+    }, 1000);
     try {
       const images = [],
         wide = n.kind === 'area' && pagesOf(n).length > 1;
@@ -1258,6 +1307,7 @@ Open section: ${t ? t[1] : ''}. Open page: ${label(n.page)}.
       };
       const r = await AI.ask(msgs, opt);
       m.content = r.text;
+      m.ms = Math.round(performance.now() - m.from);
       if (r.truncated) m.content += '\n\n*The answer was cut off.*';
     } catch (e) {
       if (!online()) {
@@ -1269,6 +1319,8 @@ Open section: ${t ? t[1] : ''}. Open page: ${label(n.page)}.
       m.content = '';
       [m.err, m.fix] = AI.explain(e);
     } finally {
+      clearInterval(clock);
+      delete m.from;
       delete m.busy;
       delete m.status;
       delete ctl[n.id];
@@ -1342,6 +1394,7 @@ Open section: ${t ? t[1] : ''}. Open page: ${label(n.page)}.
     }
     if (!wide()) {
       app.style.gridTemplateColumns = '';
+      chapters();
       return;
     }
     const [a, b, W] = widths();
@@ -1358,6 +1411,7 @@ Open section: ${t ? t[1] : ''}. Open page: ${label(n.page)}.
       $(g).setAttribute('aria-valuemin', lo);
       $(g).setAttribute('aria-valuemax', Math.round(hi));
     });
+    chapters();
   }
   /* redraw PDF pages that are now shown larger than they were drawn */
   let st2;
@@ -1496,6 +1550,7 @@ Open section: ${t ? t[1] : ''}. Open page: ${label(n.page)}.
     st.z = Math.max(0.6, Math.min(2, +z.toFixed(1)));
     view.style.setProperty('--z', st.z);
     $('zl').textContent = Math.round(st.z * 100) + '%';
+    chapters();
     jumping = performance.now();
     view.scrollTop = el.offsetTop + f * el.offsetHeight;
     spot = pos();
@@ -1589,6 +1644,7 @@ Open section: ${t ? t[1] : ''}. Open page: ${label(n.page)}.
     );
     [...view.children].forEach((c) => io.observe(c));
     drawToc();
+    chapters();
     secs(b);
     libs().then(() => {
       if (book !== b) return;
@@ -1695,6 +1751,17 @@ Open section: ${t ? t[1] : ''}. Open page: ${label(n.page)}.
       b.setAttribute('aria-label', t);
     });
   }
+  Theme.onchange = () => {
+    const t = Theme.now() === 'dark' ? 'Switch to light mode' : 'Switch to dark mode';
+    document.querySelectorAll('.th').forEach((b) => {
+      b.title = t;
+      b.setAttribute('aria-label', t);
+    });
+  };
+  Theme.onchange();
+  document.querySelectorAll('.th').forEach((b) => {
+    b.onclick = () => Theme.set(Theme.now() === 'dark' ? 'light' : 'dark');
+  });
   setFont(document.documentElement.dataset.font === 'serif' ? 'serif' : 'sans');
   document.querySelectorAll('.aa').forEach((b) => {
     b.onclick = () => setFont(document.documentElement.dataset.font === 'serif' ? 'sans' : 'serif');

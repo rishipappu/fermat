@@ -3,7 +3,8 @@
 const Lib = (() => {
   const $ = (i) => document.getElementById(i),
     SHELF = 'shelf',
-    KEY = 'edits';
+    KEY = 'edits',
+    COVER = 320;
   let esc,
     onOpen,
     api,
@@ -199,8 +200,8 @@ const Lib = (() => {
       const pg = await d.getPage(1),
         v = pg.getViewport({ scale: 1 }),
         c = document.createElement('canvas'),
-        vp = pg.getViewport({ scale: 200 / v.width });
-      c.width = 200;
+        vp = pg.getViewport({ scale: COVER / v.width });
+      c.width = COVER;
       c.height = Math.round(vp.height);
       it.ar = v.height / v.width;
       await pg.render({ canvasContext: c.getContext('2d'), viewport: vp }).promise;
@@ -451,8 +452,8 @@ const Lib = (() => {
       m.src = i.cover;
       await m.decode();
       const c = document.createElement('canvas');
-      c.width = 110;
-      c.height = Math.round((110 * m.height) / m.width);
+      c.width = Math.min(COVER, m.width);
+      c.height = Math.round((c.width * m.height) / m.width);
       c.getContext('2d').drawImage(m, 0, 0, c.width, c.height);
       return c.toDataURL('image/jpeg', 0.7);
     };
@@ -466,6 +467,7 @@ const Lib = (() => {
         edition: i.edition,
         count: i.count,
         cover: await small(i).catch(() => ''),
+        wide: COVER,
       })),
     ).then((a) => {
       store.set(SHELF, a);
@@ -548,6 +550,11 @@ const Lib = (() => {
     $('lt').hidden = $('ll').hidden = false;
     draw();
   }
+  /* list or grid */
+  function setView(v) {
+    $('ll').classList.toggle('grid', v === 'grid');
+    for (const b of $('vw').children) b.setAttribute('aria-pressed', b.dataset.v === v);
+  }
   function draw() {
     const q = $('lq').value.trim().toLowerCase(),
       k = $('ls').value,
@@ -590,7 +597,8 @@ const Lib = (() => {
         if (w?.cover && w.count) {
           for (const k of ['title', 'author', 'year', 'edition', 'cover', 'count']) i[k] = w[k];
           Object.assign(i, edits[i.id] || {});
-          i.done = true;
+          /* covers saved by older versions are too small for the grid, so those books are read again */
+          i.done = w.wide === COVER;
         }
         return i;
       });
@@ -648,6 +656,13 @@ const Lib = (() => {
     esc = o.esc;
     onOpen = o.openBook;
     api = o;
+    setView(store.get('view') === 'grid' ? 'grid' : 'list');
+    $('vw').onclick = (e) => {
+      const b = e.target.closest('button');
+      if (!b) return;
+      store.set('view', b.dataset.v);
+      setView(b.dataset.v);
+    };
     draw();
     Fermat.library.list().then(list);
     /* files can be added or removed while the app is open */

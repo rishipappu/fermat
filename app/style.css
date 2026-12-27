@@ -28,10 +28,10 @@
   --f: 'STIX Two Text', Georgia, serif;
   font-size: 16px;
 }
-:root[data-theme='light'] {
+:root[data-mode='light'] {
   color-scheme: light;
 }
-:root[data-theme='dark'] {
+:root[data-mode='dark'] {
   color-scheme: dark;
 }
 * {
@@ -128,8 +128,6 @@ button {
   flex: 1;
   overflow: auto;
   padding: 0 8px 24px;
-  scrollbar-width: thin;
-  scrollbar-color: #ffffff55 transparent;
 }
 .row {
   display: flex;
@@ -565,7 +563,6 @@ button {
   flex: 1;
   overflow: auto;
   padding: 4px 18px 18px;
-  scrollbar-width: thin;
 }
 .item {
   display: grid;
@@ -667,6 +664,20 @@ button {
   background: light-dark(#ffeccc, #4c3512);
   padding: 10px 12px;
   border-radius: 7px;
+}
+/* how long a slow answer took */
+.took {
+  display: block;
+  margin-top: -4px;
+  color: var(--soft);
+  font-size: 12px;
+}
+.took:empty {
+  display: none;
+}
+:is(#settings, #sv) :disabled {
+  opacity: 0.55;
+  cursor: default;
 }
 #acts {
   display: flex;
@@ -848,7 +859,7 @@ button {
 /* dropdowns */
 select#ls,
 select#no,
-select:is(#model, #service) {
+select:is(#look, #model, #service) {
   appearance: none;
   cursor: pointer;
   font-weight: 500;
@@ -860,27 +871,27 @@ select:is(#model, #service) {
     border-color 0.12s,
     background-color 0.12s;
 }
-:is(#ls, #no, #model, #service):hover {
+:is(#ls, #no, #look, #model, #service):hover {
   border-color: var(--blue);
   background-color: var(--hover);
 }
 @supports (appearance: base-select) {
   select#ls,
   select#no,
-  select:is(#model, #service),
-  :is(#ls, #no, #model, #service)::picker(select) {
+  select:is(#look, #model, #service),
+  :is(#ls, #no, #look, #model, #service)::picker(select) {
     appearance: base-select;
   }
   select#ls,
   select#no,
-  select:is(#model, #service) {
+  select:is(#look, #model, #service) {
     display: flex;
     align-items: center;
   }
-  :is(#ls, #no, #model, #service)::picker-icon {
+  :is(#ls, #no, #look, #model, #service)::picker-icon {
     display: none;
   }
-  :is(#ls, #no, #model, #service)::picker(select) {
+  :is(#ls, #no, #look, #model, #service)::picker(select) {
     margin-top: 6px;
     position-area: bottom span-left;
     min-width: anchor-size(width);
@@ -891,21 +902,21 @@ select:is(#model, #service) {
     color: var(--ink);
     box-shadow: 0 10px 30px #0003;
   }
-  :is(#ls, #no, #model, #service) option {
+  :is(#ls, #no, #look, #model, #service) option {
     min-height: 40px;
     padding: 0 14px 0 10px;
     border-radius: 7px;
     font-weight: 500;
   }
-  :is(#ls, #no, #model, #service) option:is(:hover, :focus-visible) {
+  :is(#ls, #no, #look, #model, #service) option:is(:hover, :focus-visible) {
     background: var(--hover);
     outline: none;
   }
-  :is(#ls, #no, #model, #service) option:checked {
+  :is(#ls, #no, #look, #model, #service) option:checked {
     color: var(--blue);
     font-weight: 600;
   }
-  :is(#ls, #no, #model, #service) option::checkmark {
+  :is(#ls, #no, #look, #model, #service) option::checkmark {
     color: var(--blue);
   }
 }
@@ -1738,6 +1749,244 @@ button.bt:hover {
     display: none;
   }
 }
+/* scrollbars: the part you have passed is filled in, the thumb is where you are, the rest is still to come */
+:root {
+  --sb: light-dark(#8c1a3a, #f08aa2);
+  --sbpast: light-dark(#d79aab, #83394e);
+  --sbrest: light-dark(#38101c1f, #ffffff1f);
+  --sbedge: light-dark(#38101c33, #ffffff3d);
+}
+#rail,
+#toc {
+  --sb: #fff;
+  --sbpast: #e58aa0;
+  --sbrest: #ffffff29;
+}
+@supports not selector(::-webkit-scrollbar) {
+  * {
+    scrollbar-color: var(--sb) var(--sbrest);
+  }
+}
+::-webkit-scrollbar {
+  width: 14px;
+  height: 14px;
+}
+::-webkit-scrollbar-corner {
+  background: transparent;
+}
+::-webkit-scrollbar-track-piece {
+  background: var(--sbrest);
+  background-clip: padding-box;
+  border: 5px solid transparent;
+  border-radius: 7px;
+}
+::-webkit-scrollbar-track-piece:vertical {
+  border-width: 0 5px;
+}
+::-webkit-scrollbar-track-piece:horizontal {
+  border-width: 5px 0;
+}
+::-webkit-scrollbar-track-piece:vertical:start {
+  background-color: var(--sbpast);
+}
+::-webkit-scrollbar-thumb {
+  background: var(--sb);
+  background-clip: padding-box;
+  border: 3px solid transparent;
+  border-radius: 7px;
+}
+::-webkit-scrollbar-thumb:vertical {
+  min-height: 48px;
+}
+::-webkit-scrollbar-thumb:horizontal {
+  min-width: 48px;
+}
+::-webkit-scrollbar-thumb:is(:hover, :active) {
+  border-width: 2px;
+}
+:is(#t, .pv, .katex-display)::-webkit-scrollbar {
+  width: 10px;
+  height: 10px;
+}
+:is(#t, .pv, .katex-display)::-webkit-scrollbar-track-piece {
+  background: none;
+}
+/* over the book's scrollbar: chapter starts, and the page you are passing */
+#place {
+  grid-column: 2;
+  grid-row: 2;
+  position: relative;
+  pointer-events: none;
+  z-index: 5;
+  overflow: hidden;
+}
+#chs {
+  position: absolute;
+  inset: 0 0 0 auto;
+  width: 14px;
+}
+#chs i {
+  position: absolute;
+  left: 2px;
+  right: 2px;
+  height: 2px;
+  border-radius: 1px;
+  background: light-dark(#26111a8c, #ffffffa6);
+}
+#here {
+  position: absolute;
+  right: 20px;
+  max-width: min(260px, 60%);
+  padding: 6px 11px;
+  border-radius: 8px;
+  background: #26111a;
+  color: #fff;
+  font-size: 13px;
+  line-height: 1.35;
+  box-shadow: 0 2px 10px #0005;
+  transform: translateY(-50%);
+  opacity: 0;
+  transition: opacity 0.2s;
+}
+#here.on {
+  opacity: 1;
+}
+#here b {
+  margin-right: 6px;
+}
+#here span {
+  display: block;
+  overflow: hidden;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+  color: #f0c4cd;
+}
+.x-book #place {
+  display: none;
+}
+/* light and dark */
+.th .sun,
+[data-mode='dark'] .th .moon {
+  display: none;
+}
+[data-mode='dark'] .th .sun {
+  display: inline;
+}
+#nt .th {
+  position: absolute;
+  top: 14px;
+}
+[data-mode='dark'] .page > canvas {
+  filter: brightness(0.92);
+}
+/* list or grid */
+#vw {
+  display: flex;
+  border: 1px solid var(--line);
+  border-radius: 9px;
+  overflow: hidden;
+}
+#vw button {
+  width: 44px;
+  height: 42px;
+  padding: 0;
+  display: grid;
+  place-items: center;
+  border-radius: 0;
+  color: var(--soft);
+}
+#vw button + button {
+  box-shadow: -1px 0 0 var(--line);
+}
+#vw button:hover,
+#vw [aria-pressed='true'] {
+  background: var(--hover);
+  color: var(--blue);
+}
+#vw [aria-pressed='true'] {
+  background: var(--btn);
+  color: #fff;
+}
+#vw :focus-visible {
+  outline-offset: -3px;
+}
+#vw svg {
+  width: 20px;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 1.9;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+.grid .bh {
+  display: none;
+}
+.grid #bl {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(168px, 1fr));
+  gap: 30px 26px;
+  padding-top: 14px;
+}
+.grid #bl > .nf,
+.grid .bk.ed {
+  grid-column: 1/-1;
+}
+.grid .bk:not(.ed) {
+  display: flex;
+  flex-wrap: wrap;
+  align-content: flex-start;
+  align-items: baseline;
+  gap: 2px 8px;
+  padding: 0;
+  border: 0;
+}
+.grid .bk:not(.ed) > * {
+  flex: 0 1 auto;
+}
+.grid .bk:not(.ed) > :is(.cv, div, [data-k='By']) {
+  flex: 0 0 100%;
+}
+.grid .bk .cv {
+  width: 100%;
+  margin-bottom: 10px;
+  border-radius: 5px;
+  transition: box-shadow 0.15s;
+}
+.grid .bk .cv:not(:disabled):hover {
+  box-shadow:
+    0 0 0 3px var(--focus),
+    0 6px 18px #0005;
+}
+.grid .bt {
+  font-size: 17px;
+}
+.grid .tt {
+  line-height: 21px;
+}
+.grid .bk > span {
+  color: var(--soft);
+  font-size: 14px;
+  overflow-wrap: anywhere;
+}
+.grid .bk > span[data-k]::before {
+  content: none;
+}
+.grid .bk > [data-k='By'] .sk {
+  margin: 5px 0;
+}
+.grid .bk > [data-k='Edition']:not(:has(.nf, .sk))::after {
+  content: ' edition';
+}
+.grid .bk > [data-k]:has(> .nf),
+.grid .bk > :is([data-k='Published'], [data-k='Edition']):has(.sk),
+.grid .bx {
+  display: none;
+}
+.grid .nb {
+  min-height: 32px;
+  margin-left: -8px;
+  padding: 0 8px;
+}
 @media (max-width: 820px) {
   #app {
     grid-template-columns: minmax(0, 1fr);
@@ -1756,7 +2005,8 @@ button.bt:hover {
   #bar {
     grid-column: 1;
   }
-  #view {
+  #view,
+  #place {
     grid-column: 1;
   }
   #rail {
@@ -1817,6 +2067,9 @@ button.bt:hover {
   }
 }
 @media (max-width: 560px) {
+  #bar .th {
+    display: none;
+  }
   #zo,
   #zi,
   #prev,
@@ -1852,7 +2105,8 @@ button.bt:hover {
   }
 }
 
-.set svg {
+.set svg,
+.th svg {
   width: 20px;
   height: 20px;
   fill: none;
@@ -1860,7 +2114,8 @@ button.bt:hover {
   stroke-width: 1.8;
   stroke-linecap: round;
 }
-#lt .set {
+#lt :is(.set, .th),
+#nt .th {
   position: absolute;
   top: 14px;
   right: calc(max(calc(5vw - 14px), 6px) + 42px);
@@ -1873,7 +2128,11 @@ button.bt:hover {
   color: #fff;
   padding: 0;
 }
-#lt .set:hover {
+#lt .th {
+  right: calc(max(calc(5vw - 14px), 6px) + 84px);
+}
+#lt :is(.set, .th):hover,
+#nt .th:hover {
   background: #ffffff1f;
 }
 #settings {
@@ -1908,6 +2167,7 @@ button.bt:hover {
   gap: 8px;
 }
 #key,
+#look,
 #service,
 #model {
   width: 100%;

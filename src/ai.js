@@ -141,6 +141,8 @@ class Answers {
         effort,
         rounds: ROUNDS,
         onText: (text) => emit({ type: 'text', text }),
+        /* lets the page tell slow thinking from a lost connection */
+        onBusy: () => emit({ type: 'busy' }),
         runTool: (name, input) => this.runTool(name, input, emit, signal),
         signal,
       });
