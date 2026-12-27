@@ -34,3 +34,53 @@ jobs:
           name: Fermat-Setup
           path: dist/Fermat-Setup-*.exe
           if-no-files-found: error
+  mac:
+    runs-on: macos-latest
+    timeout-minutes: 25
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+      - run: npm ci
+      - run: npm test
+      - run: npm run dist -- --mac
+      - name: Test the finished app
+        run: |
+          hdiutil attach dist/Fermat-*-mac.dmg -mountpoint /tmp/fermat -nobrowse
+          cp -R /tmp/fermat/Fermat.app /Applications/
+          hdiutil detach /tmp/fermat
+          codesign --verify --deep --strict /Applications/Fermat.app
+          lipo -archs /Applications/Fermat.app/Contents/MacOS/Fermat | grep x86_64 | grep arm64
+          node test/packaged.js /Applications/Fermat.app/Contents/MacOS/Fermat
+      - uses: actions/upload-artifact@v4
+        with:
+          name: Fermat-Mac
+          path: dist/Fermat-*-mac.dmg
+          if-no-files-found: error
+  linux:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+      - run: npm ci
+      - run: npm run dist -- --linux
+      - name: Test the installed app
+        run: |
+          sudo apt-get update -q
+          sudo apt-get install -y -q xvfb ./dist/Fermat-*-linux.deb
+          xvfb-run -a node test/packaged.js /opt/Fermat/fermat
+      - name: Test the AppImage
+        run: xvfb-run -a node test/packaged.js "$(ls "$PWD"/dist/Fermat-*-linux.AppImage)"
+      - uses: actions/upload-artifact@v4
+        with:
+          name: Fermat-Linux
+          path: |
+            dist/Fermat-*-linux.deb
+            dist/Fermat-*-linux.AppImage
+          if-no-files-found: error
