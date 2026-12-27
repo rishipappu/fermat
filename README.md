@@ -28,6 +28,8 @@ npm run dist
 
 `npm run dist` makes an installer for the system you run it on, in `dist/`. Each pull request also builds the Windows installer, which you can download from the run's page under **Actions**. The installer is not code-signed yet, so Windows asks you to confirm before it runs.
 
+The installer replaces any older version it finds, and keeps notes, settings and API keys. Its pages are in `build/installer/installer.nsh`. The pictures there come from `npx electron scripts/installer-art.js`. The three fonts are Instrument Sans and STIX Two Text (both under the SIL Open Font License), cut down to one weight each and renamed. `test/installer.ps1` checks updating on real Windows, as part of each build.
+
 ## Where things are
 
 | Folder               | What it holds                                                                                              |

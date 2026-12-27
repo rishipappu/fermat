@@ -1,7 +1,7 @@
 {
   "name": "fermat",
   "productName": "Fermat",
-  "version": "0.2.0",
+  "version": "0.2.1",
   "description": "A desktop reader for math textbooks, with an assistant beside the page",
   "author": "Rishi Pappu",
   "private": true,
@@ -66,9 +66,13 @@
     },
     "nsis": {
       "oneClick": false,
-      "allowToChangeInstallationDirectory": true,
+      "allowToChangeInstallationDirectory": false,
       "perMachine": false,
-      "artifactName": "Fermat-Setup-${version}.${ext}"
+      "artifactName": "Fermat-Setup-${version}.${ext}",
+      "include": "build/installer/installer.nsh",
+      "installerLanguages": [
+        "en_US"
+      ]
     },
     "mac": {
       "category": "public.app-category.education",
