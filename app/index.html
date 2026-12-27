@@ -277,6 +277,44 @@
           <option value="light">Light</option>
           <option value="dark">Dark</option>
         </select>
+        <fieldset id="hls">
+          <legend>Highlight color</legend>
+          <div>
+            <label data-hl="yellow"
+              ><input type="radio" name="hl" value="yellow" /><i aria-hidden="true"><span>Aa</span></i
+              >Yellow</label
+            ><label data-hl="green"
+              ><input type="radio" name="hl" value="green" /><i aria-hidden="true"><span>Aa</span></i
+              >Green</label
+            ><label data-hl="blue"
+              ><input type="radio" name="hl" value="blue" /><i aria-hidden="true"><span>Aa</span></i
+              >Blue</label
+            ><label data-hl="pink"
+              ><input type="radio" name="hl" value="pink" /><i aria-hidden="true"><span>Aa</span></i
+              >Pink</label
+            >
+          </div>
+          <div role="group" aria-labelledby="hlc">
+            <h3 id="hlc">Colorblind-friendly</h3>
+            <label data-hl="sky"
+              ><input type="radio" name="hl" value="sky" /><i aria-hidden="true"><span>Aa</span></i
+              >Blue, underlined</label
+            ><label data-hl="amber"
+              ><input type="radio" name="hl" value="amber" /><i aria-hidden="true"><span>Aa</span></i
+              >Orange, underlined</label
+            >
+          </div>
+          <div role="group" aria-labelledby="hlh">
+            <h3 id="hlh">High contrast</h3>
+            <label data-hl="bold"
+              ><input type="radio" name="hl" value="bold" /><i aria-hidden="true"><span>Aa</span></i
+              >Bold yellow</label
+            ><label data-hl="inverted"
+              ><input type="radio" name="hl" value="inverted" /><i aria-hidden="true"><span>Aa</span></i
+              >White on black</label
+            >
+          </div>
+        </fieldset>
         <label for="service">Answers come from</label
         ><select id="service">
           <option value="gemini">Gemini (free, with a Google account)</option>

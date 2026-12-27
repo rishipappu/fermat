@@ -31,3 +31,15 @@ const Theme = {
 };
 Theme.device.addEventListener('change', Theme.apply);
 Theme.apply();
+
+/* the color of highlights in every book */
+const Highlight = {
+  COLORS: ['yellow', 'green', 'blue', 'pink', 'sky', 'amber', 'bold', 'inverted'],
+  now: () => (Highlight.COLORS.includes(store.get('highlight')) ? store.get('highlight') : 'yellow'),
+  apply: () => (document.documentElement.dataset.hl = Highlight.now()),
+  set(color) {
+    store.set('highlight', color);
+    Highlight.apply();
+  },
+};
+Highlight.apply();

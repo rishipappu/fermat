@@ -11,6 +11,7 @@ const Settings = (() => {
   function draw() {
     const s = AI.current();
     $('look').value = Theme.choice();
+    for (const c of document.getElementsByName('hl')) c.checked = c.value === Highlight.now();
     $('service').value = s.id;
     $('keylabel').textContent = `${s.name} API key`;
     $('key').value = '';
@@ -32,7 +33,7 @@ const Settings = (() => {
     draw();
     note('');
     if (!$('settings').open) $('settings').showModal();
-    $('key').focus();
+    $(AI.current().ready ? 'look' : 'key').focus({ preventScroll: true });
   }
 
   /* why a key was not saved */
@@ -67,6 +68,7 @@ const Settings = (() => {
   }
 
   $('look').addEventListener('change', () => Theme.set($('look').value));
+  $('hls').addEventListener('change', (e) => Highlight.set(e.target.value));
   $('service').addEventListener('change', async () => {
     note('');
     await Fermat.ai.setService($('service').value);
