@@ -152,7 +152,12 @@
             <svg viewBox="0 0 24 24"><path d="M6 9l6 6 6-6" /></svg>
           </button>
           <label class="sr" for="pno">Page number</label><input id="pno" autocomplete="off" /><span id="of"></span>
-          <button id="area" aria-pressed="false" aria-label="Select an area" title="Select an area. Drag to the edge to keep scrolling.">
+          <button
+            id="area"
+            aria-pressed="false"
+            aria-label="Select an area"
+            title="Select an area&#10;Drag to the edge to keep scrolling. With the keyboard, press Enter."
+          >
             <svg viewBox="0 0 24 24"><path d="M4 8V4h4M16 4h4v4M20 16v4h-4M8 20H4v-4M9 12h6M12 9v6" /></svg>
           </button>
           <button id="zo" aria-label="Zoom out">
@@ -185,6 +190,12 @@
         </button>
       </header>
       <div id="view" role="main" tabindex="0" aria-label="Book pages"></div>
+      <div id="keys" role="application" tabindex="0" aria-label="Select an area" aria-describedby="kh" hidden>
+        <span id="kh"
+          ><kbd>Arrow keys</kbd> move, <kbd>Shift</kbd> + <kbd>arrow keys</kbd> resize, <kbd>Enter</kbd> selects,
+          <kbd>Esc</kbd> cancels</span
+        >
+      </div>
       <div id="place" aria-hidden="true">
         <div id="track"><div id="past"></div></div>
         <div id="knob"></div>

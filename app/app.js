@@ -785,17 +785,43 @@
     } catch {}
   }
   let drawn = 0;
-  let stopDrag = null;
+  let stopDrag = null,
+    stopKeys = null;
+  /* draw the box being selected, one piece on each page it covers */
+  const outline = (parts) => {
+    const old = new Set(view.querySelectorAll('.lasso'));
+    parts.forEach(([k, o], i) => {
+      const el = view.children[k - 1];
+      let n = el.querySelector('.lasso');
+      if (!n) {
+        n = document.createElement('div');
+        el.append(n);
+      }
+      old.delete(n);
+      n.className = 'lasso' + (i ? ' cutt' : '') + (i < parts.length - 1 ? ' cutb' : '');
+      n.style.cssText = `left:${o[0]}%;top:${o[1]}%;width:${o[2]}%;height:${o[3]}%`;
+    });
+    old.forEach((n) => n.remove());
+  };
   const area = (on) => {
-    if (!on) stopDrag?.();
+    if (!on) {
+      stopDrag?.();
+      stopKeys?.();
+    }
     view.classList.toggle('area', on);
     $('area').setAttribute('aria-pressed', on);
   };
-  $('area').onclick = () => area(!view.classList.contains('area'));
+  $('area').onclick = (e) => {
+    const on = !view.classList.contains('area');
+    area(on);
+    /* pressed with a key, so the box is moved with keys too */
+    if (on && !e.detail) boxKeys();
+  };
   /* the box is kept as two points, each a page and a place on it, so it holds while the book scrolls under it */
   const SPAN = 5,
     EDGE = 48;
   view.addEventListener('pointerdown', (e) => {
+    stopKeys?.();
     if (!view.classList.contains('area') || e.button || stopDrag) return;
     const pg = e.target.closest('.page');
     if (!pg) return;
@@ -858,19 +884,7 @@
           y1 = k === t[0] ? t[2] : 100;
         parts.push([k, [x, y0, w, y1 - y0].map((v) => +v.toFixed(2))]);
       }
-      const old = new Set(view.querySelectorAll('.lasso'));
-      parts.forEach(([k, o], i) => {
-        const el = view.children[k - 1];
-        let n = el.querySelector('.lasso');
-        if (!n) {
-          n = document.createElement('div');
-          el.append(n);
-        }
-        old.delete(n);
-        n.className = 'lasso' + (i ? ' cutt' : '') + (i < parts.length - 1 ? ' cutb' : '');
-        n.style.cssText = `left:${o[0]}%;top:${o[1]}%;width:${o[2]}%;height:${o[3]}%`;
-      });
-      old.forEach((n) => n.remove());
+      outline(parts);
       if (full && !cap) {
         const v = view.getBoundingClientRect();
         cap = document.createElement('div');
@@ -955,6 +969,100 @@
     addEventListener('pointercancel', end);
     run = requestAnimationFrame(tick);
   });
+  /* the same box, moved and sized with the arrow keys. Across it is kept in percent of the page, down in pixels of the book */
+  function boxKeys() {
+    const help = $('keys'),
+      pages = [...view.children],
+      page = pages[reading()[0] - 1],
+      H = view.clientHeight,
+      top = Math.max(page.offsetTop, view.scrollTop),
+      end = Math.min(page.offsetTop + page.offsetHeight, view.scrollTop + H),
+      box = { x: 15, w: 70, h: Math.min(160, (end - top) * 0.6) };
+    box.y = (top + end - box.h) / 2;
+    const last = pages.at(-1).offsetTop + pages.at(-1).offsetHeight;
+    let parts = [],
+      timer;
+    const cut = () => {
+      parts = [];
+      pages.forEach((el, i) => {
+        const a = Math.max(box.y, el.offsetTop),
+          z = Math.min(box.y + box.h, el.offsetTop + el.offsetHeight);
+        if (z > a)
+          parts.push([
+            i + 1,
+            [box.x, ((a - el.offsetTop) / el.offsetHeight) * 100, box.w, ((z - a) / el.offsetHeight) * 100].map((v) => +v.toFixed(2)),
+          ]);
+      });
+    };
+    const say = () => {
+      const [p, q] = parts[0],
+        n = Math.round;
+      $('say').textContent =
+        parts.length > 1
+          ? `Selection from page ${label(p)} to page ${label(parts.at(-1)[0])}`
+          : `Page ${label(p)}, ${n(q[0])}% from the left, ${n(q[1])}% from the top, ${n(q[2])}% wide, ${n(q[3])}% tall`;
+    };
+    const show = () => {
+      cut();
+      outline(parts);
+      clearTimeout(timer);
+      timer = setTimeout(say, 500);
+    };
+    const press = (e) => {
+      const d = { ArrowLeft: [-1, 0], ArrowRight: [1, 0], ArrowUp: [0, -1], ArrowDown: [0, 1] }[e.key];
+      if (e.key === 'Enter') {
+        e.preventDefault();
+        const got = parts.filter(([, q]) => q[3] > 0.3);
+        area(false);
+        region(got).then(() => $('t').focus());
+      } else if (e.key === 'Escape') {
+        e.preventDefault();
+        e.stopPropagation();
+        area(false);
+        $('area').focus();
+      } else if (d) {
+        e.preventDefault();
+        const was = { ...box };
+        if (e.shiftKey) {
+          box.w = Math.max(4, Math.min(100 - box.x, box.w + d[0] * 2));
+          box.h = Math.max(16, Math.min(last - box.y, box.h + d[1] * 16));
+        } else {
+          box.x = Math.max(0, Math.min(100 - box.w, box.x + d[0] * 2));
+          box.y = Math.max(pages[0].offsetTop, Math.min(last - box.h, box.y + d[1] * 16));
+        }
+        cut();
+        if (parts.length > SPAN) {
+          Object.assign(box, was);
+          cut();
+          clearTimeout(timer);
+          $('say').textContent = `One selection can cover up to ${SPAN} pages`;
+          return;
+        }
+        /* keep the edge that moved in sight */
+        const edge = d[1] < 0 && !e.shiftKey ? box.y : box.y + box.h;
+        if (d[1] && edge < view.scrollTop + 40) view.scrollTop = edge - 40;
+        else if (d[1] && edge > view.scrollTop + H - 80) view.scrollTop = edge - H + 80;
+        show();
+      }
+    };
+    const away = () => area(false);
+    /* pages lose the outline when they are drawn again */
+    const fresh = setInterval(() => outline(parts), 200);
+    stopKeys = () => {
+      stopKeys = null;
+      clearTimeout(timer);
+      clearInterval(fresh);
+      help.removeEventListener('keydown', press);
+      help.removeEventListener('blur', away);
+      help.hidden = true;
+      outline([]);
+    };
+    help.hidden = false;
+    help.addEventListener('keydown', press);
+    help.addEventListener('blur', away);
+    help.focus();
+    show();
+  }
   let down = false,
     tm;
   view.addEventListener('pointerdown', (e) => {
