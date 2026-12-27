@@ -39,6 +39,7 @@ export default [
       globals: { ...globals.browser, ...page, pdfjsLib: 'readonly', katex: 'readonly', MathfieldElement: 'readonly' },
     },
   },
+  { files: ['site/**'], languageOptions: { globals: globals.browser } },
   { files: ['app/**/*.mjs'], languageOptions: { sourceType: 'module' } },
   { files: ['app/**', 'prototype/**'], rules: { 'no-redeclare': 'off' } },
 ];

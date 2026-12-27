@@ -1,0 +1,316 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Fermat, a desktop reader for math textbooks</title>
+    <meta
+      name="description"
+      content="Open a math textbook as a PDF, highlight a theorem or click a figure, and ask about it right beside the page. For Windows, Mac and Linux."
+    />
+    <link rel="canonical" href="https://rishipappu.github.io/fermat/" />
+    <meta property="og:type" content="website" />
+    <meta property="og:url" content="https://rishipappu.github.io/fermat/" />
+    <meta property="og:title" content="Fermat, a desktop reader for math textbooks" />
+    <meta property="og:description" content="Highlight a theorem or click a figure, and ask about it right beside the page." />
+    <meta property="og:image" content="https://rishipappu.github.io/fermat/preview.png" />
+    <meta name="twitter:card" content="summary_large_image" />
+    <meta name="theme-color" content="#641329" />
+    <link rel="icon" href="icon.svg" type="image/svg+xml" />
+    <link rel="preload" href="fonts/stix-two-text-latin-wght-normal.woff2" as="font" type="font/woff2" crossorigin />
+    <link rel="stylesheet" href="style.css" />
+    <script src="main.js" defer></script>
+  </head>
+  <body>
+    <header>
+      <div class="wrap">
+        <nav aria-label="Main">
+          <a class="brand" href="./"><img src="icon.svg" alt="" width="36" height="36" />Fermat</a>
+          <div>
+            <a href="#features">Features</a>
+            <a href="#key">API keys</a>
+            <a href="#questions">Questions</a>
+            <a href="#download">Download</a>
+          </div>
+        </nav>
+        <div class="intro halves">
+          <h1>Finally, enough room in the margin</h1>
+          <div>
+            <p>
+              Fermat is a desktop reader for math textbooks. Open a PDF, highlight a theorem or click a figure, and ask about it right
+              beside the page.
+            </p>
+            <div class="get">
+              <a class="button gold" href="#download"
+                ><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 4v11M6.500 10.500L12 16l5.500-5.500M5 20h14" /></svg
+                ><span id="mine">Download Fermat</span></a
+              >
+              <a id="others" href="#download">For Windows, Mac and Linux</a>
+            </div>
+          </div>
+        </div>
+      </div>
+    </header>
+
+    <main>
+      <section class="shot" aria-label="Fermat with a textbook open">
+        <div class="wrap">
+          <div class="frame">
+            <img
+              id="light"
+              src="reader-light.webp"
+              width="2200"
+              height="1333"
+              alt="Fermat showing page 82 of OpenIntro Statistics. The table of contents is on the left, a sentence on the page is highlighted in yellow, and an explanation of it is on the right."
+            />
+            <img
+              id="dark"
+              src="reader-dark.webp"
+              width="2200"
+              height="1333"
+              loading="lazy"
+              hidden
+              alt="Fermat in dark mode, showing the same page, highlight and explanation."
+            />
+          </div>
+          <div class="under">
+            <p>The book is OpenIntro Statistics. The answer is a sample.</p>
+            <div id="modes" role="group" aria-label="Show the screenshot in" hidden>
+              <button type="button" data-mode="light" aria-pressed="true">Light</button
+              ><button type="button" data-mode="dark" aria-pressed="false">Dark</button>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <section id="features">
+        <div class="wrap">
+          <div class="halves point">
+            <div class="tile">
+              <img
+                src="figure.webp"
+                width="740"
+                height="1216"
+                loading="lazy"
+                alt="The ask column in Fermat. Figure 3.1, a chart of die rolls, is selected, with an explanation below it."
+              />
+            </div>
+            <div>
+              <h2>Point at the part you’re stuck on</h2>
+              <p>
+                Highlight a passage, click a figure or table, or draw a box around anything else, even across pages. Then ask for an
+                explanation or an example, or type your own question.
+              </p>
+              <p>
+                Fermat reads the pages around your selection, so the answer uses your book’s notation. It can also search the rest of the
+                book when it needs to.
+              </p>
+            </div>
+          </div>
+
+          <div class="halves pair">
+            <div>
+              <div class="tile">
+                <img
+                  src="equation.webp"
+                  width="740"
+                  height="240"
+                  loading="lazy"
+                  alt="The question box, reading: Why does the line flatten near p equals one sixth, with the fraction formatted."
+                />
+              </div>
+              <h3>Ask in real math</h3>
+              <p>
+                Type $ in the question box and your LaTeX turns into formatted equations as you write. If you don’t know LaTeX, use the √x
+                button.
+              </p>
+            </div>
+            <div>
+              <div class="tile">
+                <img
+                  src="notes.webp"
+                  width="740"
+                  height="480"
+                  loading="lazy"
+                  alt="A list of two saved notes, each with its name and page number."
+                />
+              </div>
+              <h3>Keep the answers that helped</h3>
+              <p>
+                Save a conversation as a note and it stays pinned to its page. Search your notes later, and open one to go back to the exact
+                spot.
+              </p>
+            </div>
+          </div>
+
+          <div class="facts">
+            <div>
+              <h3>Every textbook in one place</h3>
+              <p>Choose a folder and Fermat lists each PDF with its cover, title, author, year and edition.</p>
+            </div>
+            <div>
+              <h3>Contents for any book</h3>
+              <p>If a PDF has no table of contents, Fermat builds one from its headings.</p>
+            </div>
+            <div>
+              <h3>See-through highlights</h3>
+              <p>
+                Highlights are a light yellow that keeps the text clear. You can also choose colorblind-friendly or high-contrast colors.
+              </p>
+            </div>
+            <div>
+              <h3>Reading works offline</h3>
+              <p>Your books and saved notes open without a connection. Only questions need the internet.</p>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <section id="key">
+        <div class="wrap">
+          <div class="halves">
+            <h2>Answers come from Gemini or Claude, with your own key</h2>
+            <p>
+              You can read without a key. To ask questions, get a key from either service and paste it into Fermat’s settings. It’s stored
+              encrypted on your computer.
+            </p>
+          </div>
+          <div class="cards">
+            <div>
+              <h3>Gemini</h3>
+              <p>
+                Free up to a daily limit, with a Google account. On the free plan, Google can use what you send to improve its products, and
+                people may review it. You must be 18 or older.
+              </p>
+              <a href="https://aistudio.google.com/apikey">Get a Gemini key</a>
+            </div>
+            <div>
+              <h3>Claude</h3>
+              <p>Billed by Anthropic to your own account, for what you use.</p>
+              <a href="https://platform.claude.com/settings/keys">Get a Claude key</a>
+            </div>
+            <div class="sent">
+              <h3>What gets sent</h3>
+              <p>
+                When you ask, Fermat sends the service you chose your question, the selected passage, and text and images from the book’s
+                pages. Your notes and settings stay on your computer.
+              </p>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <section id="download">
+        <div class="wrap">
+          <h2>Download Fermat</h2>
+          <div id="systems" role="group" aria-label="Your system" hidden>
+            <button type="button" data-system="windows" aria-pressed="false"><b>Windows</b>64-bit</button>
+            <button type="button" data-system="mac" aria-pressed="false"><b>Mac</b>Apple silicon and Intel</button>
+            <button type="button" data-system="linux" aria-pressed="false"><b>Linux</b>64-bit, .deb or AppImage</button>
+          </div>
+          <div class="install" id="windows">
+            <div class="get">
+              <a class="button" href="https://github.com/rishipappu/fermat/releases/latest/download/Fermat-Setup.exe"
+                ><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 4v11M6.500 10.500L12 16l5.500-5.500M5 20h14" /></svg>Download for
+                Windows (.exe)</a
+              >
+            </div>
+            <h3>Install on Windows</h3>
+            <ol>
+              <li>Open the Fermat-Setup file you downloaded.</li>
+              <li>If Windows says it protected your PC, choose <b>More info</b>, then <b>Run anyway</b>.</li>
+              <li>Follow the installer, then open Fermat from the Start menu.</li>
+            </ol>
+          </div>
+          <div class="install" id="mac">
+            <div class="get">
+              <a class="button" href="https://github.com/rishipappu/fermat/releases/latest/download/Fermat-mac.dmg"
+                ><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 4v11M6.500 10.500L12 16l5.500-5.500M5 20h14" /></svg>Download for
+                Mac (.dmg)</a
+              >
+            </div>
+            <h3>Install on Mac</h3>
+            <ol>
+              <li>Open the downloaded file and drag Fermat to Applications.</li>
+              <li>Open Fermat. The first time, your Mac blocks it because Fermat isn’t registered with Apple yet.</li>
+              <li>Go to <b>System Settings</b>, then <b>Privacy &amp; Security</b>, scroll down and choose <b>Open Anyway</b>.</li>
+            </ol>
+          </div>
+          <div class="install" id="linux">
+            <div class="get">
+              <a class="button" href="https://github.com/rishipappu/fermat/releases/latest/download/Fermat-linux.deb"
+                ><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 4v11M6.500 10.500L12 16l5.500-5.500M5 20h14" /></svg>Ubuntu or
+                Debian (.deb)</a
+              >
+              <a class="button" href="https://github.com/rishipappu/fermat/releases/latest/download/Fermat-linux.AppImage"
+                ><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 4v11M6.500 10.500L12 16l5.500-5.500M5 20h14" /></svg>Other systems
+                (AppImage)</a
+              >
+            </div>
+            <h3>Install on Linux</h3>
+            <ul>
+              <li>For the .deb, open a terminal in your downloads folder and run <code>sudo apt install ./Fermat-linux.deb</code></li>
+              <li>For the AppImage, open the file’s properties and allow it to run as a program. Then double-click it to open Fermat.</li>
+            </ul>
+          </div>
+          <p class="release">
+            <a href="https://github.com/rishipappu/fermat/releases/latest">See what’s new in the latest version</a>
+          </p>
+        </div>
+      </section>
+
+      <section id="questions">
+        <div class="wrap halves">
+          <h2>Questions</h2>
+          <div>
+            <details open>
+              <summary>Does it come with textbooks?</summary>
+              <p>
+                No. Fermat opens PDFs you already have. If you need one to start with, OpenIntro Statistics is free at
+                <a href="https://www.openintro.org/book/os/">openintro.org</a>.
+              </p>
+            </details>
+            <details>
+              <summary>Can I trust the answers?</summary>
+              <p>
+                Check them against the book. They’re written by AI and can be wrong. Each one sits beside the page it’s about, so it’s quick
+                to compare.
+              </p>
+            </details>
+            <details>
+              <summary>Why does my computer warn me about it?</summary>
+              <p>
+                Fermat isn’t registered with Microsoft or Apple yet, so Windows and macOS can’t confirm who made it. The install steps above
+                show how to continue.
+              </p>
+            </details>
+            <details>
+              <summary>How do I update?</summary>
+              <p>
+                Fermat updates itself. It looks for a new version once a week, downloads it in the background and puts it in place when you
+                close the app. If you installed the Linux .deb, choose <b>Restart to update</b> in Settings. Your notes, settings and API
+                keys are kept.
+              </p>
+            </details>
+          </div>
+        </div>
+      </section>
+    </main>
+
+    <footer>
+      <div class="wrap halves">
+        <p class="story">
+          Around 1637, Pierre de Fermat wrote in a book that he had a marvelous proof, but the margin was too small to hold it.
+        </p>
+        <div>
+          <p>
+            Screenshots show <a href="https://www.openintro.org/book/os/">OpenIntro Statistics</a>, fourth edition, by David Diez, Mine
+            Çetinkaya-Rundel and Christopher Barr, used under <a href="https://creativecommons.org/licenses/by-sa/3.0/">CC BY-SA 3.0</a>.
+            The screenshots are shared under the same license. OpenIntro isn’t affiliated with Fermat.
+          </p>
+          <p><a href="https://github.com/rishipappu/fermat">Fermat on GitHub</a></p>
+        </div>
+      </div>
+    </footer>
+  </body>
+</html>

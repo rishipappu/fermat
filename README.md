@@ -2,6 +2,8 @@
 
 A desktop reader for math textbooks, with an assistant beside the page. Open a PDF, highlight a theorem or select a figure, and ask about it without leaving the book.
 
+See what it looks like and download it at [rishipappu.github.io/fermat](https://rishipappu.github.io/fermat/).
+
 ![Fermat with a textbook open. The table of contents is on the left, a highlighted passage about rolling a die is on the page, and an answer about it is on the right.](docs/reader-light.png)
 
 ## What it does
@@ -132,5 +134,6 @@ Change `version` in `package.json` and merge it to `main`. When the builds for a
 | `app/`               | The page: library, reader, notes and chat                                                                            |
 | `scripts/vendor.mjs` | Copies PDF.js, KaTeX, MathLive and the fonts into `app/vendor` so the app works offline                              |
 | `docs/`              | The screenshots on this page                                                                                         |
+| `site/`              | The website. A change to it on `main` is published by `.github/workflows/site.yml`                                   |
 | `prototype/`         | What the browser prototype on claude.ai needs instead of the main process. `npm run prototype` builds it from `app/` |
 | `test/`              | End-to-end tests that run the real app with made-up books and stand-ins for the Gemini and Claude APIs               |
