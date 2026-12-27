@@ -1,0 +1,221 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <title>Fermat</title>
+    <link rel="icon" href="icon.svg" type="image/svg+xml" />
+    <meta name="viewport" content="width=device-width,initial-scale=1" />
+    <meta
+      http-equiv="Content-Security-Policy"
+      content="default-src 'none'; script-src 'self' 'wasm-unsafe-eval'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; font-src 'self' data:; connect-src 'self'; worker-src 'self' blob:; form-action 'none'; base-uri 'none'"
+    />
+    <link rel="stylesheet" href="vendor/fonts.css" />
+    <link rel="stylesheet" href="vendor/katex/katex.min.css" />
+    <script src="early.js"></script>
+    <link rel="stylesheet" href="style.css" />
+  </head>
+  <body>
+    <main id="lib">
+      <div id="lt">
+        <div>
+          <h1><img class="ic" src="icon.svg" alt="" />Fermat</h1>
+          <p>Choose a folder and Fermat lists every PDF textbook in it, or open a single book and start reading.</p>
+        </div>
+        <div class="b"><button class="w" id="bf">Choose a folder</button><button id="b1">Open a textbook</button></div>
+        <button class="set" aria-label="Settings" title="Settings">
+          <svg viewBox="0 0 24 24" aria-hidden="true">
+            <path d="M4 7h9M19 7h1M4 17h1M11 17h9" />
+            <circle cx="16" cy="7" r="2.6" />
+            <circle cx="8" cy="17" r="2.6" />
+          </svg></button
+        ><button class="net"><i></i><span></span></button>
+      </div>
+      <section id="ll" aria-label="Textbooks">
+        <div id="lh">
+          <h2 id="ln">Your textbooks</h2>
+          <label class="sr" for="lq">Filter textbooks</label><input id="lq" type="search" placeholder="Filter" autocomplete="off" /><label
+            class="sr"
+            for="ls"
+            >Sort by</label
+          ><select id="ls">
+            <option value="title">Sort by title</option>
+            <option value="author">Sort by author</option>
+            <option value="year">Newest first</option>
+          </select>
+        </div>
+        <div class="bh" aria-hidden="true">
+          <span>Cover</span><span>Title</span><span>Author</span><span>Published</span><span>Edition</span><span>Notes</span><span></span>
+        </div>
+        <div id="bl"></div>
+        <p id="lm" role="status"></p>
+      </section>
+      <section id="np" hidden aria-label="Notes">
+        <div id="nt">
+          <button id="nbk">Back to library</button><button class="net"><i></i><span></span></button>
+          <div id="nd"></div>
+        </div>
+        <div id="nh">
+          <h2 id="nc2">Notes</h2>
+          <label class="sr" for="nq">Search notes</label
+          ><input id="nq" type="search" placeholder="Search names, passages and answers" autocomplete="off" /><label class="sr" for="no"
+            >Order</label
+          ><select id="no">
+            <option value="page">In book order</option>
+            <option value="new">Newest first</option>
+          </select>
+        </div>
+        <div id="nl"></div>
+        <p id="nm2" role="status"></p>
+      </section>
+    </main>
+    <div id="app" hidden>
+      <nav id="rail" aria-label="Contents">
+        <div id="brand">
+          <img class="ic" src="icon.svg" alt="" /><b>Fermat</b><button class="aa">Aa</button><button id="lbtn">Library</button>
+        </div>
+        <div id="cols" role="group" aria-label="Columns to show">
+          <button data-c="toc" aria-pressed="true">
+            <svg viewBox="0 0 24 24" aria-hidden="true">
+              <rect class="f" x="2" y="4" width="6" height="16" />
+              <rect x="2" y="4" width="20" height="16" rx="2" /></svg
+            ><span>Contents</span></button
+          ><button data-c="book" aria-pressed="true">
+            <svg viewBox="0 0 24 24" aria-hidden="true">
+              <rect class="f" x="9" y="4" width="6" height="16" />
+              <rect x="2" y="4" width="20" height="16" rx="2" /></svg
+            ><span>Book</span></button
+          ><button data-c="ask" aria-pressed="true">
+            <svg viewBox="0 0 24 24" aria-hidden="true">
+              <rect class="f" x="16" y="4" width="6" height="16" />
+              <rect x="2" y="4" width="20" height="16" rx="2" /></svg
+            ><span>Ask</span>
+          </button>
+        </div>
+        <div id="find">
+          <label class="sr" for="q">Find a section or phrase</label
+          ><input id="q" type="search" placeholder="Find a section or phrase" autocomplete="off" />
+        </div>
+        <div id="toc"></div>
+      </nav>
+      <header id="bar">
+        <button id="menu" aria-label="Show or hide contents">
+          <svg viewBox="0 0 24 24"><path d="M4 6h16M4 12h10M4 18h13" /></svg>
+        </button>
+        <button id="lbar">
+          <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M15 5l-7 7 7 7" /></svg>Library
+        </button>
+        <div id="bk">
+          <img id="bc" alt="" hidden />
+          <div>
+            <div id="bn"></div>
+            <div id="where"></div>
+          </div>
+        </div>
+        <div id="nav">
+          <button id="prev" aria-label="Previous section">
+            <svg viewBox="0 0 24 24"><path d="M6 15l6-6 6 6" /></svg></button
+          ><button id="next" aria-label="Next section">
+            <svg viewBox="0 0 24 24"><path d="M6 9l6 6 6-6" /></svg>
+          </button>
+          <label class="sr" for="pno">Page number</label><input id="pno" autocomplete="off" /><span id="of"></span>
+          <button id="area" aria-pressed="false" aria-label="Select an area" title="Select an area. Drag to the edge to keep scrolling.">
+            <svg viewBox="0 0 24 24"><path d="M4 8V4h4M16 4h4v4M20 16v4h-4M8 20H4v-4M9 12h6M12 9v6" /></svg>
+          </button>
+          <button id="zo" aria-label="Zoom out">
+            <svg viewBox="0 0 24 24"><path d="M6 12h12" /></svg></button
+          ><span id="zl">100%</span
+          ><button id="zi" aria-label="Zoom in">
+            <svg viewBox="0 0 24 24"><path d="M6 12h12M12 6v12" /></svg>
+          </button>
+        </div>
+        <button id="ff2" class="aa">Aa</button
+        ><button class="set" aria-label="Settings" title="Settings">
+          <svg viewBox="0 0 24 24" aria-hidden="true">
+            <path d="M4 7h9M19 7h1M4 17h1M11 17h9" />
+            <circle cx="16" cy="7" r="2.6" />
+            <circle cx="8" cy="17" r="2.6" />
+          </svg></button
+        ><button class="net"><i></i><span></span></button>
+        <button id="mbtn" aria-label="Open margin notes">
+          <svg viewBox="0 0 24 24"><path d="M5 5h14v11H10l-5 4z" /></svg>
+        </button>
+      </header>
+      <div id="view" role="region" tabindex="0" aria-label="Book pages"></div>
+      <aside id="margin" aria-label="Margin">
+        <div id="mh">
+          <h2 id="mt">Margin</h2>
+          <button class="ghost" id="save">Save note</button><button class="ghost" id="ren">Rename</button
+          ><button class="ghost" id="del">Delete</button><button class="ghost" id="all">Notes</button
+          ><button class="ghost" id="mx">Close</button>
+        </div>
+        <form id="sv" hidden>
+          <label for="nm">Note name</label><input id="nm" maxlength="80" autocomplete="off" />
+          <div><button class="pri">Save</button><button type="button" class="ghost" id="nc">Cancel</button></div>
+        </form>
+        <div id="back" hidden><span>Your last selection isn't saved.</span><button>Go back</button></div>
+        <div id="mb" aria-live="polite"></div>
+        <p id="offn">You're offline. You can read your textbooks and open saved notes. Asking questions needs a connection.</p>
+        <form id="ask">
+          <span class="sr" id="tl">Ask about this passage</span>
+          <div id="pb">
+            <div id="t" class="empty" contenteditable="true" role="textbox" aria-multiline="true" aria-labelledby="tl" data-ph=""></div>
+            <button type="button" id="eqb" aria-label="Add an equation" title="Add an equation (or type $)">
+              <svg viewBox="0 0 28 24" aria-hidden="true"><path d="M2 13h3l3.500 7L13 4h13M17 11l6 7M23 11l-6 7" /></svg></button
+            ><button id="send" aria-label="Ask" title="Ask">
+              <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 19V5M5.500 11.500L12 5l6.500 6.500" /></svg>
+            </button>
+          </div>
+        </form>
+      </aside>
+      <div
+        class="grip"
+        id="g1"
+        role="separator"
+        aria-orientation="vertical"
+        tabindex="0"
+        aria-label="Contents column width"
+        title="Drag to resize, double-click to reset"
+      ></div>
+      <div
+        class="grip"
+        id="g2"
+        role="separator"
+        aria-orientation="vertical"
+        tabindex="0"
+        aria-label="Ask column width"
+        title="Drag to resize, double-click to reset"
+      ></div>
+      <div id="shade"></div>
+    </div>
+    <dialog id="settings" aria-labelledby="sth">
+      <form method="dialog" id="setf">
+        <h2 id="sth">Settings</h2>
+        <label for="key">Claude API key</label>
+        <div id="keyrow">
+          <input id="key" type="password" autocomplete="off" spellcheck="false" placeholder="sk-ant-..." /><button
+            type="button"
+            class="pri"
+            id="keysave"
+          >
+            Save key
+          </button>
+        </div>
+        <p id="keynote" role="status"></p>
+        <p class="tip">
+          Fermat answers questions with Claude, using your own account with Anthropic, which bills you for what you use. The key is
+          encrypted on this computer and is only ever sent to Anthropic. <button type="button" class="pl" id="keyget">Get a key</button>
+        </p>
+        <label for="model">Model</label
+        ><select id="model"></select>
+        <p class="tip">
+          When you ask a question, Fermat sends it with the selected passage, nearby page text and page images. Nothing else leaves this
+          computer.
+        </p>
+        <div class="end">
+          <button type="button" class="ghost" id="keydel">Remove key</button><button class="ghost" value="ok">Done</button>
+        </div>
+      </form>
+    </dialog>
+    <script type="module" src="boot.mjs"></script>
+  </body>
+</html>
