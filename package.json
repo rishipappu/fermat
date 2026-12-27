@@ -1,0 +1,80 @@
+{
+  "name": "fermat",
+  "productName": "Fermat",
+  "version": "0.1.0",
+  "description": "A desktop reader for math textbooks, with Claude beside the page",
+  "author": "Rishi Pappu",
+  "private": true,
+  "main": "src/main.js",
+  "scripts": {
+    "vendor": "node scripts/vendor.mjs",
+    "start": "npm run vendor && electron .",
+    "test": "npm run vendor && node --test \"test/*.test.js\"",
+    "dist": "npm run vendor && electron-builder --publish never",
+    "format": "prettier --write .",
+    "lint": "eslint . && prettier --check ."
+  },
+  "dependencies": {
+    "@anthropic-ai/sdk": "^1.25.0"
+  },
+  "devDependencies": {
+    "@eslint/js": "^10.0.1",
+    "@fontsource-variable/instrument-sans": "^6.0.0",
+    "@fontsource-variable/stix-two-text": "^6.0.0",
+    "electron": "^45.8.2",
+    "electron-builder": "^26.18.0",
+    "eslint": "^10.17.0",
+    "globals": "^17.15.1",
+    "katex": "^0.19.3",
+    "mathlive": "^0.111.4",
+    "pdf-lib": "^1.17.1",
+    "pdfjs-dist": "^6.5.438",
+    "playwright-core": "^1.66.1",
+    "prettier": "^3.10.3"
+  },
+  "build": {
+    "appId": "app.fermat.reader",
+    "productName": "Fermat",
+    "copyright": "Copyright © 2026 Rishi Pappu",
+    "directories": {
+      "output": "dist",
+      "buildResources": "build"
+    },
+    "files": [
+      "src/**",
+      "app/**",
+      "build/icon.png",
+      "package.json"
+    ],
+    "electronLanguages": [
+      "en-US"
+    ],
+    "win": {
+      "target": [
+        {
+          "target": "nsis",
+          "arch": [
+            "x64"
+          ]
+        }
+      ],
+      "icon": "build/icon.ico"
+    },
+    "nsis": {
+      "oneClick": false,
+      "allowToChangeInstallationDirectory": true,
+      "perMachine": false,
+      "artifactName": "Fermat-Setup-${version}.${ext}"
+    },
+    "mac": {
+      "category": "public.app-category.education",
+      "target": "dmg",
+      "icon": "build/icon.icns"
+    },
+    "linux": {
+      "target": "AppImage",
+      "category": "Education",
+      "icon": "build/icon.png"
+    }
+  }
+}

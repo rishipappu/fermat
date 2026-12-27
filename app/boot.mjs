@@ -1,0 +1,13 @@
+/* PDF.js is a module; the rest of the page is plain scripts that use it, loaded in order. */
+import * as pdfjsLib from './vendor/pdfjs/pdf.min.mjs';
+
+globalThis.pdfjsLib = pdfjsLib;
+for (const src of ['figures.js', 'prompt.js', 'outline.js', 'ai.js', 'settings.js', 'library.js', 'app.js']) {
+  await new Promise((resolve, reject) => {
+    const script = document.createElement('script');
+    script.src = src;
+    script.onload = resolve;
+    script.onerror = () => reject(new Error(`${src} did not load`));
+    document.body.append(script);
+  });
+}
