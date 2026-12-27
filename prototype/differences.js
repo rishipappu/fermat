@@ -13,6 +13,7 @@
     'This is the prototype. Claude answers your questions here, so you don’t need a key. The settings below work in the desktop app.';
   document.querySelector('label[for=service]').before(note);
   for (const id of ['service', 'key', 'keysave', 'model']) document.getElementById(id).disabled = true;
+  document.getElementById('about').hidden = true;
   const open = Settings.open;
   Settings.open = async () => {
     await open();

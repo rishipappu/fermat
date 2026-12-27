@@ -75,6 +75,7 @@ const lastAnswer = () => run.page.locator('#mb [data-m]').last();
 test('asks for a free Gemini key before the first question, and rejects a wrong one', async () => {
   const { page } = run;
   await page.waitForSelector('text=add your Gemini API key first');
+  await page.waitForSelector('#care >> text=Fermat is AI and can make mistakes');
   await ask('What is a group?');
   await page.waitForSelector('#settings[open]');
   assert.equal(await page.inputValue('#service'), 'gemini');
@@ -180,6 +181,7 @@ test('selects an area over two pages and sends both parts', async () => {
   await page.waitForTimeout(300);
   await page.mouse.up();
   await page.waitForSelector('text=Selected area across 2 pages');
+  assert.equal(await page.isVisible('#care'), true);
   replies.push({ text: 'Both pages are about groups.' });
   await ask('What is this?');
   await page.waitForSelector('.ans >> text=Both pages');
@@ -262,12 +264,37 @@ test('remembers dark mode and the grid after a restart', async () => {
   assert.equal(await page.evaluate(() => document.documentElement.dataset.hl), 'blue');
   await page.waitForTimeout(600);
   assert.equal(JSON.parse(await fs.readFile(path.join(data, 'library', 'highlight.json'), 'utf8')), 'blue');
+  assert.equal(await page.innerText('#ver'), `Fermat ${await run.app.evaluate(({ app }) => app.getVersion())}`);
   await page.selectOption('#look', 'auto');
   assert.equal(await page.inputValue('#look'), 'auto');
   await page.waitForFunction((mode) => document.documentElement.dataset.mode === mode, start);
   await page.keyboard.press('Escape');
   await page.click('[data-v=list]');
   await openGroups();
+});
+
+test('says when a new version is ready, and offers to restart', async () => {
+  const { app, page } = run;
+  const tell = (state) =>
+    app.evaluate(
+      ({ BrowserWindow }, s) =>
+        BrowserWindow.getAllWindows()[0].webContents.send('updates:status', { version: '1.0.0', next: '1.1.0', percent: 40, state: s }),
+      state,
+    );
+  await page.click('#bar .set');
+  await tell('downloading');
+  await page.waitForSelector('#updn >> text=Downloading version 1.1.0… 40%');
+  assert.equal(await page.isDisabled('#upd'), true);
+  await tell('ready');
+  await page.waitForSelector('#upd >> text=Restart to update');
+  assert.match(await page.getAttribute('#bar .set', 'aria-label'), /1\.1\.0 is ready/);
+  await page.keyboard.press('Escape');
+  await page.click('#bar .set');
+  await page.waitForFunction(() => document.activeElement.id === 'upd');
+  await tell('current');
+  await page.waitForSelector('#updn >> text=You have the latest version');
+  assert.equal(await page.getAttribute('#bar .set', 'aria-label'), 'Settings');
+  await page.keyboard.press('Escape');
 });
 
 test('notices a book added to the folder, and one that is gone', async () => {

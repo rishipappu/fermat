@@ -33,7 +33,8 @@ const Settings = (() => {
     draw();
     note('');
     if (!$('settings').open) $('settings').showModal();
-    $(AI.current().ready ? 'look' : 'key').focus({ preventScroll: true });
+    if ($('bar').querySelector('.set.new')) $('upd').focus();
+    else $(AI.current().ready ? 'look' : 'key').focus({ preventScroll: true });
   }
 
   /* why a key was not saved */
@@ -87,6 +88,38 @@ const Settings = (() => {
   };
   for (const b of document.querySelectorAll('#settings .keyget')) b.onclick = () => Fermat.openKeyPage(AI.current().id);
   $('model').addEventListener('change', () => Fermat.ai.setModel(AI.current().id, $('model').value).then(AI.refresh));
+
+  /* the version, and what is happening with updates */
+  const UPDATE = {
+    idle: () => 'Fermat looks for a new version once a week and updates itself.',
+    current: () => 'You have the latest version. Fermat looks for a new one once a week.',
+    checking: () => 'Checking for updates…',
+    downloading: (u) => `Downloading version ${u.next}… ${u.percent}%`,
+    ready: (u) => `Version ${u.next} is ready. Restart Fermat to use it.`,
+    installing: (u) => `Installing version ${u.next}…`,
+    'check-failed': () => 'Fermat could not check for updates. Check your connection, then try again.',
+    'download-failed': (u) => `Version ${u.next} could not be downloaded. Check your connection, then try again.`,
+    'install-failed': (u) => `Version ${u.next} could not be installed, so nothing has changed. You can try again.`,
+    'wrong-place': (u) =>
+      `Version ${u.next} is available. Fermat can only update itself from your Applications folder, so move it there first.`,
+    unsupported: () => 'This copy of Fermat does not update itself.',
+  };
+  function drawUpdate(u) {
+    const ready = ['ready', 'install-failed'].includes(u.state);
+    $('ver').textContent = `Fermat ${u.version}`;
+    $('updn').textContent = UPDATE[u.state](u);
+    $('upd').textContent = ready ? 'Restart to update' : 'Check for updates';
+    $('upd').disabled = ['checking', 'downloading', 'installing'].includes(u.state);
+    $('upd').hidden = u.state === 'unsupported';
+    $('upd').onclick = ready ? Fermat.updates.install : Fermat.updates.check;
+    for (const b of document.querySelectorAll('.set')) {
+      b.classList.toggle('new', ready);
+      b.title = ready ? `Settings. Version ${u.next} is ready` : 'Settings';
+      b.setAttribute('aria-label', b.title);
+    }
+  }
+  Fermat.updates.onStatus(drawUpdate);
+  Fermat.updates.status().then(drawUpdate);
 
   AI.refresh().then(() => api.onchange?.());
   return api;

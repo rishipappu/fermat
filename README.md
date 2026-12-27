@@ -43,17 +43,21 @@ _The book shown is [OpenIntro Statistics](https://www.openintro.org/book/os/), F
 
 Fermat runs on Windows, Mac and Linux. No textbooks are included, so you need your own PDFs.
 
-1. Sign in to GitHub and open the [latest builds](https://github.com/rishipappu/fermat/actions/workflows/build.yml?query=branch%3Amain+is%3Asuccess).
-2. Open the build at the top of the list. Under **Artifacts**, download the one for your computer and unzip it.
-3. Install it:
+Download the file for your computer from the [latest release](https://github.com/rishipappu/fermat/releases/latest), then install it. You only do this once, because Fermat [updates itself](#updates).
 
-**Windows (Fermat-Setup).** Run the installer. It is not code-signed yet, so Windows may warn you about it. To continue, choose **More info**, then **Run anyway**.
+**Windows (`Fermat-Setup.exe`).** Run the installer. It is not code-signed yet, so Windows may warn you about it. To continue, choose **More info**, then **Run anyway**.
 
-**Mac (Fermat-Mac).** Open the `.dmg` and drag Fermat to **Applications**. One file works on both Apple silicon and Intel Macs. Fermat is not yet registered with Apple, so your Mac blocks it the first time. Try to open it once, then go to **System Settings**, **Privacy & Security**, scroll down and choose **Open Anyway**. You only do this once for each version.
+**Mac (`Fermat-mac.dmg`).** Open it and drag Fermat to **Applications**. One file works on both Apple silicon and Intel Macs. Fermat is not yet registered with Apple, so your Mac blocks it the first time. Try to open it once, then go to **System Settings**, **Privacy & Security**, scroll down and choose **Open Anyway**.
 
-**Linux (Fermat-Linux).** On Ubuntu or Debian, install the `.deb`, for example with `sudo apt install ./Fermat-*-linux.deb`. On other systems, make the `.AppImage` executable and run it.
+**Linux (`Fermat-linux.deb` or `Fermat-linux.AppImage`).** On Ubuntu or Debian, install the `.deb`, for example with `sudo apt install ./Fermat-linux.deb`. On other systems, make the `.AppImage` executable and run it.
 
-To update, install the newer version the same way. It replaces the old one and keeps your notes, settings and API keys.
+### Updates
+
+Fermat looks for a new version once a week and downloads it in the background. The new version is put in place when you close Fermat, and your notes, settings and API keys stay. To look sooner, open **Settings** and choose **Check for updates**. Your version number is there too.
+
+- **Mac:** Fermat has to be in your Applications folder to update. After an update, your Mac may ask for your password so the new version can read your saved API keys, because Fermat is not registered with Apple. Choose **Always Allow**.
+- **Linux, with the `.deb`:** a dot on the Settings button shows that a version is ready. Choose **Restart to update** there and enter your password.
+- **Version 0.3.1 and earlier** cannot update themselves, so install the latest release over them once.
 
 ## Use it
 
@@ -72,7 +76,7 @@ You can read without a key. To ask questions, you need your own key from Gemini 
 
 ### 3. Ask
 
-Highlight something on the page and choose **Explain this** or **Provide an example**, or type a question in the right column. To keep the conversation, choose the bookmark icon. Answers can be wrong, so check them against the book.
+Highlight something on the page and choose **Explain this** or **Provide an example**, or type a question in the right column. To keep the conversation, choose the bookmark icon. Fermat is AI and can make mistakes, so verify all solutions and explanations yourself.
 
 ### Keyboard shortcuts
 
@@ -89,7 +93,7 @@ On a Mac, use Cmd instead of Ctrl.
 
 ## Your data
 
-Notes, settings and the list of textbooks stay in Fermat's data folder on your computer (`%APPDATA%\fermat` on Windows). API keys are encrypted with the system's own key store. When you ask a question, Fermat sends the service you chose (Google or Anthropic) the question, the selected passage, nearby page text, page images and any pages it looks up. Nothing is sent otherwise.
+Notes, settings and the list of textbooks stay in Fermat's data folder on your computer (`%APPDATA%\fermat` on Windows). API keys are encrypted with the system's own key store. When you ask a question, Fermat sends the service you chose (Google or Anthropic) the question, the selected passage, nearby page text, page images and any pages it looks up. The only other thing Fermat does online is look for new versions on GitHub.
 
 ## For developers
 
@@ -114,11 +118,17 @@ npm run dist
 
 The installer replaces any older version it finds, and keeps notes, settings and API keys. Its pages are in `build/installer/installer.nsh`. The pictures there come from `npx electron scripts/installer-art.js`. The three fonts are Instrument Sans and STIX Two Text (both under the SIL Open Font License), cut down to one weight each and renamed. `test/installer.ps1` checks updating on real Windows, as part of each build.
 
+### Release a new version
+
+Change `version` in `package.json` and merge it to `main`. When the builds for all three systems pass, GitHub publishes them as a release, and installed copies find it at their next weekly check. Merging without a new version number releases nothing.
+
+`test/update.js` checks updating for real as part of each build: it installs an older Fermat, lets it find the new one, and makes sure the new version opens. A Mac app without an Apple certificate cannot use the usual update system, so `src/mac-updater.js` swaps the app itself.
+
 ### Where things are
 
 | Folder               | What it holds                                                                                                        |
 | -------------------- | -------------------------------------------------------------------------------------------------------------------- |
-| `src/`               | The main process: windows and menus, the list of textbooks, saved notes, and requests to Gemini and Claude           |
+| `src/`               | The main process: windows and menus, the list of textbooks, saved notes, updates, and requests to Gemini and Claude  |
 | `app/`               | The page: library, reader, notes and chat                                                                            |
 | `scripts/vendor.mjs` | Copies PDF.js, KaTeX, MathLive and the fonts into `app/vendor` so the app works offline                              |
 | `docs/`              | The screenshots on this page                                                                                         |

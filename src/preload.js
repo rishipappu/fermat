@@ -25,6 +25,12 @@ contextBridge.exposeInMainWorld('Fermat', {
     toolResult: (callId, result) => ipcRenderer.send('ai:tool-result', callId, result),
     onEvent: listen('ai:event'),
   },
+  updates: {
+    status: () => ipcRenderer.invoke('updates:status'),
+    check: () => ipcRenderer.send('updates:check'),
+    install: () => ipcRenderer.send('updates:install'),
+    onStatus: listen('updates:status'),
+  },
   openKeyPage: (service) => ipcRenderer.send('open-key-page', service),
   onCommand: listen('command'),
 });

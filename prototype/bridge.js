@@ -196,6 +196,7 @@
         tell = handler;
       },
     },
+    updates: { status: async () => ({ version: '', state: 'unsupported' }), check: () => {}, install: () => {}, onStatus: () => {} },
     openKeyPage: () => {},
     onCommand: () => {},
   };

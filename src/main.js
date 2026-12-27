@@ -4,6 +4,7 @@ const path = require('node:path');
 const { Store, writeSafely } = require('./store');
 const { Library } = require('./library');
 const { Answers } = require('./ai');
+const { Updates, findUpdater } = require('./updates');
 
 const PAGE = path.join(__dirname, '..', 'app');
 const HOME = 'fermat://app/index.html';
@@ -29,6 +30,7 @@ let win;
 let store;
 let library;
 let answers;
+let updates;
 
 if (!app.requestSingleInstanceLock()) app.quit();
 else {
@@ -59,12 +61,14 @@ async function start() {
   matchTheme();
   library = new Library(path.join(data, 'textbooks.json'));
   answers = new Answers(data, { baseURL });
+  updates = new Updates(data, app.getVersion(), findUpdater(), (status) => win?.webContents.send('updates:status', status));
   await library.load();
   protocol.handle('fermat', servePage);
   session.defaultSession.setPermissionRequestHandler((_contents, permission, done) => done(permission === 'clipboard-sanitized-write'));
   connect();
   Menu.setApplicationMenu(menu());
   createWindow();
+  updates.start();
 }
 
 /* the page's own files, and nothing outside its folder */
@@ -128,6 +132,9 @@ function connect() {
   });
   on('ai:cancel', (id) => answers.cancel(id));
   on('ai:tool-result', (callId, result) => answers.toolResult(callId, result));
+  handle('updates:status', () => updates.status());
+  on('updates:check', () => updates.check());
+  on('updates:install', () => updates.install());
   on('open-key-page', (service) => shell.openExternal(answers.keyPage(service)));
 }
 

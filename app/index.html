@@ -339,8 +339,13 @@
         ><select id="model"></select>
         <p class="tip">
           When you ask a question, Fermat sends it with the selected passage, nearby page text and page images to the service you chose.
-          Nothing else leaves this computer, and your key is stored encrypted.
+          Your key is stored encrypted. The only other thing Fermat does online is look for a new version on GitHub.
         </p>
+        <section id="about" aria-labelledby="ver">
+          <h3 id="ver">Fermat</h3>
+          <button type="button" class="ghost" id="upd">Check for updates</button>
+          <p id="updn" role="status"></p>
+        </section>
         <div class="end">
           <button type="button" class="ghost" id="keydel">Remove key</button><button class="ghost" value="ok">Done</button>
         </div>
