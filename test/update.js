@@ -33,7 +33,9 @@ async function open(data) {
   app.process().stderr.on('data', (d) => process.stderr.write(d));
   const page = await app.firstWindow();
   page.setDefaultTimeout(180000);
+  await page.waitForSelector('text=Your textbooks will');
   await page.click('#lt .set');
+  await page.waitForSelector('#settings[open]');
   return { app, page, now: await app.evaluate(({ app }) => app.getVersion()) };
 }
 
@@ -97,7 +99,7 @@ async function main() {
   } finally {
     closeAll();
     server.close();
-    fs.rmSync(data, { recursive: true, force: true, maxRetries: 5 });
+    fs.rmSync(data, { recursive: true, force: true, maxRetries: 20, retryDelay: 250 });
   }
 }
 
