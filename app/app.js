@@ -953,7 +953,7 @@
           : '<p class="tip">Ask a question or just add an equation to start a conversation. Fermat can search and read the whole book. To ask about one part, highlight a passage or click a figure.</p>' +
             (AI.ready()
               ? ''
-              : '<div class="setup"><p>To ask questions, add your Claude API key first.</p><button class="pri" data-set>Add your API key</button></div>')) +
+              : `<div class="setup"><p>To ask questions, add your ${AI.current().name} API key first.${AI.current().id === 'gemini' ? ' It is free with a Google account.' : ''}</p><button class="pri" data-set>Add your API key</button></div>`)) +
         (l.length
           ? `<h3 class="sh">Saved notes</h3>` +
             l
@@ -1115,7 +1115,7 @@
     send(n, v);
   });
 
-  /* Claude */
+  /* questions and answers */
   const pageText = (p) =>
     (book.pages[p] || [])
       .filter((l) => l[1] > 5)

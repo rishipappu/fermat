@@ -3,11 +3,10 @@ const fs = require('node:fs/promises');
 const path = require('node:path');
 const { Store, writeSafely } = require('./store');
 const { Library } = require('./library');
-const { Claude } = require('./ai');
+const { Answers } = require('./ai');
 
 const PAGE = path.join(__dirname, '..', 'app');
 const HOME = 'fermat://app/index.html';
-const KEY_PAGE = 'https://platform.claude.com/settings/keys';
 const TYPES = {
   '.html': 'text/html; charset=utf-8',
   '.css': 'text/css; charset=utf-8',
@@ -29,7 +28,7 @@ protocol.registerSchemesAsPrivileged([
 let win;
 let store;
 let library;
-let claude;
+let answers;
 
 if (!app.requestSingleInstanceLock()) app.quit();
 else {
@@ -53,7 +52,7 @@ async function start() {
   const data = app.getPath('userData');
   store = new Store(path.join(data, 'library'));
   library = new Library(path.join(data, 'textbooks.json'));
-  claude = new Claude(path.join(data, 'claude.json'), { baseURL });
+  answers = new Answers(data, { baseURL });
   await library.load();
   protocol.handle('fermat', servePage);
   session.defaultSession.setPermissionRequestHandler((_contents, permission, done) => done(permission === 'clipboard-sanitized-write'));
@@ -107,19 +106,20 @@ function connect() {
     return canceled ? null : library.addBook(filePaths[0]);
   });
 
-  handle('ai:status', () => claude.status());
-  handle('ai:set-key', (key) => claude.setKey(key));
-  handle('ai:clear-key', () => claude.clearKey());
-  handle('ai:set-model', (model) => claude.setModel(model));
+  handle('ai:status', () => answers.status());
+  handle('ai:set-service', (service) => answers.setService(service));
+  handle('ai:set-key', (service, key) => answers.setKey(service, key));
+  handle('ai:clear-key', (service) => answers.clearKey(service));
+  handle('ai:set-model', (service, model) => answers.setModel(service, model));
   ipcMain.handle('ai:ask', (event, id, request) => {
     if (!own(event)) throw new Error('Not allowed');
-    return claude.ask(id, request, (message) => {
+    return answers.ask(id, request, (message) => {
       if (!event.sender.isDestroyed()) event.sender.send('ai:event', { id, ...message });
     });
   });
-  on('ai:cancel', (id) => claude.cancel(id));
-  on('ai:tool-result', (callId, result) => claude.toolResult(callId, result));
-  on('open-key-page', () => shell.openExternal(KEY_PAGE));
+  on('ai:cancel', (id) => answers.cancel(id));
+  on('ai:tool-result', (callId, result) => answers.toolResult(callId, result));
+  on('open-key-page', (service) => shell.openExternal(answers.keyPage(service)));
 }
 
 async function createWindow() {
@@ -145,11 +145,11 @@ async function createWindow() {
   win.once('ready-to-show', () => win.show());
   win.webContents.setWindowOpenHandler(() => ({ action: 'deny' }));
   win.webContents.on('will-navigate', (event) => event.preventDefault());
-  win.webContents.on('did-start-loading', () => claude.cancelAll());
+  win.webContents.on('did-start-loading', () => answers.cancelAll());
   win.on('close', () => {
     const { width, height } = win.getNormalBounds();
     writeSafely(placeFile, JSON.stringify({ width, height, maximized: win.isMaximized() }));
-    claude.cancelAll();
+    answers.cancelAll();
     store.flush();
   });
   win.on('closed', () => {

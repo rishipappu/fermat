@@ -190,26 +190,31 @@
     <dialog id="settings" aria-labelledby="sth">
       <form method="dialog" id="setf">
         <h2 id="sth">Settings</h2>
-        <label for="key">Claude API key</label>
+        <label for="service">Answers come from</label
+        ><select id="service">
+          <option value="gemini">Gemini (free, with a Google account)</option>
+          <option value="claude">Claude (paid, with an Anthropic account)</option>
+        </select>
+        <label for="key" id="keylabel">API key</label>
         <div id="keyrow">
-          <input id="key" type="password" autocomplete="off" spellcheck="false" placeholder="sk-ant-..." /><button
-            type="button"
-            class="pri"
-            id="keysave"
-          >
+          <input id="key" type="password" autocomplete="off" spellcheck="false" /><button type="button" class="pri" id="keysave">
             Save key
           </button>
         </div>
         <p id="keynote" role="status"></p>
-        <p class="tip">
-          Fermat answers questions with Claude, using your own account with Anthropic, which bills you for what you use. The key is
-          encrypted on this computer and is only ever sent to Anthropic. <button type="button" class="pl" id="keyget">Get a key</button>
+        <p class="tip" data-for="gemini">
+          <button type="button" class="pl keyget">Get a free key from Google</button>. Google sets a daily limit on free questions. On its
+          free plan, Google can use what Fermat sends to improve its products, and people at Google may read it, so leave out anything
+          private. Google requires you to be 18 or older.
+        </p>
+        <p class="tip" data-for="claude">
+          <button type="button" class="pl keyget">Get a key from Anthropic</button>. Anthropic bills your account for what you use.
         </p>
         <label for="model">Model</label
         ><select id="model"></select>
         <p class="tip">
-          When you ask a question, Fermat sends it with the selected passage, nearby page text and page images. Nothing else leaves this
-          computer.
+          When you ask a question, Fermat sends it with the selected passage, nearby page text and page images to the service you chose.
+          Nothing else leaves this computer, and your key is stored encrypted.
         </p>
         <div class="end">
           <button type="button" class="ghost" id="keydel">Remove key</button><button class="ghost" value="ok">Done</button>
