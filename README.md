@@ -2,7 +2,7 @@
 
 A desktop reader for math textbooks, with an assistant beside the page. Open a PDF, highlight a theorem or select a figure, and ask about it without leaving the book.
 
-![Fermat with a textbook open. The table of contents is on the left, a highlighted theorem is on the page, and an explanation of it is on the right.](docs/reader-light.png)
+![Fermat with a textbook open. The table of contents is on the left, a highlighted passage about rolling a die is on the page, and an answer about it is on the right.](docs/reader-light.png)
 
 ## What it does
 
@@ -37,7 +37,7 @@ A desktop reader for math textbooks, with an assistant beside the page. Open a P
 
 ![The same page in dark mode.](docs/reader-dark.png)
 
-_The book shown is A Walk Through Combinatorics by Miklós Bóna. The answer is a sample._
+_The book shown is [OpenIntro Statistics](https://www.openintro.org/book/os/), Fourth Edition, by David Diez, Mine Çetinkaya-Rundel and Christopher Barr, under [CC BY-SA 3.0](https://creativecommons.org/licenses/by-sa/3.0/). The answer is a sample. These screenshots are shared under the same license._
 
 ## Install it
 

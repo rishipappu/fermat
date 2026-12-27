@@ -26,8 +26,8 @@
    the highlight does not depend on color, and --quote is the same passage in the ask column */
 :root,
 [data-hl] {
-  --hlfill: rgb(var(--hl) / 0.4);
-  --hlon: rgb(var(--hl) / 0.65);
+  --hlfill: color-mix(in srgb, rgb(var(--hl)) 40%, #fff);
+  --hlon: color-mix(in srgb, rgb(var(--hl)) 65%, #fff);
   --hlcue: 0 0 #0000;
   --hlblend: multiply;
   --quote: color-mix(in srgb, rgb(var(--hl)) 20%, var(--panel));
