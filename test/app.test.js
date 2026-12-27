@@ -2,9 +2,9 @@ const { after, before, test } = require('node:test');
 const assert = require('node:assert/strict');
 const fs = require('node:fs/promises');
 const path = require('node:path');
-const { fakeClaude, launch, makeBook, tempDir } = require('./helpers');
+const { fakeServer, launch, makeBook, tempDir } = require('./helpers');
 
-let dir, data, books, claude, run;
+let dir, data, books, server, run;
 const replies = [];
 
 before(async () => {
@@ -14,13 +14,13 @@ before(async () => {
   await fs.mkdir(path.join(books, 'more'), { recursive: true });
   await makeBook(path.join(books, 'groups.pdf'), { title: 'Groups for Beginners', author: 'Ada Example', topic: 'Groups' });
   await makeBook(path.join(books, 'more', 'rings.pdf'), { title: 'Rings in Depth', author: 'Ben Example', topic: 'Rings' });
-  claude = await fakeClaude(replies);
-  run = await launch({ data, url: claude.url });
+  server = await fakeServer(replies);
+  run = await launch({ data, url: server.url });
 });
 
 after(async () => {
   await run?.app.close();
-  claude?.close();
+  server?.close();
   await fs.rm(dir, { recursive: true, force: true, maxRetries: 5 });
 });
 
@@ -60,21 +60,34 @@ test('opens a book, builds its contents and searches it', async () => {
   await page.fill('#q', '');
 });
 
-test('asks for an API key before the first question, and rejects a wrong one', async () => {
+const addKey = async (key) => {
+  await run.page.fill('#key', key);
+  await run.page.click('#keysave');
+};
+const useService = async (name) => {
   const { page } = run;
+  await page.click('#bar .set');
+  await page.selectOption('#service', name);
+  await page.waitForFunction((n) => AI.current().id === n, name);
+};
+const lastAnswer = () => run.page.locator('#mb [data-m]').last();
+
+test('asks for a free Gemini key before the first question, and rejects a wrong one', async () => {
+  const { page } = run;
+  await page.waitForSelector('text=add your Gemini API key first');
   await ask('What is a group?');
   await page.waitForSelector('#settings[open]');
-  await page.fill('#key', 'sk-ant-wrong-key');
-  await page.click('#keysave');
-  await page.waitForSelector('#keynote.bad >> text=did not accept');
-  await page.fill('#key', 'sk-ant-good-key');
-  await page.click('#keysave');
+  assert.equal(await page.inputValue('#service'), 'gemini');
+  assert.equal(await page.isVisible('[data-for=claude]'), false);
+  await addKey('wrong-google-key');
+  await page.waitForSelector('#keynote.bad >> text=Google did not accept');
+  await addKey('good-google-key');
   await page.waitForSelector('text=Your key works');
   await page.click('#settings [value=ok]');
-  assert.equal((await fs.readFile(path.join(data, 'claude.json'), 'utf8')).includes('sk-ant-good-key'), false);
+  assert.equal((await fs.readFile(path.join(data, 'answers.json'), 'utf8')).includes('good-google-key'), false);
 });
 
-test('answers a question, letting Claude search the book', async () => {
+test('answers a question with Gemini, letting it search the book', async () => {
   const { page } = run;
   replies.push(
     { text: 'Let me look.', tool: { name: 'search_book', input: { query: 'Theorem 5' } } },
@@ -83,22 +96,73 @@ test('answers a question, letting Claude search the book', async () => {
   await page.click('#send');
   await page.waitForSelector('.ans .pl >> text=page 5');
   assert.equal(await page.locator('.ans .katex').count(), 1);
-  const [first, second] = claude.calls;
+  const [first, second] = server.calls;
+  assert.equal(first.model, 'gemini-3.8-flash');
+  assert.equal(first.store, false);
+  assert.deepEqual(
+    first.input.at(-1).content.map((c) => c.type),
+    ['image', 'text'],
+  );
+  const [question, thought, words, call, result] = second.input;
+  assert.equal(question.type, 'user_input');
+  assert.deepEqual(thought, { type: 'thought', signature: 'signed-thought' });
+  assert.deepEqual(words, { type: 'model_output', content: [{ type: 'text', text: 'Let me look.' }] });
+  assert.deepEqual(call.arguments, { query: 'Theorem 5' });
+  assert.equal(result.call_id, call.id);
+  assert.match(result.result[0].text, /Theorem 5\. Every groups on page 5/);
+  await page.click('.ans .pl');
+  assert.equal(await page.inputValue('#pno'), '5');
+});
+
+test('explains failed Gemini questions in plain words', async () => {
+  const failures = [
+    [{ status: 429, type: 'quota_exceeded' }, /used today’s Gemini questions/],
+    [{ status: 429, type: 'rate_limit_exceeded' }, /reached its limit for now/],
+    [{ text: 'Half an', error: { code: 'recitation', message: 'Blocked' } }, /could not answer that question/],
+    [{ text: 'Half an', cut: true }, /could not reach Gemini/],
+    [{ status: 400, type: 'invalid_request', message: 'Too long.' }, /could not take that question: Too long\./],
+  ];
+  for (const [reply, words] of failures) {
+    replies.push(reply);
+    const before = server.calls.length;
+    await ask('Again?');
+    await run.page.waitForFunction(() => document.querySelector('#mb .err'));
+    assert.match(await lastAnswer().innerText(), words);
+    assert.equal(server.calls.length, before + 1);
+  }
+});
+
+test('switches to Claude with its own key', async () => {
+  const { page } = run;
+  await useService('claude');
+  assert.equal(await page.isVisible('[data-for=gemini]'), false);
+  await addKey('sk-ant-wrong-key');
+  await page.waitForSelector('#keynote.bad >> text=Anthropic did not accept');
+  await addKey('sk-ant-good-key');
+  await page.waitForSelector('text=Your key works');
+  await page.click('#settings [value=ok]');
+
+  replies.push(
+    { text: 'Let me look.', tool: { name: 'search_book', input: { query: 'Theorem 8' } } },
+    { text: 'Claude says to see page 8.' },
+  );
+  await ask('And this?');
+  await page.waitForSelector('.ans >> text=Claude says');
+  const [first, second] = server.calls.slice(-2);
   assert.equal(first.model, 'claude-opus-5-6');
   assert.equal(first.stream, true);
   assert.equal(first.messages.at(-1).content.filter((b) => b.type === 'image').length, 1);
   const result = second.messages.at(-1).content[0];
   assert.equal(result.type, 'tool_result');
-  assert.match(result.content, /Theorem 5\. Every groups on page 5/);
-  await page.click('.ans .pl');
-  assert.equal(await page.inputValue('#pno'), '5');
-});
+  assert.match(result.content, /Theorem 8\. Every groups on page 8/);
 
-test('explains a failed question in plain words', async () => {
-  const { page } = run;
   replies.push({ status: 400, type: 'invalid_request_error', message: 'Your credit balance is too low.' });
   await ask('Again?');
   await page.waitForSelector('.err >> text=Your credit balance is too low.');
+
+  await useService('gemini');
+  assert.match(await page.getAttribute('#key', 'placeholder'), /ending in -key/);
+  await page.click('#settings [value=ok]');
 });
 
 test('selects an area over two pages and sends both parts', async () => {
@@ -120,9 +184,9 @@ test('selects an area over two pages and sends both parts', async () => {
   await ask('What is this?');
   await page.waitForSelector('.ans >> text=Both pages');
   assert.equal(
-    claude.calls
+    server.calls
       .at(-1)
-      .messages.at(-1)
+      .input.at(-1)
       .content.filter((b) => b.type === 'image').length,
     2,
   );
@@ -137,7 +201,7 @@ test('keeps saved notes, the library and the place after a restart', async () =>
   const place = await page.inputValue('#pno');
   assert.deepEqual(run.errors, []);
   await run.app.close();
-  run = await launch({ data, url: claude.url });
+  run = await launch({ data, url: server.url });
   ({ page } = run);
   await page.waitForSelector('.nb >> text=1 note');
   assert.equal(await rows().count(), 2);
@@ -174,7 +238,7 @@ test('the page cannot read files outside the library', async () => {
         () => 'read',
         (e) => e.message,
       ),
-    path.join(data, 'claude.json'),
+    path.join(data, 'answers.json'),
   );
   assert.match(message, /not in the library/);
   assert.equal(await page.evaluate(() => fetch('fermat://app/../src/main.js').then((r) => r.status)), 404);
@@ -182,4 +246,20 @@ test('the page cannot read files outside the library', async () => {
     errors.filter((e) => !/404/.test(e)),
     [],
   );
+});
+
+test('keeps the Claude key and model that version 0.1 saved', async (t) => {
+  if (!(await run.app.evaluate(({ safeStorage }) => safeStorage.isEncryptionAvailable()))) return t.skip('no key store here');
+  await run.app.close();
+  const saved = path.join(data, 'answers.json');
+  const { keys } = JSON.parse(await fs.readFile(saved, 'utf8'));
+  await fs.rm(saved);
+  await fs.writeFile(path.join(data, 'claude.json'), JSON.stringify({ model: 'claude-sonnet-5-6', key: keys.claude }));
+  run = await launch({ data, url: server.url });
+  await run.page.waitForSelector('.bk');
+  const now = await run.page.evaluate(() => AI.refresh().then(AI.current));
+  assert.equal(now.id, 'claude');
+  assert.equal(now.ending, '-key');
+  assert.equal(now.model, 'claude-sonnet-5-6');
+  await assert.rejects(fs.access(path.join(data, 'claude.json')));
 });

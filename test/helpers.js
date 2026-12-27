@@ -1,4 +1,4 @@
-/* Starts Fermat with its own data folder, a made-up textbook, and a stand-in for the Claude API. */
+/* Starts Fermat with its own data folder, a made-up textbook, and stand-ins for the Gemini and Claude APIs. */
 const fs = require('node:fs/promises');
 const http = require('node:http');
 const os = require('node:os');
@@ -26,23 +26,38 @@ async function makeBook(file, { title, author, topic, pages = 12 }) {
   await fs.writeFile(file, await doc.save());
 }
 
-/* replies is a list of functions or plain replies, used in order; every request is kept in calls */
-async function fakeClaude(replies) {
+/* replies is a list of replies, used in order; every request is kept in calls */
+async function fakeServer(replies) {
   const calls = [];
   const server = http.createServer((req, res) => {
     let body = '';
     req.on('data', (d) => (body += d));
-    req.on('end', () => {
-      if (req.headers.authorization !== 'Bearer sk-ant-good-key')
-        return send(res, 401, { type: 'error', error: { type: 'authentication_error', message: 'invalid x-api-key' } });
-      if (req.url.startsWith('/v1/models')) return send(res, 200, { data: [], has_more: false, first_id: null, last_id: null });
-      const request = JSON.parse(body);
-      calls.push(request);
-      const reply = replies.shift() || { text: 'No more replies.' };
-      if (reply.status) return send(res, reply.status, { type: 'error', error: { type: reply.type, message: reply.message || '' } });
-      stream(res, reply);
-    });
+    req.on('end', () => (req.url.startsWith('/v1beta/') ? gemini : claude)(req, res, body));
   });
+
+  function next(body) {
+    calls.push(JSON.parse(body));
+    return replies.shift() || { text: 'No more replies.' };
+  }
+  function claude(req, res, body) {
+    if (req.headers.authorization !== 'Bearer sk-ant-good-key')
+      return send(res, 401, { type: 'error', error: { type: 'authentication_error', message: 'invalid x-api-key' } });
+    if (req.url.startsWith('/v1/models')) return send(res, 200, { data: [], has_more: false, first_id: null, last_id: null });
+    const reply = next(body);
+    if (reply.status) return send(res, reply.status, { type: 'error', error: { type: reply.type, message: reply.message || '' } });
+    streamClaude(res, reply);
+  }
+  function gemini(req, res, body) {
+    if (req.headers['x-goog-api-key'] !== 'good-google-key')
+      return send(res, 400, {
+        error: { code: 400, status: 'INVALID_ARGUMENT', message: 'API key not valid.', details: [{ reason: 'API_KEY_INVALID' }] },
+      });
+    if (req.url.startsWith('/v1beta/models')) return send(res, 200, { models: [{ name: 'models/gemini-3.8-flash' }] });
+    const reply = next(body);
+    if (reply.status) return send(res, reply.status, [{ error: { code: reply.type, message: reply.message || '' } }]);
+    streamGemini(res, reply);
+  }
+
   await new Promise((ok) => server.listen(0, '127.0.0.1', ok));
   return { calls, replies, url: `http://127.0.0.1:${server.address().port}`, close: () => server.close() };
 }
@@ -52,7 +67,7 @@ function send(res, status, value) {
   res.end(JSON.stringify(value));
 }
 
-function stream(res, { text, tool, stop, hang }) {
+function streamClaude(res, { text, tool, stop, hang }) {
   res.writeHead(200, { 'content-type': 'text/event-stream' });
   const event = (type, value) => res.write(`event: ${type}\ndata: ${JSON.stringify({ type, ...value })}\n\n`);
   const usage = { input_tokens: 10, output_tokens: 1 };
@@ -86,6 +101,36 @@ function stream(res, { text, tool, stop, hang }) {
   res.end();
 }
 
+/* error ends the stream with an error; cut closes it before the answer is complete */
+function streamGemini(res, { text, tool, status, error, cut }) {
+  res.writeHead(200, { 'content-type': 'text/event-stream' });
+  const event = (type, value) => res.write(`event: ${type}\ndata: ${JSON.stringify({ event_type: type, ...value })}\n\n`);
+  let index = 0;
+  const step = (start, deltas) => {
+    event('step.start', { index, step: start });
+    for (const delta of deltas) event('step.delta', { index, delta });
+    event('step.stop', { index });
+    index++;
+  };
+  event('interaction.created', { interaction: { id: '', status: 'in_progress' } });
+  step({ type: 'thought' }, [{ type: 'thought_signature', signature: 'signed-thought' }]);
+  if (text)
+    step(
+      { type: 'model_output' },
+      text.match(/.{1,12}/gs).map((part) => ({ type: 'text', text: part })),
+    );
+  if (tool) {
+    const json = JSON.stringify(tool.input);
+    step({ type: 'function_call', id: 'call_1', name: tool.name, arguments: {} }, [
+      { type: 'arguments_delta', arguments: json.slice(0, 8) },
+      { type: 'arguments_delta', arguments: json.slice(8) },
+    ]);
+  }
+  if (error) event('error', { error });
+  else if (!cut) event('interaction.completed', { interaction: { id: '', status: status || (tool ? 'requires_action' : 'completed') } });
+  res.end();
+}
+
 async function launch({ data, url }) {
   const app = await _electron.launch({
     args: [path.join(__dirname, '..'), ...(process.platform === 'linux' ? ['--no-sandbox', '--password-store=basic'] : [])],
@@ -106,4 +151,4 @@ async function launch({ data, url }) {
 
 const tempDir = () => fs.mkdtemp(path.join(os.tmpdir(), 'fermat-test-'));
 
-module.exports = { fakeClaude, launch, makeBook, tempDir };
+module.exports = { fakeServer, launch, makeBook, tempDir };

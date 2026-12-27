@@ -1,22 +1,29 @@
-/* Questions to Claude. The API key stays in this process and is stored encrypted by the system. */
+/* Questions to Gemini or Claude. API keys stay in this process and are stored encrypted by the system. */
 const fs = require('node:fs');
+const path = require('node:path');
 const { safeStorage } = require('electron');
-const Anthropic = require('@anthropic-ai/sdk');
 const { writeSafely } = require('./store');
 
-const MODELS = [
-  { id: 'claude-opus-5-6', name: 'Claude Opus 5.6 (best answers)' },
-  { id: 'claude-sonnet-5-6', name: 'Claude Sonnet 5.6 (lower cost)' },
-];
+const SERVICES = [require('./gemini'), require('./claude')];
 const ROUNDS = 8;
 const IMAGE_TYPES = ['image/png', 'image/jpeg', 'image/webp', 'image/gif'];
 
-class Claude {
-  constructor(file, { baseURL = 'https://api.anthropic.com' } = {}) {
-    this.file = file;
+const readJSON = (file) => {
+  try {
+    return JSON.parse(fs.readFileSync(file, 'utf8'));
+  } catch {
+    return null;
+  }
+};
+
+class Answers {
+  constructor(folder, { baseURL } = {}) {
+    this.file = path.join(folder, 'answers.json');
+    this.oldFile = path.join(folder, 'claude.json');
     this.baseURL = baseURL;
-    this.key = '';
-    this.model = MODELS[0].id;
+    this.service = SERVICES[0].id;
+    this.keys = {};
+    this.models = Object.fromEntries(SERVICES.map((s) => [s.id, s.models[0].id]));
     this.calls = new Map();
     this.toolWaits = new Map();
     this.nextCall = 1;
@@ -24,61 +31,83 @@ class Claude {
   }
 
   load() {
-    let saved;
-    try {
-      saved = JSON.parse(fs.readFileSync(this.file, 'utf8'));
-    } catch {
-      return;
-    }
-    if (MODELS.some((m) => m.id === saved.model)) this.model = saved.model;
-    if (saved.key && safeStorage.isEncryptionAvailable()) {
+    const saved = readJSON(this.file);
+    /* version 0.1 only had Claude, and kept its key in a file of its own */
+    const old = saved ? null : readJSON(this.oldFile);
+    const { service, keys, models } =
+      saved || (old?.key ? { service: 'claude', keys: { claude: old.key }, models: { claude: old.model } } : {});
+    if (SERVICES.some((s) => s.id === service)) this.service = service;
+    for (const s of SERVICES) {
+      if (s.models.some((m) => m.id === models?.[s.id])) this.models[s.id] = models[s.id];
+      if (!keys?.[s.id] || !safeStorage.isEncryptionAvailable()) continue;
       try {
-        this.key = safeStorage.decryptString(Buffer.from(saved.key, 'base64'));
+        this.keys[s.id] = safeStorage.decryptString(Buffer.from(keys[s.id], 'base64'));
       } catch {
-        console.error('The saved API key could not be read, so it has to be added again.');
+        console.error('A saved API key could not be read, so it has to be added again.');
       }
     }
+    if (old && this.keys.claude) this.save();
   }
 
+  /* returns whether keys are kept for next time */
   save() {
     const canEncrypt = safeStorage.isEncryptionAvailable();
-    const key = this.key && canEncrypt ? safeStorage.encryptString(this.key).toString('base64') : undefined;
-    writeSafely(this.file, JSON.stringify({ model: this.model, key }));
-    return !!key;
+    const keys = {};
+    if (canEncrypt) for (const [id, key] of Object.entries(this.keys)) keys[id] = safeStorage.encryptString(key).toString('base64');
+    writeSafely(this.file, JSON.stringify({ service: this.service, models: this.models, keys }));
+    fs.rmSync(this.oldFile, { force: true });
+    return canEncrypt;
   }
 
-  client(key = this.key) {
-    return new Anthropic({ apiKey: key, authToken: null, baseURL: this.baseURL });
+  find(id) {
+    const service = SERVICES.find((s) => s.id === id);
+    if (!service) throw new Error('There is no service with that name');
+    return service;
   }
 
   status() {
-    return { ready: !!this.key, ending: this.key.slice(-4), model: this.model, models: MODELS };
+    return {
+      service: this.service,
+      services: SERVICES.map(({ id, models }) => ({
+        id,
+        ready: !!this.keys[id],
+        ending: this.keys[id]?.slice(-4),
+        model: this.models[id],
+        models,
+      })),
+    };
   }
 
-  /* listing models is free, so it is a safe way to check a key */
-  async setKey(key) {
-    if (typeof key !== 'string' || !/^[\x21-\x7e]{8,400}$/.test(key)) return { error: 'That does not look like an API key.' };
+  setService(id) {
+    this.service = this.find(id).id;
+    this.save();
+  }
+
+  async setKey(id, key) {
+    const service = this.find(id);
+    if (typeof key !== 'string' || !/^[\x21-\x7e]{8,400}$/.test(key)) return { error: 'bad_format' };
     try {
-      await this.client(key).models.list({ limit: 1 });
+      await service.check(key, this.baseURL);
     } catch (error) {
-      const { code } = explain(error);
-      if (code === 'bad_key') return { error: 'Anthropic did not accept this key. Check that you copied all of it.' };
-      if (code === 'network') return { error: 'Fermat could not reach Anthropic to check the key. Check your connection, then try again.' };
-      return { error: 'The key could not be checked right now. Try again in a minute.' };
+      return { error: service.explain(error).code };
     }
-    this.key = key;
+    this.keys[id] = key;
     return { remembered: this.save() };
   }
 
-  clearKey() {
-    this.key = '';
+  clearKey(id) {
+    delete this.keys[this.find(id).id];
     this.save();
   }
 
-  setModel(model) {
-    if (!MODELS.some((m) => m.id === model)) return;
-    this.model = model;
+  setModel(id, model) {
+    if (!this.find(id).models.some((m) => m.id === model)) return;
+    this.models[id] = model;
     this.save();
+  }
+
+  keyPage(id) {
+    return this.find(id).keyPage;
   }
 
   cancel(id) {
@@ -94,15 +123,30 @@ class Claude {
   }
 
   /* emit sends { type: 'text' | 'tool', ... } to the page as the answer is written */
-  async ask(id, request, emit) {
-    if (!this.key) return { error: { code: 'no_key' } };
+  async ask(id, { messages, images, tools, effort }, emit) {
+    const service = this.find(this.service);
+    const key = this.keys[service.id];
+    if (!key) return { error: { code: 'no_key' } };
     const abort = new AbortController();
+    const { signal } = abort;
     this.calls.set(id, abort);
     try {
-      return await this.converse(request, emit, abort.signal);
+      return await service.converse({
+        key,
+        baseURL: this.baseURL,
+        model: this.models[service.id],
+        messages,
+        images: images.filter((i) => IMAGE_TYPES.includes(i.type)),
+        tools,
+        effort,
+        rounds: ROUNDS,
+        onText: (text) => emit({ type: 'text', text }),
+        runTool: (name, input) => this.runTool(name, input, emit, signal),
+        signal,
+      });
     } catch (error) {
-      if (abort.signal.aborted) return { error: { code: 'cancelled' } };
-      const why = explain(error);
+      if (signal.aborted) return { error: { code: 'cancelled' } };
+      const why = service.explain(error);
       console.error(`Question failed (${why.code}): ${error.message}`);
       return { error: why };
     } finally {
@@ -110,57 +154,8 @@ class Claude {
     }
   }
 
-  async converse({ messages, images, tools, effort }, emit, signal) {
-    const client = this.client();
-    const turns = messages.map(({ role, content }) => ({ role, content }));
-    if (images.length) {
-      const last = turns.at(-1);
-      last.content = [
-        ...images
-          .filter((i) => IMAGE_TYPES.includes(i.type))
-          .map((i) => ({ type: 'image', source: { type: 'base64', media_type: i.type, data: Buffer.from(i.data).toString('base64') } })),
-        { type: 'text', text: last.content },
-      ];
-    }
-
-    let before = '';
-    for (let round = 1; ; round++) {
-      const stream = client.beta.messages.stream(
-        {
-          model: this.model,
-          max_tokens: 16000,
-          output_config: { effort: effort || 'medium' },
-          cache_control: { type: 'ephemeral' },
-          /* if a safety check wrongly stops a question, another Claude model answers it */
-          betas: ['server-side-fallback-2026-07-01'],
-          fallbacks: 'default',
-          messages: turns,
-          ...(tools.length ? { tools, tool_choice: { type: round < ROUNDS ? 'auto' : 'none' } } : {}),
-        },
-        { signal },
-      );
-      let text = '';
-      stream.on('text', (delta) => {
-        text += delta;
-        if (text.trim()) emit({ type: 'text', text: before + text });
-      });
-      const reply = await stream.finalMessage();
-      if (text.trim()) before += `${text.trim()}\n\n`;
-
-      if (reply.stop_reason === 'refusal') return { error: { code: 'refused' } };
-      if (reply.stop_reason !== 'tool_use') {
-        if (!before) return { error: { code: 'empty' } };
-        return { text: before.trim(), truncated: reply.stop_reason === 'max_tokens' };
-      }
-
-      const calls = reply.content.filter((block) => block.type === 'tool_use');
-      const results = await Promise.all(calls.map((call) => this.runTool(call, emit, signal)));
-      turns.push({ role: 'assistant', content: reply.content }, { role: 'user', content: results });
-    }
-  }
-
   /* the page runs the tool and sends its result back */
-  runTool(call, emit, signal) {
+  runTool(name, input, emit, signal) {
     const callId = this.nextCall++;
     return new Promise((resolve, reject) => {
       const stop = () => finish(() => reject(new Error('Cancelled')));
@@ -170,30 +165,14 @@ class Claude {
         this.toolWaits.delete(callId);
         settle();
       };
-      const answer = ({ content, isError }) =>
-        finish(() => resolve({ type: 'tool_result', tool_use_id: call.id, content: String(content), is_error: !!isError }));
+      const answer = ({ content, isError }) => finish(() => resolve({ content: String(content), isError: !!isError }));
       const timer = setTimeout(() => answer({ content: 'This took too long and was stopped.', isError: true }), 120_000);
       this.toolWaits.set(callId, answer);
       if (signal.aborted) return stop();
       signal.addEventListener('abort', stop, { once: true });
-      emit({ type: 'tool', callId, name: call.name, input: call.input });
+      emit({ type: 'tool', callId, name, input });
     });
   }
 }
 
-/* one short code for each kind of failure; the page turns it into words */
-function explain(error) {
-  const code = () => {
-    if (error?.error?.error?.type === 'billing_error') return 'billing';
-    if (error instanceof Anthropic.AuthenticationError) return 'bad_key';
-    if (error instanceof Anthropic.PermissionDeniedError || error instanceof Anthropic.NotFoundError) return 'no_model';
-    if (error instanceof Anthropic.RateLimitError) return 'rate_limited';
-    if (error instanceof Anthropic.BadRequestError) return 'bad_request';
-    if (error instanceof Anthropic.APIConnectionError) return 'network';
-    if (error?.status === 529 || error?.status === 503) return 'busy';
-    return 'unknown';
-  };
-  return { code: code(), message: error?.error?.error?.message || '' };
-}
-
-module.exports = { Claude };
+module.exports = { Answers };

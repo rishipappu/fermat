@@ -1,9 +1,16 @@
-/* Asks Claude through the main process, which holds the API key and makes the request.
+/* Asks Gemini or Claude through the main process, which holds the API keys and makes the request.
    Tools run here, because the book's text is here. */
 const AI = (() => {
   const open = new Map();
   let nextId = 1;
-  let status = { ready: false };
+  let status = { service: 'gemini', services: [] };
+
+  const NAMES = {
+    gemini: { name: 'Gemini', company: 'Google' },
+    claude: { name: 'Claude', company: 'Anthropic' },
+  };
+  /* the service that answers now, with its names, key and model */
+  const current = () => ({ ...NAMES[status.service], ...status.services.find((s) => s.id === status.service) });
 
   Fermat.ai.onEvent(async (event) => {
     const call = open.get(event.id);
@@ -45,25 +52,36 @@ const AI = (() => {
 
   /* what to tell the reader when an answer fails, and whether settings can fix it */
   function explain(error) {
+    const { name, company } = current();
     switch (error?.code) {
       case 'no_key':
-        return ['Add your Claude API key to ask questions.', true];
+        return [`Add your ${name} API key to ask questions.`, true];
       case 'bad_key':
-        return ['Anthropic did not accept your API key. Check it in settings.', true];
+        return [`${company} did not accept your API key. Check it in settings.`, true];
       case 'billing':
-        return ['Your Anthropic account needs credit before Fermat can answer.', false];
+        return [
+          status.service === 'gemini'
+            ? `Google will not answer with this key yet${error.message ? ': ' + error.message : '.'}`
+            : 'Your Anthropic account needs credit before Fermat can answer.',
+          false,
+        ];
       case 'no_model':
         return ['Your API key cannot use this model. Choose another one in settings.', true];
+      case 'daily_limit':
+        return [
+          'You have used today’s Gemini questions for this model. The limit resets at midnight Pacific time. Until then, you can try the other model in settings.',
+          true,
+        ];
       case 'rate_limited':
-        return ['Your Anthropic account has reached its rate limit. Wait a little, then ask again.', false];
+        return [`Your ${company} account has reached its limit for now. Wait a minute, then ask again.`, false];
       case 'busy':
-        return ['Claude is very busy right now. Try again in a minute.', false];
+        return [`${name} is very busy right now. Try again in a minute.`, false];
       case 'network':
-        return ['Fermat could not reach Claude. Check your connection, then ask again.', false];
+        return [`Fermat could not reach ${name}. Check your connection, then ask again.`, false];
       case 'refused':
         return ['Fermat could not answer that question. Try asking it another way.', false];
       case 'bad_request':
-        return ['Claude could not take that question: ' + error.message, false];
+        return [`${name} could not take that question: ${error.message}`, false];
       default:
         return ['Fermat could not answer that. Try again.', false];
     }
@@ -72,8 +90,8 @@ const AI = (() => {
   return {
     ask,
     explain,
-    ready: () => status.ready,
-    status: () => status,
+    current,
+    ready: () => !!current().ready,
     refresh: async () => (status = await Fermat.ai.status()),
   };
 })();
