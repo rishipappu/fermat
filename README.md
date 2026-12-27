@@ -30,6 +30,7 @@ A desktop reader for math textbooks, with an assistant beside the page. Open a P
 
 **Read the way you like**
 
+- Highlights are a see-through yellow. Settings has other colors, including colorblind-friendly and high-contrast ones.
 - Light and dark mode follow your device until you choose one. The contents and ask columns can use a serif or sans-serif font.
 - Books and saved notes work offline. Only asking questions needs the internet.
 - The app works with a keyboard alone, including selecting an area.

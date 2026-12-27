@@ -549,25 +549,30 @@
   function marks(p) {
     const el = view.children[p - 1];
     if (!el || !el.dataset.f || !book.pages[p]) return;
-    el.querySelectorAll('.hl,.tab').forEach((e) => e.remove());
+    el.querySelectorAll('.hls,.hl,.tab').forEach((e) => e.remove());
+    let text = '';
     [...mine(), ...(st.draft?.book === book.id ? [st.draft] : [])].forEach((n, k) => {
       const dr = n === st.draft,
         rs = n.page === p ? n.rects : (n.more || {})[p];
       if (!rs?.length) return;
       const on = (n.kind ? ' box' : '') + (dr ? ' dr' : n.id === active ? ' on' : '');
+      const boxes = rs
+        .map(
+          (r) =>
+            `<div class="hl${on}${n.kind === 'area' ? cuts(n, p) : ''}" style="left:${r[0]}%;top:${r[1]}%;width:${r[2]}%;height:${r[3]}%"></div>`,
+        )
+        .join('');
+      if (!n.kind) text += boxes;
       el.insertAdjacentHTML(
         'beforeend',
-        rs
-          .map(
-            (r) =>
-              `<div class="hl${on}${n.kind === 'area' ? cuts(n, p) : ''}" style="left:${r[0]}%;top:${r[1]}%;width:${r[2]}%;height:${r[3]}%"></div>`,
-          )
-          .join('') +
+        (n.kind ? boxes : '') +
           (n.page === p && !dr
             ? `<button class="tab" data-n="${esc(n.id)}" style="top:${rs[0][1]}%" aria-label="Open note: ${esc(n.name)}" title="${esc(n.name)}">${k + 1}</button>`
             : ''),
       );
     });
+    /* highlighted text is blended with the page as one layer, so highlights that overlap do not add up */
+    if (text) el.insertAdjacentHTML('beforeend', `<div class="hls">${text}</div>`);
     const a = active && note(),
       f = book.figs?.[p] || [];
     el.querySelectorAll('.fig').forEach((b) =>
@@ -649,10 +654,13 @@
     ps.slice(1).forEach((p) => (more[p] = by[p]));
     return { page: ps[0], rects: by[ps[0]], more, text: t.slice(0, 4000) };
   }
+  document.addEventListener('selectionchange', () => view.classList.remove('taken'));
   function take() {
     if (!online()) return;
     const s = readSel();
-    if (s) propose(s);
+    if (!s) return;
+    propose(s);
+    view.classList.add('taken');
   }
   function propose(s, fresh) {
     const d = st.draft;

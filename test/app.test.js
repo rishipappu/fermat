@@ -257,6 +257,11 @@ test('remembers dark mode and the grid after a restart', async () => {
   await page.waitForSelector('#ll.grid .bk');
   assert.notEqual(await page.evaluate(() => document.documentElement.dataset.mode), start);
   await page.click('#lt .set');
+  assert.equal(await page.evaluate(() => document.documentElement.dataset.hl), 'yellow');
+  await page.click('#hls label:has([value=blue])');
+  assert.equal(await page.evaluate(() => document.documentElement.dataset.hl), 'blue');
+  await page.waitForTimeout(600);
+  assert.equal(JSON.parse(await fs.readFile(path.join(data, 'library', 'highlight.json'), 'utf8')), 'blue');
   await page.selectOption('#look', 'auto');
   assert.equal(await page.inputValue('#look'), 'auto');
   await page.waitForFunction((mode) => document.documentElement.dataset.mode === mode, start);
