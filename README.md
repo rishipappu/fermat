@@ -1,15 +1,94 @@
 # Fermat
 
-A desktop reader for math textbooks. Choose a folder of PDFs and Fermat lists each book with its cover, author, year and edition. Open one to browse it from a clickable table of contents, highlight a passage or select a figure or area, and ask about it in the column beside the page.
+A desktop reader for math textbooks, with an assistant beside the page. Open a PDF, highlight a theorem or select a figure, and ask about it without leaving the book.
 
-Answers come from Gemini or Claude, using your own API key. Fermat has no key of its own. Choose one under Settings the first time you ask a question:
+![Fermat with a textbook open. The table of contents is on the left, a highlighted theorem is on the page, and an explanation of it is on the right.](docs/reader-light.png)
+
+## What it does
+
+**Keep your textbooks together**
+
+- Choose a folder and Fermat lists every PDF in it with its cover, title, author, year and edition, as a list or a grid. You can also open a single book.
+- Details come from each PDF. If one is wrong, change it with the pencil beside the title.
+
+**Get around a book quickly**
+
+- Click through an interactive table of contents. If a book has none, Fermat builds one from its headings.
+- Search for a section or a phrase, or type a page number.
+- Show any of the three columns (contents, book, ask), and drag the edges between them to change their width.
+
+**Ask about what you are reading**
+
+- Highlight a passage, click a figure or table, or draw a box around any area, even across pages.
+- Ask for an explanation or an example, or type your own question. Without a selection, you can ask about the whole book.
+- Write equations in the question box. Type `$` or use the √x button, and LaTeX turns into formatted math as you type.
+
+**Keep the useful answers**
+
+- Save a conversation as a note, with your own name for it or an automatic one.
+- See and search all the notes for a book from the library. Opening one takes you back to its page and conversation.
+
+**Read the way you like**
+
+- Light and dark mode follow your device until you choose one. The contents and ask columns can use a serif or sans-serif font.
+- Books and saved notes work offline. Only asking questions needs the internet.
+- The app works with a keyboard alone, including selecting an area.
+
+![The same page in dark mode.](docs/reader-dark.png)
+
+_The answer shown is a sample._
+
+## Install it
+
+Fermat is tested on Windows. No textbooks are included, so you need your own PDFs.
+
+1. Sign in to GitHub and open the [latest builds](https://github.com/rishipappu/fermat/actions/workflows/build.yml?query=branch%3Amain+is%3Asuccess).
+2. Open the build at the top of the list. Under **Artifacts**, download **Fermat-Setup** and unzip it.
+3. Run the installer inside. It is not code-signed yet, so Windows may warn you about it. To continue, choose **More info**, then **Run anyway**.
+
+To update, install the newer version the same way. It replaces the old one and keeps your notes, settings and API keys.
+
+On a Mac or Linux, you can [run Fermat from source](#run-it-from-source), but it has not been tested on a Mac.
+
+## Use it
+
+### 1. Add your textbooks
+
+Choose **Choose a folder** or **Open a textbook**, then **Read** beside a book.
+
+![The library, listing a textbook with its cover, author, year and edition.](docs/library-light.png)
+
+### 2. Add an API key
+
+You can read without a key. To ask questions, you need your own key from Gemini or Claude, because Fermat does not come with one. Open **Settings**, choose the service and paste the key.
 
 - **Gemini** is free up to a daily limit. Get a key at [aistudio.google.com](https://aistudio.google.com/apikey). On the free plan, Google can use what you send to improve its products and people may review it. Google's terms also require you to be 18 or older, and to use a paid plan if you offer an app to people in the European Economic Area, Switzerland or the UK. See [Google's terms](https://ai.google.dev/gemini-api/terms).
 - **Claude** is billed to your Anthropic account. Get a key at [platform.claude.com](https://platform.claude.com/settings/keys).
 
-No textbooks are included.
+### 3. Ask
 
-## Run it from source
+Highlight something on the page and choose **Explain this** or **Provide an example**, or type a question in the right column. To keep the conversation, choose the bookmark icon. Answers can be wrong, so check them against the book.
+
+### Keyboard shortcuts
+
+On a Mac, use Cmd instead of Ctrl.
+
+| Shortcut               | What it does           |
+| ---------------------- | ---------------------- |
+| Ctrl+O                 | Open a textbook        |
+| Ctrl+Shift+O           | Choose a folder        |
+| Ctrl+L                 | Go back to the library |
+| Ctrl+F                 | Find in this book      |
+| Ctrl+=, Ctrl+-, Ctrl+0 | Zoom in, out or reset  |
+| Ctrl+,                 | Open Settings          |
+
+## Your data
+
+Notes, settings and the list of textbooks stay in Fermat's data folder on your computer (`%APPDATA%\fermat` on Windows). API keys are encrypted with the system's own key store. When you ask a question, Fermat sends the service you chose (Google or Anthropic) the question, the selected passage, nearby page text, page images and any pages it looks up. Nothing is sent otherwise.
+
+## For developers
+
+### Run it from source
 
 You need Node.js 22 or later.
 
@@ -18,7 +97,7 @@ npm install
 npm start
 ```
 
-## Test and build
+### Test and build
 
 ```
 npm run lint
@@ -26,20 +105,17 @@ npm test
 npm run dist
 ```
 
-`npm run dist` makes an installer for the system you run it on, in `dist/`. Each pull request also builds the Windows installer, which you can download from the run's page under **Actions**. The installer is not code-signed yet, so Windows asks you to confirm before it runs.
+`npm run dist` makes an installer for the system you run it on, in `dist/`. GitHub also builds the Windows installer for each pull request and each change to `main`.
 
 The installer replaces any older version it finds, and keeps notes, settings and API keys. Its pages are in `build/installer/installer.nsh`. The pictures there come from `npx electron scripts/installer-art.js`. The three fonts are Instrument Sans and STIX Two Text (both under the SIL Open Font License), cut down to one weight each and renamed. `test/installer.ps1` checks updating on real Windows, as part of each build.
 
-## Where things are
+### Where things are
 
 | Folder               | What it holds                                                                                                        |
 | -------------------- | -------------------------------------------------------------------------------------------------------------------- |
 | `src/`               | The main process: windows and menus, the list of textbooks, saved notes, and requests to Gemini and Claude           |
 | `app/`               | The page: library, reader, notes and chat                                                                            |
 | `scripts/vendor.mjs` | Copies PDF.js, KaTeX, MathLive and the fonts into `app/vendor` so the app works offline                              |
+| `docs/`              | The screenshots on this page                                                                                         |
 | `prototype/`         | What the browser prototype on claude.ai needs instead of the main process. `npm run prototype` builds it from `app/` |
 | `test/`              | End-to-end tests that run the real app with made-up books and stand-ins for the Gemini and Claude APIs               |
-
-## Your data
-
-Notes, settings and the list of textbooks stay in Fermat's data folder on your computer (`%APPDATA%\fermat` on Windows). API keys are encrypted with the system's own key store. When you ask a question, Fermat sends the service you chose (Google or Anthropic) the question, the selected passage, nearby page text, page images and any pages it looks up. Nothing is sent otherwise.
