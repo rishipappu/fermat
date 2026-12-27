@@ -337,8 +337,8 @@
     save();
   }
   /* the page being read and how far down it, in percent: the one a third of the way down the window */
-  function reading() {
-    const y = view.scrollTop + view.clientHeight * 0.35,
+  function reading(top = view.scrollTop) {
+    const y = top + view.clientHeight * 0.35,
       c = view.children;
     let a = 0,
       b = c.length - 1;
@@ -361,31 +361,95 @@
     });
   });
 
-  /* the book's scrollbar shows where each chapter starts, and the page you are passing while you scroll */
+  /* the book's scrollbar has a piece for each chapter. Pointing at it names the chapter and page there, clicking goes there */
+  const KNOB = 40,
+    lane = $('place');
+  let parts = [],
+    hush,
+    hover = false,
+    grab = null;
+  const most = () => Math.max(1, view.scrollHeight - view.clientHeight),
+    run = () => Math.max(1, lane.clientHeight - KNOB),
+    toY = (top) => (Math.min(1, top / most()) * run() + KNOB / 2) | 0,
+    toTop = (y) => Math.max(0, Math.min(1, (y - KNOB / 2) / run())) * most();
+  const chapterAt = (p) => book.toc.filter((t) => t[0] < 2 && t[2] <= p).reduce((a, t) => (a && a[2] > t[2] ? a : t), null);
   function chapters() {
-    const all = view.scrollHeight,
-      from = book ? book.toc.filter((t) => !t[0]) : [];
-    /* a flat outline has too many entries to tell apart */
-    $('chs').innerHTML =
-      from.length > 60 || gone()
-        ? ''
-        : from.map((t) => `<i style="top:${((view.children[t[2] - 1].offsetTop / all) * 100).toFixed(2)}%"></i>`).join('');
+    if (!book || gone() || !lane.clientHeight) return;
+    /* chapters, with their sections or parts when there are few enough to tell apart */
+    let from = book.toc.filter((t) => t[0] < 2);
+    if (from.length > 40) from = book.toc.filter((t) => !t[0]);
+    if (from.length > 40) from = [];
+    const starts = [0];
+    for (const y of from.map((t) => toY(view.children[t[2] - 1].offsetTop)).sort((a, b) => a - b))
+      if (y - starts.at(-1) >= 9 && lane.clientHeight - y >= 9) starts.push(y);
+    parts = starts.map((y, i) => [y, (starts[i + 1] ?? lane.clientHeight + 3) - 3]);
+    $('chs').innerHTML = parts.map(([a, b]) => `<i style="top:${a}px;height:${b - a}px"></i>`).join('');
+    place();
   }
-  let hush;
+  function place() {
+    const y = toY(view.scrollTop);
+    $('knob').style.top = y - KNOB / 2 + 'px';
+    parts.forEach(([a, b], i) => $('chs').children[i].style.setProperty('--past', Math.max(0, Math.min(b - a, y - a)) + 'px'));
+  }
+  /* name the chapter and page at a height on the scrollbar, or where the reader is */
+  function tell(y) {
+    const p = y === undefined ? reading()[0] : reading(toTop(y))[0],
+      at = y ?? toY(view.scrollTop),
+      ch = chapterAt(p),
+      el = $('here');
+    el.innerHTML = `${ch ? `<b>${esc(ch[1])}</b>` : ''}<span>Page ${esc(label(p))}, ${Math.round(((p - 1) / Math.max(1, book.count - 1)) * 100)}%</span>`;
+    el.style.top = Math.max(24, Math.min(lane.clientHeight - 24, at)) + 'px';
+    el.classList.add('on');
+    parts.forEach(([a, b], i) => $('chs').children[i].classList.toggle('at', at >= a && at < b + 3));
+    clearTimeout(hush);
+  }
+  const quiet = (ms) => {
+    clearTimeout(hush);
+    hush = setTimeout(() => {
+      $('here').classList.remove('on');
+      for (const i of $('chs').children) i.classList.remove('at');
+    }, ms);
+  };
   view.addEventListener('scroll', () => {
     if (!book || gone()) return;
-    const H = view.clientHeight,
-      all = view.scrollHeight,
-      thumb = Math.max(48, (H * H) / all),
-      p = reading()[0],
-      el = $('here'),
-      ch = book.toc.filter((t) => !t[0] && t[2] <= p).at(-1);
-    el.innerHTML = `<b>Page ${esc(label(p))}</b> ${Math.round(((p - 1) / Math.max(1, book.count - 1)) * 100)}%${ch ? `<span>${esc(ch[1])}</span>` : ''}`;
-    el.style.top = Math.max(26, Math.min(H - 26, (view.scrollTop / Math.max(1, all - H)) * (H - thumb) + thumb / 2)) + 'px';
-    el.classList.add('on');
-    clearTimeout(hush);
-    hush = setTimeout(() => el.classList.remove('on'), 900);
+    place();
+    if (hover && !grab) return;
+    tell();
+    if (!grab) quiet(1200);
   });
+  const laneY = (e) => e.clientY - lane.getBoundingClientRect().top;
+  lane.addEventListener('pointerdown', (e) => {
+    if (e.button || !book) return;
+    e.preventDefault();
+    lane.setPointerCapture(e.pointerId);
+    lane.classList.add('drag');
+    const y = laneY(e),
+      now = toY(view.scrollTop);
+    /* holding the handle keeps it under the pointer; anywhere else brings it there */
+    grab = { off: Math.abs(y - now) <= KNOB / 2 ? y - now : 0 };
+    if (!grab.off && y !== now) view.scrollTop = toTop(y);
+    tell();
+  });
+  lane.addEventListener('pointermove', (e) => {
+    if (!book) return;
+    if (grab) view.scrollTop = toTop(laneY(e) - grab.off);
+    else if (e.pointerType === 'mouse') {
+      hover = true;
+      const y = laneY(e);
+      Math.abs(y - toY(view.scrollTop)) <= KNOB / 2 ? tell() : tell(y);
+    }
+  });
+  lane.addEventListener('lostpointercapture', () => {
+    grab = null;
+    lane.classList.remove('drag');
+    if (!hover) quiet(1200);
+  });
+  lane.addEventListener('pointerleave', () => {
+    hover = false;
+    if (!grab) quiet(150);
+  });
+  lane.addEventListener('wheel', (e) => (view.scrollTop += e.deltaY), { passive: true });
+  new ResizeObserver(chapters).observe(lane);
 
   /* pages */
   const cx = document.createElement('canvas').getContext('2d');

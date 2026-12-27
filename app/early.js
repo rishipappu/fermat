@@ -21,6 +21,7 @@ const Theme = {
   onchange: null,
   apply() {
     document.documentElement.dataset.mode = Theme.now();
+    document.documentElement.style.setProperty('color-scheme', Theme.now(), 'important');
     Theme.onchange?.();
   },
   set(choice) {
