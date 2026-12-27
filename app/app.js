@@ -1165,6 +1165,7 @@
         : 'Ask about ' +
           (n.kind === 'area' ? 'this area' : n.kind ? (/\d/.test(n.label) ? n.label : 'this ' + n.label.toLowerCase()) : 'this passage');
     $('tl').textContent = $('t').dataset.ph;
+    const caution = '<p class="tip" id="care">Fermat is AI and can make mistakes. Verify all solutions and explanations yourself.</p>';
     if (!n) {
       const l = mine().sort((a, b) => a.page - b.page || topY(a) - topY(b));
       b.innerHTML =
@@ -1175,6 +1176,7 @@
           : (l.length
               ? ''
               : '<p class="tip">Ask a question or just add an equation to start a conversation. Fermat can search and read the whole book. To ask about one part, highlight a passage or click a figure.</p>') +
+            caution +
             (AI.ready()
               ? ''
               : `<div class="setup"><p>To ask questions, add your ${AI.current().name} API key first.${AI.current().id === 'gemini' ? ' It is free with a Google account.' : ''}</p><button class="pri" data-set>Add your API key</button></div>`)) +
@@ -1196,7 +1198,7 @@
         : n.kind
           ? `<button class="shot${pagesOf(n).length > 1 ? ' long' : ''}" id="jump" title="Go to page">${preview(n)}<b>${esc(n.label)}</b></button>`
           : `<button class="quote" id="jump" title="Go to passage">${qt(n)}</button>`) +
-      `<span class="meta">${n.kind === 'book' ? 'About the whole book, started on page' : Object.keys(n.more || {}).length ? 'Pages' : 'Page'} ${esc(label(n.page))}${Object.keys(n.more || {}).length ? ' to ' + esc(label(pagesOf(n).at(-1))) : ''}</span>${dr && n.kind === 'figure' && !n.msgs.length ? '<p class="tip">To pick out text inside it instead, drag across that text now.</p>' : ''}` +
+      `<span class="meta">${n.kind === 'book' ? 'About the whole book, started on page' : Object.keys(n.more || {}).length ? 'Pages' : 'Page'} ${esc(label(n.page))}${Object.keys(n.more || {}).length ? ' to ' + esc(label(pagesOf(n).at(-1))) : ''}</span>${dr && n.kind === 'figure' && !n.msgs.length ? '<p class="tip">To pick out text inside it instead, drag across that text now.</p>' : ''}${dr && !n.msgs.length && online() ? caution : ''}` +
       n.msgs
         .map((m, i) =>
           m.role === 'user'

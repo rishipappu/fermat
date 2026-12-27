@@ -2525,6 +2525,44 @@ kbd {
   background: #000;
   color: #fff;
 }
+#about {
+  display: grid;
+  grid-template-columns: 1fr auto;
+  align-items: center;
+  gap: 4px 12px;
+  margin-top: 18px;
+  padding-top: 14px;
+  border-top: 1px solid var(--line);
+}
+#about[hidden] {
+  display: none;
+}
+#about h3 {
+  margin: 0;
+  font: inherit;
+  font-weight: 600;
+}
+#about p {
+  grid-column: 1 / -1;
+  margin: 0;
+  color: var(--soft);
+  font-size: 13px;
+}
+/* a new version is waiting for a restart */
+.set.new::after {
+  content: '';
+  position: absolute;
+  top: 7px;
+  right: 7px;
+  width: 9px;
+  height: 9px;
+  border-radius: 50%;
+  background: #ffc94d;
+  box-shadow: 0 0 0 2px #26111a;
+}
+#bar .set {
+  position: relative;
+}
 #keysave {
   flex: none;
   white-space: nowrap;

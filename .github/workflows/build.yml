@@ -7,7 +7,7 @@ permissions:
   contents: read
 concurrency:
   group: ${{ github.workflow }}-${{ github.ref }}
-  cancel-in-progress: true
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }} # a release is never stopped halfway
 jobs:
   windows:
     runs-on: windows-latest
@@ -25,18 +25,31 @@ jobs:
       - name: Test updating an older version
         shell: pwsh
         run: |
-          npm run dist -- --win "-c.extraMetadata.version=0.0.1" "-c.directories.output=dist-old"
+          npx electron-builder --config test/old-version.js --win --publish never
           if ($LASTEXITCODE) { exit $LASTEXITCODE }
           $version = (Get-Content package.json | ConvertFrom-Json).version
-          ./test/installer.ps1 "$PWD/dist-old/Fermat-Setup-0.0.1.exe" "$PWD/dist/Fermat-Setup-$version.exe" $version
+          ./test/installer.ps1 "$PWD/dist-old/Fermat-Setup.exe" "$PWD/dist/Fermat-Setup.exe" $version
+      - name: Test an older version updating itself
+        shell: pwsh
+        run: |
+          foreach ($how in 'quit', 'restart') {
+            $folder = "$env:LOCALAPPDATA\Programs\Fermat"
+            Start-Process "$folder\Uninstall Fermat.exe" "/S /currentuser _?=$folder" -Wait
+            Start-Process dist-old/Fermat-Setup.exe '/S' -Wait
+            node test/update.js "$folder\Fermat.exe" $how
+            if ($LASTEXITCODE) { exit $LASTEXITCODE }
+          }
       - uses: actions/upload-artifact@v4
         with:
           name: Fermat-Setup
-          path: dist/Fermat-Setup-*.exe
+          path: |
+            dist/Fermat-Setup.exe
+            dist/Fermat-Setup.exe.blockmap
+            dist/latest.yml
           if-no-files-found: error
   mac:
     runs-on: macos-latest
-    timeout-minutes: 25
+    timeout-minutes: 40
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
@@ -50,16 +63,32 @@ jobs:
           CSC_FOR_PULL_REQUEST: true # sign the app in pull requests too, so the build tested is the build shipped
       - name: Test the finished app
         run: |
-          hdiutil attach dist/Fermat-*-mac.dmg -mountpoint /tmp/fermat -nobrowse
+          hdiutil attach dist/Fermat-mac.dmg -mountpoint /tmp/fermat -nobrowse
           cp -R /tmp/fermat/Fermat.app /Applications/
           hdiutil detach /tmp/fermat
           codesign --verify --deep --strict /Applications/Fermat.app
           lipo -archs /Applications/Fermat.app/Contents/MacOS/Fermat | grep x86_64 | grep arm64
           node test/packaged.js /Applications/Fermat.app/Contents/MacOS/Fermat
+      - name: Test an older version updating itself
+        run: |
+          npx electron-builder --config test/old-version.js --mac zip --publish never
+          for how in quit restart; do
+            rm -rf /Applications/Fermat.app
+            ditto -xk dist-old/Fermat-mac.zip /Applications
+            node test/update.js /Applications/Fermat.app/Contents/MacOS/Fermat $how
+            codesign --verify --deep --strict /Applications/Fermat.app
+            if xattr -r /Applications/Fermat.app | grep quarantine; then exit 1; fi
+          done
+        env:
+          CSC_FOR_PULL_REQUEST: true
       - uses: actions/upload-artifact@v4
         with:
           name: Fermat-Mac
-          path: dist/Fermat-*-mac.dmg
+          path: |
+            dist/Fermat-mac.dmg
+            dist/Fermat-mac.zip
+            dist/Fermat-mac.*.blockmap
+            dist/latest-mac.yml
           if-no-files-found: error
   linux:
     runs-on: ubuntu-latest
@@ -75,14 +104,49 @@ jobs:
       - name: Test the installed app
         run: |
           sudo apt-get update -q
-          sudo apt-get install -y -q xvfb ./dist/Fermat-*-linux.deb
+          sudo apt-get install -y -q xvfb ./dist/Fermat-linux.deb
           xvfb-run -a node test/packaged.js /opt/Fermat/fermat
       - name: Test the AppImage
-        run: xvfb-run -a node test/packaged.js "$(ls "$PWD"/dist/Fermat-*-linux.AppImage)"
+        run: xvfb-run -a node test/packaged.js "$PWD/dist/Fermat-linux.AppImage"
+      - name: Test an older version updating itself
+        run: |
+          npx electron-builder --config test/old-version.js --linux --publish never
+          for how in quit restart; do
+            cp dist-old/Fermat-linux.AppImage "$RUNNER_TEMP/Fermat.AppImage"
+            xvfb-run -a node test/update.js "$RUNNER_TEMP/Fermat.AppImage" $how
+          done
+          # the .deb asks for a password, which root does not need
+          sudo apt-get install -y -q --allow-downgrades ./dist-old/Fermat-linux.deb
+          sudo env "PATH=$PATH" xvfb-run -a node test/update.js /opt/Fermat/fermat restart
       - uses: actions/upload-artifact@v4
         with:
           name: Fermat-Linux
           path: |
-            dist/Fermat-*-linux.deb
-            dist/Fermat-*-linux.AppImage
+            dist/Fermat-linux.deb
+            dist/Fermat-linux.AppImage
+            dist/latest-linux.yml
           if-no-files-found: error
+  # A new version number on main becomes a release, which is where installed copies find updates.
+  release:
+    if: github.event_name == 'push'
+    needs: [windows, mac, linux]
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/download-artifact@v4
+        with:
+          path: builds
+          merge-multiple: true
+      - name: Release this version, unless it is already out
+        run: |
+          tag="v$(node -p "require('./package.json').version")"
+          if gh release view "$tag" >/dev/null 2>&1; then
+            echo "$tag is already released."
+          else
+            gh release create "$tag" builds/* --target "$GITHUB_SHA" --title "Fermat ${tag#v}" --generate-notes
+          fi
+        env:
+          GH_TOKEN: ${{ github.token }}

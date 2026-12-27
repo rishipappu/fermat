@@ -1,7 +1,7 @@
 {
   "name": "fermat",
   "productName": "Fermat",
-  "version": "0.3.1",
+  "version": "0.4.0",
   "description": "A desktop reader for math textbooks, with an assistant beside the page",
   "homepage": "https://github.com/rishipappu/fermat",
   "desktopName": "fermat.desktop",
@@ -19,7 +19,8 @@
   },
   "dependencies": {
     "@anthropic-ai/sdk": "^1.25.0",
-    "@google/genai": "^3.12.0"
+    "@google/genai": "^3.12.0",
+    "electron-updater": "^6.8.11"
   },
   "devDependencies": {
     "@eslint/js": "^10.0.1",
@@ -40,6 +41,11 @@
     "appId": "app.fermat.reader",
     "productName": "Fermat",
     "copyright": "Copyright © 2026 Rishi Pappu",
+    "publish": {
+      "provider": "github",
+      "owner": "rishipappu",
+      "repo": "fermat"
+    },
     "directories": {
       "output": "dist",
       "buildResources": "build"
@@ -71,7 +77,7 @@
       "oneClick": false,
       "allowToChangeInstallationDirectory": false,
       "perMachine": false,
-      "artifactName": "Fermat-Setup-${version}.${ext}",
+      "artifactName": "Fermat-Setup.${ext}",
       "include": "build/installer/installer.nsh",
       "installerLanguages": [
         "en_US"
@@ -85,12 +91,18 @@
           "arch": [
             "universal"
           ]
+        },
+        {
+          "target": "zip",
+          "arch": [
+            "universal"
+          ]
         }
       ],
       "icon": "build/icon.icns",
       "identity": "-",
       "hardenedRuntime": false,
-      "artifactName": "Fermat-${version}-mac.${ext}"
+      "artifactName": "Fermat-mac.${ext}"
     },
     "linux": {
       "target": [
@@ -110,7 +122,7 @@
       "category": "Education",
       "icon": "build/icon.png",
       "maintainer": "Rishi Pappu <rishipappu@users.noreply.github.com>",
-      "artifactName": "Fermat-${version}-linux.${ext}",
+      "artifactName": "Fermat-linux.${ext}",
       "syncDesktopName": true
     },
     "toolsets": {
