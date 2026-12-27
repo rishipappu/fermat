@@ -38,7 +38,7 @@
             <circle cx="16" cy="7" r="2.6" />
             <circle cx="8" cy="17" r="2.6" />
           </svg></button
-        ><button class="net"><i></i><span></span></button>
+        ><button class="net"><i></i></button>
       </div>
       <section id="ll" aria-label="Textbooks">
         <div id="lh">
@@ -85,7 +85,7 @@
                 />
               </g>
             </svg></button
-          ><button class="net"><i></i><span></span></button>
+          ><button class="net"><i></i></button>
           <div id="nd"></div>
         </div>
         <div id="nh">
@@ -141,7 +141,7 @@
         <div id="bk">
           <img id="bc" alt="" hidden />
           <div>
-            <div id="bn"></div>
+            <div id="bn" role="heading" aria-level="1"></div>
             <div id="where"></div>
           </div>
         </div>
@@ -179,12 +179,12 @@
             <circle cx="16" cy="7" r="2.6" />
             <circle cx="8" cy="17" r="2.6" />
           </svg></button
-        ><button class="net"><i></i><span></span></button>
+        ><button class="net"><i></i></button>
         <button id="mbtn" aria-label="Open margin notes">
           <svg viewBox="0 0 24 24"><path d="M5 5h14v11H10l-5 4z" /></svg>
         </button>
       </header>
-      <div id="view" role="region" tabindex="0" aria-label="Book pages"></div>
+      <div id="view" role="main" tabindex="0" aria-label="Book pages"></div>
       <div id="place" aria-hidden="true">
         <div id="track"><div id="past"></div></div>
         <div id="knob"></div>
@@ -197,9 +197,13 @@
               <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M15 5l-7 7 7 7" /></svg>Back to Notes</button
             ><button class="ghost" id="mx">Close</button>
           </div>
-          <h2 id="mt">Margin</h2>
+          <div id="mn">
+            <h2 id="mt" tabindex="-1">Ask</h2>
+            <span id="chip" hidden>Not saved</span>
+          </div>
           <div id="mdo">
-            <button class="ghost" id="save">Save note</button
+            <button class="ghost" id="save" aria-label="Save note">
+              <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 4h11l3 3v13H5zM8 4v5h7V4M8 20v-6h8v6" /></svg></button
             ><button class="ghost" id="ren" aria-label="Rename note" title="Rename note">
               <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 20l1-5L16.500 3.500l4 4L9 19z M14 6l4 4" /></svg></button
             ><button class="ghost" id="del">
@@ -212,7 +216,14 @@
           <div><button class="pri">Save</button><button type="button" class="ghost" id="nc">Cancel</button></div>
         </form>
         <div id="back" hidden><span>Your last selection isn't saved.</span><button>Go back</button></div>
-        <div id="mb" aria-live="polite"></div>
+        <div id="mb"></div>
+        <p class="sr" id="say" role="status"></p>
+        <div id="undo" hidden>
+          <span role="status"></span><button class="ghost" id="ub">Undo</button
+          ><button class="ghost" id="ux" aria-label="Dismiss" title="Dismiss">
+            <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 7l10 10M17 7L7 17" /></svg>
+          </button>
+        </div>
         <p id="offn">You're offline. You can read your textbooks and open saved notes. Asking questions needs a connection.</p>
         <form id="ask">
           <span class="sr" id="tl">Ask about this passage</span>

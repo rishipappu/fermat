@@ -12,9 +12,12 @@
   --blue: #8c1a3a;
   --btn: #8c1a3a;
   --mark: #ffe08a;
-  --focus: #e8708c;
+  --focus: #c8325c;
   --quote: #fff3cf;
   --warn: #ffeccc;
+  --chip: #ffdf9e;
+  --chipink: #5c3900;
+  --edge: #93727c;
   --bad: #a3231b;
   --hover: #f8edef;
 }
@@ -49,6 +52,10 @@
   --sbpast: #83394e;
   --sbrest: #ffffff1f;
   --warn: #4c3512;
+  --chip: #5d420f;
+  --chipink: #ffe2a3;
+  --edge: #977480;
+  --focus: #f08aa2;
   --bad: #ffb4a8;
 }
 * {
@@ -434,7 +441,7 @@ button {
   width: 58px;
   height: 34px;
   text-align: center;
-  border: 1px solid var(--line);
+  border: 1px solid var(--edge);
   border-radius: 7px;
   background: transparent;
   font-size: 16px;
@@ -557,6 +564,28 @@ button {
 #mh {
   padding: 12px 10px 6px 18px;
 }
+#mn {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 4px 10px;
+}
+#mt:focus {
+  outline: none;
+}
+#chip {
+  flex: none;
+  padding: 2px 9px;
+  border-radius: 20px;
+  background: var(--chip);
+  color: var(--chipink);
+  font-size: 12.5px;
+  font-weight: 600;
+  line-height: 1.5;
+}
+#chip[hidden] {
+  display: none;
+}
 #mh h2 {
   font: 600 20px/1.25 var(--f);
   margin: 0;
@@ -591,7 +620,7 @@ button {
   stroke-linecap: round;
   stroke-linejoin: round;
 }
-#mdo :is(#ren, #del) {
+#mdo .ghost {
   min-width: 36px;
   padding: 0 8px;
 }
@@ -646,7 +675,7 @@ button {
   text-underline-offset: 3px;
   border-radius: 3px;
 }
-#save:disabled {
+#save[aria-disabled='true'] {
   opacity: 0.45;
   cursor: default;
 }
@@ -731,7 +760,7 @@ button {
   margin: 10px 0 2px;
 }
 #acts button {
-  border: 1px solid var(--line);
+  border: 1px solid var(--edge);
   min-height: 28px;
   padding: 0 9px;
   font-size: 13px;
@@ -758,7 +787,7 @@ button {
   width: 100%;
   height: 44px;
   font-size: 16px;
-  border: 1px solid var(--line);
+  border: 1px solid var(--edge);
   border-radius: 9px;
   background: transparent;
   padding: 0 12px;
@@ -830,37 +859,12 @@ button {
   box-shadow: 0 0 0 3px #2fa84f33;
 }
 .offline .net i {
-  background: #8d8488;
-  box-shadow: 0 0 0 3px #8d848833;
+  background: none;
+  border: 2.5px solid #8d8488;
+  box-shadow: none;
 }
-.net span {
-  position: absolute;
-  top: calc(100% + 6px);
-  right: 0;
-  z-index: 60;
-  width: max-content;
-  max-width: 230px;
-  padding: 7px 11px;
-  border-radius: 8px;
-  background: #26111a;
-  color: #fff;
-  font-size: 13px;
-  line-height: 1.35;
-  text-align: left;
-  box-shadow: 0 4px 16px #0005;
-  visibility: hidden;
-  opacity: 0;
-  transition: opacity 0.12s;
-  pointer-events: none;
-}
-.net b {
-  display: block;
-  font-size: 14px;
-}
-.net:hover span,
-.net:focus-visible span {
-  visibility: visible;
-  opacity: 1;
+.offline :is(#lt, #nt) .net i {
+  border-color: #d9cdd1;
 }
 #lt,
 #nt {
@@ -875,6 +879,29 @@ button {
 #lt .net:hover,
 #nt .net:hover {
   background: #ffffff1f;
+}
+#undo svg {
+  display: block;
+  width: 18px;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 2;
+  stroke-linecap: round;
+}
+#undo span {
+  flex: 1;
+}
+#undo {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  margin: 0 14px 10px;
+  padding: 4px 6px 4px 14px;
+  border-radius: 9px;
+  background: var(--hover);
+}
+#undo[hidden] {
+  display: none;
 }
 #offn {
   display: none;
@@ -1134,7 +1161,7 @@ select:is(#look, #model, #service) {
 #lq,
 #ls {
   height: 44px;
-  border: 1px solid var(--line);
+  border: 1px solid var(--edge);
   border-radius: 9px;
   background: var(--panel);
   color: var(--ink);
@@ -1213,7 +1240,7 @@ button.bt:hover {
 .bk.ed input {
   width: 100%;
   height: 44px;
-  border: 1px solid var(--line);
+  border: 1px solid var(--edge);
   border-radius: 9px;
   background: transparent;
   padding: 0 12px;
@@ -1416,7 +1443,7 @@ button.bt:hover {
 #nq,
 #no {
   height: 44px;
-  border: 1px solid var(--line);
+  border: 1px solid var(--edge);
   border-radius: 9px;
   background: var(--panel);
   color: var(--ink);
@@ -1505,7 +1532,7 @@ button.bt:hover {
 #pb {
   display: flex;
   align-items: flex-end;
-  border: 1px solid var(--line);
+  border: 1px solid var(--edge);
   border-radius: 10px;
   background: var(--panel);
 }
@@ -1801,6 +1828,11 @@ button.bt:hover {
   --sbrest: #38101c1f;
 }
 #rail,
+#lt,
+#nt {
+  --focus: #ffb9c8;
+}
+#rail,
 #toc {
   --sb: #fff;
   --sbpast: #e58aa0;
@@ -1950,6 +1982,31 @@ button.bt:hover {
     margin-right: 0;
   }
 }
+/* tooltips */
+#tip {
+  position: fixed;
+  inset: auto;
+  margin: 0;
+  width: max-content;
+  max-width: min(280px, calc(100vw - 16px));
+  padding: 7px 11px;
+  border: 0;
+  border-radius: 8px;
+  background: #26111a;
+  color: #fff;
+  font:
+    500 13px/1.4 'Instrument Sans',
+    system-ui,
+    sans-serif;
+  overflow-wrap: anywhere;
+  box-shadow:
+    0 0 0 1px #ffffff26,
+    0 4px 16px #0005;
+}
+#tip b {
+  display: block;
+  font-size: 14px;
+}
 /* light and dark */
 .th .sun,
 [data-mode='dark'] .th .moon {
@@ -1968,7 +2025,7 @@ button.bt:hover {
 /* list or grid */
 #vw {
   display: flex;
-  border: 1px solid var(--line);
+  border: 1px solid var(--edge);
   border-radius: 9px;
   overflow: hidden;
 }
@@ -2259,7 +2316,7 @@ button.bt:hover {
   width: 100%;
   height: 44px;
   font-size: 16px;
-  border: 1px solid var(--line);
+  border: 1px solid var(--edge);
   border-radius: 9px;
   background: var(--panel);
   color: var(--ink);

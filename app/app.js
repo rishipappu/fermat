@@ -667,6 +667,7 @@
     )
       return;
     if (d?.msgs.length) st.prev = d;
+    noUndo();
     st.draft = {
       id: 'n' + Date.now(),
       book: book.id,
@@ -986,6 +987,7 @@
     $('sv').hidden = true;
   };
   function openNote(id, jump) {
+    noUndo();
     active = id;
     app.classList.add('mopen');
     reveal('ask');
@@ -1003,20 +1005,23 @@
       .join('');
   const waiting = (t) =>
     `<p class="meta" role="status"><span class="spin"></span>${esc(t || 'Reading the page…')}</p><div class="wait" aria-hidden="true">${bars(94, 86, 58)}</div>`;
+  const asking = () => (online() ? 'Ask about this book' : 'Notes in this book');
   function drawMargin(top) {
     if (!book || !libsOn) return;
     const n = note(),
       dr = n && n === st.draft,
       b = $('mb');
     $('save').hidden = !dr;
-    $('save').disabled = !n || !asked(n);
-    $('save').title = n && asked(n) ? '' : 'Ask a question or make a comment first';
+    /* it stays reachable while it cannot be used, so its tooltip can say why */
+    $('save').setAttribute('aria-disabled', !n || !asked(n));
+    $('save').title = n && asked(n) ? 'Save note' : 'Save note\nAsk a question or make a comment first';
+    $('chip').hidden = !dr;
     $('ren').hidden = !n || dr;
     $('del').hidden = !n;
     $('del').title = dr ? 'Clear this conversation' : 'Delete note';
     $('del').setAttribute('aria-label', $('del').title);
     $('all').hidden = !n;
-    $('mt').textContent = n ? (dr ? 'Not saved' : n.name) : online() ? 'Ask about this book' : 'Notes in this book';
+    $('mt').textContent = n ? (dr ? (asked(n) ? autoName(n) : 'New conversation') : n.name) : mine().length ? 'Saved notes' : asking();
     $('back').hidden =
       !((dr && !n.msgs.length) || !n) || !(n ? st.prev : st.draft || st.prev) || (n ? st.prev : st.draft || st.prev).book !== book.id;
     $('t').dataset.ph =
@@ -1024,6 +1029,7 @@
         ? 'Ask a question or add an equation'
         : 'Ask about ' +
           (n.kind === 'area' ? 'this area' : n.kind ? (/\d/.test(n.label) ? n.label : 'this ' + n.label.toLowerCase()) : 'this passage');
+    $('tl').textContent = $('t').dataset.ph;
     if (!n) {
       const l = mine().sort((a, b) => a.page - b.page || topY(a) - topY(b));
       b.innerHTML =
@@ -1031,13 +1037,14 @@
           ? l.length
             ? ''
             : '<p class="tip">There are no saved notes in this book yet.</p>'
-          : '<p class="tip">Ask a question or just add an equation to start a conversation. Fermat can search and read the whole book. To ask about one part, highlight a passage or click a figure.</p>' +
+          : (l.length
+              ? ''
+              : '<p class="tip">Ask a question or just add an equation to start a conversation. Fermat can search and read the whole book. To ask about one part, highlight a passage or click a figure.</p>') +
             (AI.ready()
               ? ''
               : `<div class="setup"><p>To ask questions, add your ${AI.current().name} API key first.${AI.current().id === 'gemini' ? ' It is free with a Google account.' : ''}</p><button class="pri" data-set>Add your API key</button></div>`)) +
         (l.length
-          ? `<h3 class="sh">Saved notes</h3>` +
-            l
+          ? l
               .map(
                 (n) =>
                   `<button class="item" data-n="${esc(n.id)}"><b>${esc(n.name)}</b><small>p. ${esc(label(n.page))}</small><i>${esc(gist(n))}</i></button>`,
@@ -1087,7 +1094,10 @@
     $('nm').focus();
   }
   $('save').onclick = $('ren').onclick = askName;
-  $('nc').onclick = closeName;
+  $('nc').onclick = () => {
+    closeName();
+    $($('ren').hidden ? 'save' : 'ren').focus();
+  };
   $('sv').addEventListener('submit', async (e) => {
     e.preventDefault();
     const n = note(),
@@ -1095,6 +1105,7 @@
     if (!n) return;
     closeName();
     n.name = v || autoName(n);
+    $('mt').focus();
     if (n === st.draft) {
       st.notes.push(n);
       st.draft = null;
@@ -1152,8 +1163,11 @@
         q = n.msgs.findLastIndex((m) => m.role === 'user'),
         [m] = n.msgs.splice(q);
       send(n, m.content);
-    } else if (b.dataset.n) openNote(b.dataset.n);
-    else if (b.id === 'jump') {
+      $('mt').focus();
+    } else if (b.dataset.n) {
+      openNote(b.dataset.n);
+      $('mt').focus();
+    } else if (b.id === 'jump') {
       const n = note();
       reveal('book');
       goPage(n.page, topY(n));
@@ -1163,7 +1177,10 @@
         reveal('book');
         goPage(q);
       }
-    } else if (b.dataset.q) send(note(), b.dataset.q);
+    } else if (b.dataset.q) {
+      send(note(), b.dataset.q);
+      $('mt').focus();
+    }
   });
   $('all').onclick = () => {
     active = null;
@@ -1171,13 +1188,43 @@
     allMarks();
     drawMargin(true);
     save();
+    $('mt').focus();
   };
   $('del').onclick = () => {
-    if (note() === st.draft) return clearDraft();
+    const n = note(),
+      at = st.notes.indexOf(n);
+    if (n === st.draft) {
+      clearDraft();
+      if (asked(n)) offerUndo(n, -1);
+      return;
+    }
     ctl[active]?.abort();
-    st.notes = st.notes.filter((n) => n.id !== active);
+    st.notes.splice(at, 1);
     $('all').onclick();
+    offerUndo(n, at);
   };
+  /* a deleted note, or a cleared conversation, can be brought back until the reader moves on */
+  const noUndo = () => ($('undo').hidden = true);
+  $('ux').onclick = () => {
+    noUndo();
+    $('mt').focus();
+  };
+  function offerUndo(n, at) {
+    $('undo').hidden = false;
+    $('undo').querySelector('span').textContent = at < 0 ? 'Conversation cleared' : 'Note deleted';
+    $('ub').onclick = () => {
+      noUndo();
+      n.msgs = n.msgs.filter((m) => m.content || m.err);
+      if (at < 0) {
+        if (st.draft?.msgs.length) st.prev = st.draft;
+        st.draft = n;
+      } else st.notes.splice(at, 0, n);
+      openNote(n.id);
+      $('mt').focus();
+      save();
+    };
+    $('ub').focus();
+  }
   $('mx').onclick = () => app.classList.remove('mopen');
   $('mbtn').onclick = () => app.classList.toggle('mopen');
   Prompt.start($('t'), {
@@ -1300,6 +1347,7 @@
       }
     };
     show();
+    $('say').textContent = 'Fermat is working on an answer.';
     $('mb').scrollTop = $('mb').scrollHeight;
     const clock = setInterval(() => {
       const el = book && active === n.id && $('mb').querySelector(`[data-w="${n.msgs.indexOf(m)}"]`);
@@ -1373,6 +1421,7 @@ Open section: ${t ? t[1] : ''}. Open page: ${label(n.page)}.
       delete ctl[n.id];
       save();
       show();
+      if (book === bk && active === n.id && (m.err || m.content)) $('say').textContent = m.err || 'Fermat has answered.';
     }
   }
 
@@ -1617,6 +1666,7 @@ Open section: ${t ? t[1] : ''}. Open page: ${label(n.page)}.
   /* the reader appears at once with placeholders; the book fills in as it arrives */
   function shell(it) {
     closeBook();
+    noUndo();
     $('lib').hidden = true;
     app.hidden = false;
     still(true);
@@ -1632,7 +1682,8 @@ Open section: ${t ? t[1] : ''}. Open page: ${label(n.page)}.
     cv.hidden = !it.cover;
     if (it.cover) cv.src = it.cover;
     $('toc').innerHTML = `<div class="skl" aria-hidden="true">${bars(48, 72, 60, 80, 55, 68, 44, 75, 62)}</div>`;
-    $('mt').textContent = online() ? 'Ask about this book' : 'Notes in this book';
+    $('mt').textContent = asking();
+    $('chip').hidden = true;
     ['save', 'ren', 'del', 'all', 'back'].forEach((i) => {
       $(i).hidden = true;
     });
@@ -1818,7 +1869,11 @@ Open section: ${t ? t[1] : ''}. Open page: ${label(n.page)}.
       real = navigator.onLine;
     document.documentElement.classList.toggle('offline', !on);
     document.querySelectorAll('.net').forEach((b) => {
-      b.lastChild.innerHTML = `<b>${on ? 'Online' : 'Offline'}</b>${on ? 'Click to switch to the offline view' : real ? 'Click to go back online' : 'No internet connection'}`;
+      b.title = on
+        ? 'Online\nClick to switch to the offline view'
+        : real
+          ? 'Offline\nClick to go back online'
+          : 'Offline\nNo internet connection';
       b.setAttribute(
         'aria-label',
         on ? 'Online. Switch to the offline view' : real ? 'Offline. Go back online' : 'Offline. No internet connection',

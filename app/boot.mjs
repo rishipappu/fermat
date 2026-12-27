@@ -2,7 +2,7 @@
 import * as pdfjsLib from './vendor/pdfjs/pdf.min.mjs';
 
 globalThis.pdfjsLib = pdfjsLib;
-for (const src of ['figures.js', 'prompt.js', 'outline.js', 'ai.js', 'settings.js', 'library.js', 'app.js']) {
+for (const src of ['tips.js', 'figures.js', 'prompt.js', 'outline.js', 'ai.js', 'settings.js', 'library.js', 'app.js']) {
   await new Promise((resolve, reject) => {
     const script = document.createElement('script');
     script.src = src;
