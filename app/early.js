@@ -34,10 +34,14 @@ Theme.apply();
 
 /* the color of highlights in every book */
 const Highlight = {
-  COLORS: ['yellow', 'green', 'blue', 'pink', 'sky', 'amber', 'bold', 'inverted'],
-  now: () => (Highlight.COLORS.includes(store.get('highlight')) ? store.get('highlight') : 'yellow'),
+  COLORS: ['yellow', 'green', 'blue', 'pink'],
+  COLORBLIND: ['sky', 'amber', 'bold', 'inverted'],
+  now: () => ([...Highlight.COLORS, ...Highlight.COLORBLIND].includes(store.get('highlight')) ? store.get('highlight') : 'yellow'),
+  /* the regular color, which is kept while a colorblind-friendly one is used instead */
+  regular: () => [Highlight.now(), store.get('highlightregular')].find((c) => Highlight.COLORS.includes(c)) || 'yellow',
   apply: () => (document.documentElement.dataset.hl = Highlight.now()),
   set(color) {
+    store.set('highlightregular', Highlight.regular());
     store.set('highlight', color);
     Highlight.apply();
   },
