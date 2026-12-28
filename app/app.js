@@ -540,10 +540,15 @@
     el.insertAdjacentHTML(
       'beforeend',
       f
-        .map(
-          (o, i) =>
-            `<button class="fig" data-g="${i}" style="left:${o.rect[0]}%;top:${o.rect[1]}%;width:${o.rect[2]}%;height:${o.rect[3]}%" aria-label="Select ${esc(o.name)}" title="${esc(o.name)}"></button>`,
-        )
+        .map((o, i) => {
+          const [x, y, w, h] = o.rect,
+            t = o.label,
+            /* an example is text, which must stay free to highlight, so only its heading is a button */
+            grip = t
+              ? `<i style="left:${((t[0] - x) / w) * 100}%;top:${((t[1] - y) / h) * 100}%;width:${(t[2] / w) * 100}%;height:${((t[3] * 1.2) / h) * 100}%"></i>`
+              : '';
+          return `<button class="fig${t ? ' ex' : ''}" data-g="${i}" style="left:${x}%;top:${y}%;width:${w}%;height:${h}%" aria-label="Select ${esc(o.name)}" title="${esc(o.name)}">${grip}</button>`;
+        })
         .join(''),
     );
   }
@@ -594,7 +599,7 @@
       return;
     }
     const g = e.target.closest('.fig');
-    if (g) {
+    if (g && !(g.matches('.ex') && !getSelection().isCollapsed)) {
       const p = +g.closest('.page').dataset.p,
         o = book.figs[p][g.dataset.g],
         old = mine().find((n) => n.kind === 'figure' && n.page === p && n.rects[0].join() === o.rect.join());
@@ -1150,9 +1155,10 @@
     if (a[0] !== s.anchorNode || a[1] !== s.anchorOffset || b[0] !== s.focusNode || b[1] !== s.focusOffset) s.setBaseAndExtent(...a, ...b);
   }
   view.addEventListener('pointerdown', (e) => {
-    if (e.target.closest('.fig,.tab')) return;
+    if (e.target.closest('.fig:not(.ex),.tab')) return;
     down = true;
-    view.classList.add('busy');
+    /* a press on an example's heading is a click until it moves */
+    if (!e.target.closest('.ex')) view.classList.add('busy');
     const { clientX: x, clientY: y } = e;
     drag =
       e.button || e.pointerType === 'touch'
@@ -1171,7 +1177,10 @@
     if (!drag.from && s.anchorNode?.nodeType === 3) drag.from = [s.anchorNode, s.anchorOffset];
     drag.on ||= Math.hypot(drag.x - drag.x0, drag.y - drag.y0) > 3;
     /* after the browser has moved the selection, and before it is drawn */
-    if (drag.on) requestAnimationFrame(mend);
+    if (drag.on) {
+      if (down) view.classList.add('busy');
+      requestAnimationFrame(mend);
+    }
   });
   document.addEventListener('selectionchange', mend);
   addEventListener('pointerup', () => {

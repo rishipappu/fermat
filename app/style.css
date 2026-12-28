@@ -2148,7 +2148,17 @@ button.bt:hover {
   pointer-events: none;
   border-color: transparent;
 }
-.busy .fig {
+.fig.ex {
+  pointer-events: none;
+}
+.fig.ex i {
+  position: absolute;
+  pointer-events: auto;
+}
+.busy .fig,
+.busy .fig i,
+#view.area .fig i,
+.fig.on i {
   pointer-events: none;
 }
 .hl.unit {
