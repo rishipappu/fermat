@@ -17,14 +17,25 @@ async function makeBook(file, { title, author, topic, pages = 12 }) {
   for (let p = 1; p <= pages; p++) {
     const page = doc.addPage([432, 648]);
     if (p % 3 === 1) page.drawText(`Chapter ${(p + 2) / 3}. ${topic} ${(p + 2) / 3}`, { x: 50, y: 580, size: 20, font: bold });
-    /* the last page ends with a figure */
+    /* the last page ends with an example and a figure */
     const last = p === pages;
     if (last) {
+      page.drawText(`Example ${p}.`, { x: 50, y: 408, size: 11, font: bold });
+      page.drawText(`Name three facts about ${topic.toLowerCase()} from the pages before this one,`, {
+        x: 116,
+        y: 408,
+        size: 11,
+        font: plain,
+      });
+      page.drawText('and say which of them you would like to prove first.', { x: 50, y: 388, size: 11, font: plain });
+      page.drawText('Solution.', { x: 50, y: 358, size: 11, font: bold });
+      page.drawText('Any three theorems will do, because all of them are finite.', { x: 102, y: 358, size: 11, font: plain });
+      page.drawText('That was the last example, and here is a picture to end the book with.', { x: 50, y: 318, size: 11, font: plain });
       page.drawRectangle({ x: 120, y: 160, width: 190, height: 110, borderWidth: 1.5 });
       page.drawLine({ start: { x: 120, y: 160 }, end: { x: 310, y: 270 }, thickness: 1.5 });
       page.drawText(`Figure ${p}. A picture of ${topic.toLowerCase()}.`, { x: 140, y: 135, size: 10, font: plain });
     }
-    for (let line = 0; line < (last ? 12 : 24); line++) {
+    for (let line = 0; line < (last ? 6 : 24); line++) {
       const text =
         line === 3
           ? `Theorem ${p}. Every ${topic.toLowerCase()} on page ${p} is finite.`
