@@ -14,6 +14,7 @@
   pretend.textContent = 'Prototype: this folder is only acted out. Nothing on your computer is moved, renamed or deleted.';
   document.getElementById('hee').before(pretend);
   document.getElementById('kept').after(pretend.cloneNode(true));
+  document.getElementById('adk').after(pretend.cloneNode(true));
   const again = document.createElement('button');
   again.type = 'button';
   again.className = 'pl';
