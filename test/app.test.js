@@ -81,6 +81,7 @@ test('offers the model on this computer, without a key', async () => {
   await page.waitForSelector('#settings[open]');
   assert.equal(await page.inputValue('#service'), 'local');
   assert.equal(await page.isVisible('#key'), false);
+  assert.equal(await page.isVisible('#keylabel'), false);
   assert.equal(await page.isVisible('#keydel'), false);
   assert.equal(server.downloads.asked.length, 0);
   await page.click('#settings [value=ok]');
@@ -147,7 +148,7 @@ test('answers on this computer without the internet, letting the model search th
     first.messages.at(-1).content.map((c) => c.type),
     ['image_url', 'text'],
   );
-  assert.equal(first.chat_template_kwargs.enable_thinking, true);
+  assert.equal(first.chat_template_kwargs.enable_thinking, false);
   assert.deepEqual(
     first.tools.map((t) => t.function.name),
     ['search_book', 'read_pages'],
@@ -166,9 +167,17 @@ test('explains what went wrong with the model, and starts it again', async () =>
   await ask('Crash now');
   await page.waitForSelector('.err >> text=The model stopped before it finished');
   run.errors.length = 0;
-  replies.push({ text: 'Back again.' });
+  /* a fast computer thinks first */
+  replies.push({ text: 'Back again.', speed: 40 });
   await ask('Are you there?');
   await page.waitForSelector('.ans >> text=Back again.');
+  replies.push({ text: 'Thought it through.' });
+  await ask('One more?');
+  await page.waitForSelector('.ans >> text=Thought it through.');
+  assert.deepEqual(
+    server.calls.slice(-2).map((c) => c.chat_template_kwargs.enable_thinking),
+    [false, true],
+  );
 });
 
 const openSettings = () => run.page.click('#bar .set');

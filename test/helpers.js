@@ -129,7 +129,7 @@ function streamClaude(res, { text, tool, stop, hang }) {
   res.end();
 }
 
-function streamLocal(res, { text, tool, stop, cut }) {
+function streamLocal(res, { text, tool, stop, cut, speed = 5 }) {
   res.writeHead(200, { 'content-type': 'text/event-stream' });
   const event = (value) => res.write(`data: ${JSON.stringify(value)}\n\n`);
   const delta = (delta, finish_reason = null) => event({ choices: [{ index: 0, delta, finish_reason }] });
@@ -143,7 +143,10 @@ function streamLocal(res, { text, tool, stop, cut }) {
     delta({ tool_calls: [{ index: 0, id: 'call_1', type: 'function', function: { name: tool.name, arguments: json.slice(0, 8) } }] });
     delta({ tool_calls: [{ index: 0, function: { arguments: json.slice(8) } }] });
   }
-  delta({}, stop || (tool ? 'tool_calls' : 'stop'));
+  event({
+    choices: [{ index: 0, delta: {}, finish_reason: stop || (tool ? 'tool_calls' : 'stop') }],
+    timings: { predicted_n: 50, predicted_per_second: speed },
+  });
   res.write('data: [DONE]\n\n');
   res.end();
 }

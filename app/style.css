@@ -2486,6 +2486,7 @@ kbd {
   display: flex;
   gap: 8px;
 }
+#settings label[hidden],
 #keyrow[hidden] {
   display: none;
 }

@@ -31,7 +31,7 @@ async function main(folder) {
       },
       signal: new AbortController().signal,
     });
-    console.log(used, reply, `${local.speed.toFixed(1)} tokens a second${local.engine.graphics ? '' : ', without the graphics card'}`);
+    console.log(used, reply, `${local.speed(model)} tokens a second${local.engine.graphics ? '' : ', without the graphics card'}`);
     assert.equal(used[0]?.[0], 'search_book');
     assert.match(reply.text, /triangle/i);
   } finally {

@@ -42,4 +42,8 @@ await edit(
   ['<script src="early.js">', '<script src="bridge.js"></script>\n    <script src="early.js">'],
 );
 await edit('boot.js', ['pdf.min.mjs', 'pdf.min.js'], ["'app.js'", "'differences.js', 'app.js'"]);
+await edit('local.js', [
+  'Ready. It answers without the internet, and nothing you ask leaves this computer.',
+  'Ready. In the desktop app it answers without the internet, and nothing you ask leaves your computer.',
+]);
 await edit('library.js', ['pdf.worker.min.mjs', 'pdf.worker.min.js']);

@@ -15,9 +15,12 @@ const SPARE = 1e9;
 const LOOKUP = 5000;
 const TALK = CONTEXT * 1.5;
 const ROUNDS = 4;
-/* long thinking gives better answers, but only a fast computer finishes it in reasonable time */
-const THINK_SECONDS = 25;
-const THINK = { least: 256, most: 4096 };
+/* Thinking first helps with hard questions, but takes thousands of tokens, and an answer after thinking that was
+   cut short is worse than one without any. So it is all or nothing: only a computer that writes at least this many
+   tokens a second thinks. Others would need minutes. */
+const FAST = 25;
+const THINK = 4096;
+const ANSWER = 2000;
 
 class Local {
   constructor(folder, files, { get = fetch, onChange = () => {}, wait } = {}) {
@@ -33,7 +36,6 @@ class Local {
     this.preferred = (files.models.find((m) => os.totalmem() >= m.memory) || files.models[0]).id;
     this.work = null;
     this.problem = null;
-    this.speed = 10;
   }
 
   get supported() {
@@ -64,6 +66,15 @@ class Local {
       .map((inner) => path.join(this.engineFolder(), inner, name))
       .find(fs.existsSync);
     return found && [found];
+  }
+
+  /* how many tokens a second this computer wrote last time; unknown before the first answer */
+  speed(id) {
+    try {
+      return Number(fs.readFileSync(path.join(this.folder, id, 'speed'), 'utf8')) || 0;
+    } catch {
+      return 0;
+    }
   }
 
   status(id) {
@@ -188,18 +199,18 @@ class Local {
           body: JSON.stringify(body),
           signal,
         });
-      return await this.talk({ send, turns: shorten(messages), images, tools, effort, onText, onBusy, runTool });
+      return await this.talk({ send, model, turns: shorten(messages), images, tools, effort, onText, onBusy, runTool });
     } finally {
       clearInterval(beat);
     }
   }
 
-  async talk({ send, turns, images, tools, effort, onText, onBusy, runTool }) {
+  async talk({ send, model, turns, images, tools, effort, onText, onBusy, runTool }) {
     if (images.length) {
       const last = turns.at(-1);
       last.content = [...images.map(picture), { type: 'text', text: last.content }];
     }
-    const thinking = effort !== 'low';
+    const thinking = effort !== 'low' && this.speed(model) >= FAST;
     let before = '';
     for (let round = 1; ; round++) {
       const reply = await collect(
@@ -207,7 +218,7 @@ class Local {
           messages: turns,
           stream: true,
           return_progress: true,
-          max_tokens: 4096 + (thinking ? THINK.most : 0),
+          max_tokens: ANSWER + (thinking ? THINK : 0),
           /* what the makers of the model recommend */
           temperature: thinking ? 1 : 0.7,
           top_p: thinking ? 0.95 : 0.8,
@@ -215,7 +226,7 @@ class Local {
           chat_template_kwargs: { enable_thinking: thinking },
           ...(thinking
             ? {
-                reasoning_budget_tokens: Math.round(Math.min(THINK.most, Math.max(THINK.least, this.speed * THINK_SECONDS))),
+                reasoning_budget_tokens: THINK,
                 reasoning_budget_message: '\n\nI have thought enough, so I will answer now.\n',
               }
             : {}),
@@ -231,7 +242,7 @@ class Local {
         (text) => onText(before + text),
         onBusy,
       );
-      if (reply.speed) this.speed = reply.speed;
+      if (reply.speed) fs.writeFileSync(path.join(this.folder, model, 'speed'), reply.speed.toFixed(1));
       if (reply.text.trim()) before += `${reply.text.trim()}\n\n`;
 
       if (!reply.calls.length) {
