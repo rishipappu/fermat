@@ -691,11 +691,16 @@ const Proof = (() => {
     sheet.className = 'export paper';
     sheet.innerHTML = page(on.proof).html;
     document.body.append(sheet);
+    /* the page's own background would show in the margins */
+    const root = document.documentElement,
+      look = root.getAttribute('style');
+    root.style.setProperty('color-scheme', 'light', 'important');
     try {
       await Promise.all([...sheet.querySelectorAll('img')].map((i) => i.decode().catch(() => {})));
       return await Fermat.savePDF(name);
     } finally {
       sheet.remove();
+      root.setAttribute('style', look);
     }
   }
   async function save(kind) {

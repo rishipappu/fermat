@@ -140,6 +140,7 @@ const Model = (() => {
         return scene.draw();
       }
       scene.range = Object.fromEntries(keys.map((q) => [q, from[q].map((v, i) => v + (end[q][i] - v) * k)]));
+      scene.touch();
       scene.now();
       frame = requestAnimationFrame(step);
     };
@@ -221,6 +222,7 @@ const Model = (() => {
       n = $('n-' + k);
     if (r) ((r.min = x.min), (r.max = x.max), (r.value = x.v));
     if (n && document.activeElement !== n) n.value = x.v;
+    scene.touch();
     scene.draw();
     touch();
     return true;
@@ -381,6 +383,7 @@ const Model = (() => {
     } else if (t.id === 'azm') scene.view.zoom = Math.exp(+t.value);
     else if (t.dataset.a) a[t.dataset.a] = t.type === 'checkbox' ? t.checked : t.value === '' ? undefined : +t.value;
     else return;
+    scene.touch();
     scene.draw();
     touch();
   }

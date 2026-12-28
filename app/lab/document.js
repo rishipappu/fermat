@@ -149,6 +149,7 @@ const Doc = (() => {
       return m;
     });
     return (await pdfjs).getDocument({
+      enableHWA: await Gpu.ready,
       data,
       cMapUrl: at + 'cmaps/',
       standardFontDataUrl: at + 'standard_fonts/',

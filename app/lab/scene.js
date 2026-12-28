@@ -203,6 +203,34 @@ function chained(segs) {
 }
 const VIEW = () => ({ yaw: -0.62, pitch: 0.42, zoom: 1, px: 0, py: 0 });
 
+/* how much light a surface that faces this way gets */
+const light = (n) => {
+  const l = Math.hypot(...n) || 1;
+  return Math.abs((n[0] * -0.35 + n[1] * -0.5 + n[2] * 0.79) / l);
+};
+/* where the corners of a piece of a surface are in it */
+const CELL = [
+  [0, 0],
+  [1, 0],
+  [1, 1],
+  [0, 1],
+];
+/* any color the page uses, as numbers */
+const rgbOf = (() => {
+  const known = new Map();
+  let g;
+  return (color) => {
+    if (known.has(color)) return known.get(color);
+    g ??= new OffscreenCanvas(1, 1).getContext('2d', { willReadFrequently: true });
+    g.clearRect(0, 0, 1, 1);
+    g.fillStyle = color;
+    g.fillRect(0, 0, 1, 1);
+    const rgb = [...g.getImageData(0, 0, 1, 1).data.slice(0, 3)];
+    known.set(color, rgb);
+    return rgb;
+  };
+})();
+
 class Scene {
   constructor(canvas, { still, onchange } = {}) {
     this.c = canvas;
@@ -213,12 +241,16 @@ class Scene {
     this.moved = {};
     this.sizer = new ResizeObserver(() => this.draw());
     this.sizer.observe(canvas);
+    /* after the graphics card was reset, or the computer slept */
+    canvas.addEventListener('contextrestored', () => this.draw());
     if (!still) this.listen();
   }
   /* a model keeps its own view, so it opens the way it was left */
   set(model) {
     this.spots = undefined;
     this.m = model;
+    this.slow = false;
+    this.pace = undefined;
     this.view = this.still ? { ...VIEW(), ...model?.cam } : model ? (model.cam ??= VIEW()) : VIEW();
     this.moved = this.still ? {} : model ? (model.moved ??= {}) : {};
     this.draw();
@@ -231,7 +263,13 @@ class Scene {
   /* what to draw: the parts that came with the model, then the reader's own expressions */
   gather() {
     const dim = this.m.view === '3d' ? 3 : 2;
-    this.L = (this.m.layers || []).map((l, i) => ({ ...l, color: l.color ?? i }));
+    /* the expressions are read again only when something in the model changes */
+    const { layers, exprs, vars, axes, range } = this.m,
+      key = JSON.stringify([layers, exprs, vars, axes, range, this.range, this.on]);
+    if (this.key === key && this.from === this.m) return this.L;
+    this.key = key;
+    this.from = this.m;
+    this.L = (layers || []).map((l, i) => ({ ...l, color: l.color ?? i }));
     (this.m.exprs || []).forEach((x, i) => {
       if (x.hide) return;
       try {
@@ -288,6 +326,24 @@ class Scene {
   word(x) {
     return typeof x === 'string' && x[0] === '$' ? this.e[x.slice(1)] : x;
   }
+  /* The model is being turned, moved or changed. Once that stops for a moment, it is drawn again in full. */
+  touch() {
+    this.touched = performance.now();
+    clearTimeout(this.rest);
+    this.rest = setTimeout(() => this.draw(), 180);
+  }
+  /* how long a drawing takes, with what the browser does after this script */
+  time(from) {
+    if (this.timing || this.slow) return;
+    this.timing = requestAnimationFrame(() => {
+      this.timing = 0;
+      this.pace = (this.pace ?? 16) * 0.8 + (performance.now() - from) * 0.2;
+      this.slow = this.pace > 24;
+    });
+  }
+  moving() {
+    return performance.now() - (this.touched ?? -1e4) < 170;
+  }
   draw() {
     if (this.wait) return;
     this.wait = requestAnimationFrame(() => {
@@ -301,6 +357,7 @@ class Scene {
       h = c.clientHeight,
       d = Math.min(devicePixelRatio || 1, 2);
     if (!w || !h || !this.m) return;
+    const from = performance.now();
     if (c.width !== Math.round(w * d) || c.height !== Math.round(h * d)) ((c.width = Math.round(w * d)), (c.height = Math.round(h * d)));
     g.setTransform(d, 0, 0, d, 0, 0);
     g.clearRect(0, 0, w, h);
@@ -323,6 +380,7 @@ class Scene {
       bad = err.message;
     }
     this.onchange?.(bad);
+    if (this.moving()) this.time(from);
   }
   text(s, x, y, { size = 13, color = this.ink, align = 'center', weight = 500, math } = {}) {
     this.g.font = math
@@ -543,7 +601,7 @@ class Scene {
           }
         } else if (l.type === 'implicit' || l.type === 'region') {
           /* the value on a grid, one sheet for each condition */
-          const cell = l.type === 'region' ? 7 : 5,
+          const cell = (l.type === 'region' ? 7 : 5) * (this.slow && this.moving() ? 2 : 1),
             nx = Math.ceil(W / cell),
             ny = Math.ceil(H / cell),
             S = (i, j) => [L + (i / nx) * W, T + H - (j / ny) * H];
@@ -1010,545 +1068,640 @@ class Scene {
 
   /* 3D */
   draw3() {
-    const { g, w, h, view: v } = this,
+    const { w, h, view: v } = this,
       cy = Math.cos(v.yaw),
       sy = Math.sin(v.yaw),
       cp = Math.cos(v.pitch),
-      sp = Math.sin(v.pitch);
-    let S =
-      (this.still
-        ? Math.min(w * 0.36, h * 0.5)
-        : this.L.some((l) => l.type === 'solid')
-          ? Math.min(w * 0.36, h * 0.42)
-          : Math.min(w * 0.29, h * 0.36)) * v.zoom;
+      sp = Math.sin(v.pitch),
+      body = this.L.find((l) => l.type === 'solid'),
+      geo = body ? null : this.shape(),
+      S =
+        v.zoom *
+        (geo?.even
+          ? Math.min(w * 0.27, h * (this.still ? 0.36 : 0.275))
+          : this.still
+            ? Math.min(w * 0.36, h * 0.5)
+            : body
+              ? Math.min(w * 0.36, h * 0.42)
+              : Math.min(w * 0.29, h * 0.36)),
+      at = { cy, sy, cp, sp, S, x: w / 2 + v.px, y: h / 2 + v.py };
     /* world [-1, 1] box, z up, to screen x, y and depth */
     const P = ([x, y, z]) => {
       const a = x * cy - y * sy,
         b = x * sy + y * cy,
         d = b * cp - z * sp,
         k = 6 / (6 + d);
-      return [w / 2 + v.px + a * S * k, h / 2 + v.py - (z * cp + b * sp) * S * k, d];
+      return [at.x + a * S * k, at.y - (z * cp + b * sp) * S * k, d];
     };
-    const quads = [],
-      strokes = [],
-      r = this.range || this.m.range || {};
-    const light = (n) => {
-      const l = Math.hypot(...n) || 1;
-      return Math.abs((n[0] * -0.35 + n[1] * -0.5 + n[2] * 0.79) / l);
-    };
-    const bodies = this.L.filter((l) => l.type === 'solid');
-    if (bodies.length) {
-      const l = bodies[0],
-        s = solid(this.word(l.name), Math.round(this.val(l.cut, 0)), clamp(this.val(l.depth, 0.3), 0.02, 0.48));
-      Object.assign(this.e, { V: s.V, E: s.E, F: s.F });
-      const dots = new Map();
-      for (const f of s.faces) {
-        const pts = f.pts.map((p) => p.map((x) => x * 0.62)),
-          q = pts.map(P),
-          n = V3.cross(V3.sub(pts[1], pts[0]), V3.sub(pts[2], pts[1]));
-        let area = 0;
-        q.forEach((p, i) => {
-          const o = q[(i + 1) % q.length];
-          area += p[0] * o[1] - o[0] * p[1];
-        });
-        const back = area > 0;
-        const lit = 0.35 + 0.65 * light(n),
-          base = f.cut ? [230, 160, 40] : [190, 44, 88];
-        quads.push({
-          q,
-          z: back ? 1e3 : -1e3,
-          fill: `rgb(${base.map((c) => Math.round(c * lit))})`,
-          alpha: back ? 0.25 : 0.86,
-          edge: back ? this.soft : this.ink,
-          wide: back ? 1.2 : 2,
-          dash: back,
-        });
-        pts.forEach((p, i) => {
-          const key = p.map((x) => x.toFixed(4)).join();
-          if (!dots.has(key) || !back) dots.set(key, { q: q[i], back });
-        });
-      }
-      for (const d of dots.values())
-        strokes.push(() => {
-          g.beginPath();
-          g.arc(d.q[0], d.q[1], d.back ? 3 : 5, 0, 7);
-          g.fillStyle = d.back ? this.soft : this.ink;
-          g.fill();
-        });
-    } else {
-      const ax = this.m.axes || {},
-        L = this.L,
-        mine = L.some((l) => l.mine),
-        D0 = mine ? [-5, 5] : [-3, 3];
-      const X = (r.x || D0).map((x) => this.val(x)),
-        Y = (r.y || D0).map((y) => this.val(y)),
-        N = this.still ? 26 : 42,
-        raw = [],
-        polys = [],
-        tags = [];
-      const flat = L.every((l) => l.type === 'surface' && (l.axis ?? 2) === 2);
-      for (const l of L) {
-        const e = { ...this.e };
-        if (l.type === 'surface' && (l.axis ?? 2) === 2) {
-          const f = Formula.parse(String(l.expr)).run,
-            G = [];
-          for (let i = 0; i <= N; i++)
-            for (let j = 0; j <= N; j++) {
-              ((e.x = X[0] + ((X[1] - X[0]) * i) / N),
-                (e.y = Y[0] + ((Y[1] - Y[0]) * j) / N),
-                (e.r = Math.hypot(e.x, e.y)),
-                (e.θ = Math.atan2(e.y, e.x)));
-              e.z = f(e);
-              G.push([e.x, e.y, this.holds(l, e) ? e.z : NaN]);
-            }
-          raw.push({ l, G, n: N, m: N });
-        } else if (l.type === 'parametric' || l.type === 'param') {
-          const fs = (l.comps || [l.x, l.y, l.z]).map((c) => Formula.parse(String(c)).run),
-            dom = l.dom || {},
-            keys = l.type === 'param' ? Object.keys(dom) : l.v || /v/.test(`${l.x}${l.y}${l.z}`) ? ['u', 'v'] : ['u'];
-          const range = (k) => (dom[k] || l[k] || [0, 2 * Math.PI]).map((x) => this.val(x)),
-            [u0, u1] = range(keys[0]),
-            two = keys.length > 1,
-            [v0, v1] = two ? range(keys[1]) : [0, 0],
-            n = two ? N : 400,
-            m = two ? N : 0,
-            G = [];
-          for (let i = 0; i <= n; i++)
-            for (let j = 0; j <= m; j++) {
-              e[keys[0]] = u0 + ((u1 - u0) * i) / n;
-              if (!two) e.t = e[keys[0]];
-              else e[keys[1]] = v0 + ((v1 - v0) * j) / m;
-              const p = fs.map((f) => f(e));
-              if (l.cond) {
-                [e.x, e.y, e.z] = p;
-                e.r = Math.hypot(e.x, e.y);
-                e.ρ = Math.hypot(...p);
-                if (!keys.includes('θ')) e.θ = Math.atan2(e.y, e.x);
-                if (!keys.includes('φ')) e.φ = Math.atan2(e.r, e.z);
-              }
-              G.push(this.holds(l, e) ? p : [NaN, NaN, NaN]);
-            }
-          raw.push({ l, G, n, m });
-        }
-      }
-      const pick = (i) => raw.flatMap((s) => s.G.map((p) => p[i])).filter(isFinite),
-        lohi = (a) => a.reduce((s, x) => [Math.min(s[0], x), Math.max(s[1], x)], [Infinity, -Infinity]);
-      const par = !mine && raw.length > 0 && raw.every((s) => s.l.type === 'parametric'),
-        even = par || (mine && !flat);
-      const bx = par && !r.x ? lohi(pick(0)) : X,
-        by = par && !r.y ? lohi(pick(1)) : Y;
-      let bz = r.z ? r.z.map((z) => this.val(z)) : even && !par ? [...X] : null;
-      if (!bz) {
-        const zs = pick(2).sort((a, b) => a - b);
-        bz = zs.length ? [zs[Math.floor(zs.length * 0.01)], zs[Math.ceil(zs.length * 0.99) - 1]] : [-1, 1];
-        /* keep the whole surface unless a spike would flatten the rest */
-        if (zs.length && zs.at(-1) - zs[0] < 3 * (bz[1] - bz[0])) bz = [zs[0], zs.at(-1)];
-        if (bz[1] - bz[0] < 1e-9) bz = [bz[0] - 1, bz[1] + 1];
-      }
-      this.win = { x: bx, y: by, z: bz };
-      if (even) S = Math.min(w * 0.27, h * (this.still ? 0.36 : 0.275)) * v.zoom;
-      const span = Math.max(bx[1] - bx[0], by[1] - by[0], even ? bz[1] - bz[0] : 0),
-        mid = (b) => (b[0] + b[1]) / 2,
-        zs = even ? 2 / span : 1.3 / (bz[1] - bz[0]);
-      const W = ([x, y, z]) => [((x - mid(bx)) * 2) / span, ((y - mid(by)) * 2) / span, (z - mid(bz)) * zs];
-      const box = [bx, by, bz].map(([a, b]) => [a - (b - a) * 0.02, b + (b - a) * 0.02]),
-        inside = (p) => p.every((x, i) => isFinite(x) && x >= box[i][0] && x <= box[i][1]);
-      const pe = { ...this.e },
-        polar = (p) => {
-          [pe.x, pe.y, pe.z] = p;
-          pe.r = Math.hypot(pe.x, pe.y);
-          pe.θ = Math.atan2(pe.y, pe.x);
-          pe.ρ = Math.hypot(pe.r, pe.z);
-          pe.φ = Math.atan2(pe.r, pe.z);
-          return pe;
-        };
-      const cutBy = (pts, f) => {
-        const z = pts.map((p) => f(polar(p)));
-        return pts.flatMap((p, n) => {
-          const o = (n + 1) % pts.length,
-            u = z[n],
-            v = z[o];
-          return [...(u >= 0 ? [p] : []), ...(u < 0 !== v < 0 ? [V3.mix(p, pts[o], u / (u - v))] : [])];
-        });
-      };
-      for (const l of L) {
-        const e = { ...this.e },
-          col = PAL[l.color % 6];
-        if (l.type === 'surface' && (l.axis ?? 2) !== 2) {
-          const f = Formula.parse(l.expr).run,
-            G = [],
-            o = l.axis === 1 ? bx : by,
-            k = l.axis === 1 ? 'x' : 'y';
-          for (let i = 0; i <= N; i++)
-            for (let j = 0; j <= N; j++) {
-              ((e[k] = o[0] + ((o[1] - o[0]) * i) / N), (e.z = bz[0] + ((bz[1] - bz[0]) * j) / N));
-              const v = f(e);
-              e[l.axis === 1 ? 'y' : 'x'] = v;
-              G.push(this.holds(l, e) ? [e.x, e.y, e.z] : [NaN, NaN, NaN]);
-            }
-          raw.push({ l, G, n: N, m: N });
-        } else if (l.type === 'implicit3' || l.type === 'region') {
-          const region = l.type === 'region',
-            all = (region ? l.cond.map((c) => c.f) : [l.expr]).map((f) => Formula.parse(f).run),
-            K = this.still ? 14 : 24,
-            bb = [bx, by, bz];
-          const at = (i, j, k) => [bx[0] + ((bx[1] - bx[0]) * i) / K, by[0] + ((by[1] - by[0]) * j) / K, bz[0] + ((bz[1] - bz[0]) * k) / K];
-          /* each small cube is split into six tetrahedra, and the surface crosses each in a triangle or a quadrilateral */
-          const TET = [
-            [0, 1, 3, 7],
-            [0, 1, 5, 7],
-            [0, 2, 3, 7],
-            [0, 2, 6, 7],
-            [0, 4, 5, 7],
-            [0, 4, 6, 7],
-          ];
-          const add = (pts, own) => {
-            for (let o = 0; o < all.length && pts.length > 2; o++) if (o !== own && region) pts = cutBy(pts, all[o]);
-            for (const f of this.cutters(l)) if (pts.length > 2) pts = cutBy(pts, f);
-            if (pts.length > 2 && (region || this.holds(l, polar(V3.mean(pts))))) polys.push({ l, pts, bare: true });
-          };
-          all.forEach((f, own) => {
-            const F = [];
-            for (let i = 0; i <= K; i++) for (let j = 0; j <= K; j++) for (let k = 0; k <= K; k++) F.push(f(polar(at(i, j, k))));
-            const V = (p) => F[(p[0] * (K + 1) + p[1]) * (K + 1) + p[2]];
-            for (let i = 0; i < K; i++)
-              for (let j = 0; j < K; j++)
-                for (let k = 0; k < K; k++) {
-                  const c = Array.from({ length: 8 }, (_, b) => [i + (b & 1), j + ((b >> 1) & 1), k + (b >> 2)]),
-                    z = c.map(V);
-                  if (!z.every(isFinite) || z.every((x) => x > 0) || z.every((x) => x <= 0)) continue;
-                  for (const t of TET) {
-                    const A = t.filter((q) => z[q] > 0),
-                      B = t.filter((q) => z[q] <= 0);
-                    if (!A.length || !B.length) continue;
-                    const X3 = (p, q) => V3.mix(at(...c[p]), at(...c[q]), z[p] / (z[p] - z[q]));
-                    add(
-                      A.length === 1
-                        ? B.map((q) => X3(A[0], q))
-                        : B.length === 1
-                          ? A.map((q) => X3(q, B[0]))
-                          : [X3(A[0], B[0]), X3(A[0], B[1]), X3(A[1], B[1]), X3(A[1], B[0])],
-                      own,
-                    );
-                  }
-                }
-          });
-          /* where a solid region meets the walls of the box, it is closed off flat */
-          if (region)
-            for (let a = 0; a < 3; a++)
-              for (const side of [0, 1]) {
-                const [u, v] = [0, 1, 2].filter((q) => q !== a),
-                  M = 16,
-                  pt = (i, j) => {
-                    const p = [];
-                    p[a] = bb[a][side];
-                    p[u] = bb[u][0] + ((bb[u][1] - bb[u][0]) * i) / M;
-                    p[v] = bb[v][0] + ((bb[v][1] - bb[v][0]) * j) / M;
-                    return p;
-                  };
-                for (let i = 0; i < M; i++) for (let j = 0; j < M; j++) add([pt(i, j), pt(i + 1, j), pt(i + 1, j + 1), pt(i, j + 1)], -1);
-              }
-        } else if (l.type === 'dots') {
-          for (const q of l.pts) {
-            const p = q.map((c) => Formula.value(c, e));
-            if (!inside(p)) continue;
-            const s = P(W(p));
-            if (l.tag && !tags.some((t) => t.l === l)) tags.push({ l, pin: W(p), shift: [-16, 13] });
-            quads.push({
-              z: s[2] - 0.02,
-              draw: () => {
-                g.beginPath();
-                g.arc(s[0], s[1], l.on ? 8 : 6, 0, 7);
-                g.fillStyle = col;
-                g.fill();
-                g.lineWidth = 1.5;
-                g.strokeStyle = this.paper;
-                g.stroke();
-              },
-            });
-            const f = P(W([p[0], p[1], bz[0]]));
-            quads.push({
-              z: Math.max(s[2], f[2]) + 0.02,
-              draw: () => {
-                g.setLineDash([3, 4]);
-                g.beginPath();
-                g.moveTo(s[0], s[1]);
-                g.lineTo(f[0], f[1]);
-                g.strokeStyle = this.soft;
-                g.lineWidth = 1;
-                g.stroke();
-                g.setLineDash([]);
-              },
-            });
-            if (!this.still && ax.labels !== false)
-              strokes.push(() =>
-                this.text(`${l.name && l.pts.length === 1 ? l.name + ' ' : ''}(${p.map(show).join(', ')})`, s[0] + 11, s[1] - 12, {
-                  align: 'left',
-                  math: 1,
-                }),
-              );
-          }
-        } else if (l.type === 'vector' || l.type === 'field') {
-          const f = l.comps.map((c) => Formula.parse(c).run),
-            list = [];
-          if (l.type === 'vector') {
-            const p = f.map((k) => k(e)),
-              o = [this.val(l.ox, 0), this.val(l.oy, 0), this.val(l.oz, 0)];
-            if (p.every(isFinite)) list.push([o, p.map((x, i) => x + o[i]), 1, p]);
-          } else {
-            const n = clamp(Math.round(this.val(ax.density, 16) / 2.6), 3, 10),
-              at = [];
-            for (let i = 0; i < n; i++)
-              for (let j = 0; j < n; j++)
-                for (let k = 0; k < n; k++) {
-                  const p = [bx, by, bz].map((b, q) => b[0] + ((b[1] - b[0]) * ([i, j, k][q] + 0.5)) / n);
-                  [e.x, e.y, e.z] = p;
-                  const d = f.map((q) => q(e));
-                  if (d.every(isFinite) && Math.hypot(...d) > 1e-9) at.push([p, d, Math.hypot(...d)]);
-                }
-            const top = Math.max(...at.map((a) => a[2]), 1e-9);
-            for (const [p, d, m] of at) {
-              const q = Math.sqrt(m / top),
-                k = ((bx[1] - bx[0]) / n) * (0.3 + 0.5 * q);
-              list.push([p, p.map((x, i) => x + (d[i] / m) * k), 0.45 + 0.55 * q]);
-            }
-          }
-          for (const [a, b, alpha, p] of list) {
-            const s = P(W(a)),
-              t = P(W(b)),
-              big = l.type === 'vector';
-            if (l.tag && !tags.some((q) => q.l === l)) tags.push({ l, pin: big ? V3.mix(W(a), W(b), 0.5) : W(a), shift: [0, 0] });
-            quads.push({
-              z: (s[2] + t[2]) / 2 - (big ? 0.05 : 0),
-              draw: () => {
-                const an = Math.atan2(t[1] - s[1], t[0] - s[0]),
-                  len = Math.hypot(t[0] - s[0], t[1] - s[1]),
-                  h2 = Math.min(big ? 14 : 7, len * 0.6);
-                g.globalAlpha = alpha;
-                g.strokeStyle = g.fillStyle = col;
-                g.lineWidth = big ? (l.on ? 5 : 3.6) : 1.7;
-                g.beginPath();
-                g.moveTo(s[0], s[1]);
-                g.lineTo(t[0] - Math.cos(an) * h2 * 0.7, t[1] - Math.sin(an) * h2 * 0.7);
-                g.stroke();
-                g.beginPath();
-                g.moveTo(t[0], t[1]);
-                for (const q of [-0.42, 0.42]) g.lineTo(t[0] - Math.cos(an + q) * h2, t[1] - Math.sin(an + q) * h2);
-                g.fill();
-                g.globalAlpha = 1;
-              },
-            });
-            if (big && !this.still && ax.labels !== false)
-              strokes.push(() =>
-                this.text(`${l.name ? l.name + ' = ' : ''}⟨${p.map(show).join(', ')}⟩`, t[0] + 10, t[1] - 13, { align: 'left', math: 1 }),
-              );
-          }
-        }
-      }
-      const seg = (a, b, c, wd) => {
-        const p = P(W(a)),
-          q = P(W(b));
-        g.beginPath();
-        g.moveTo(p[0], p[1]);
-        g.lineTo(q[0], q[1]);
-        g.strokeStyle = c;
-        g.lineWidth = wd;
-        g.stroke();
-      };
-      if (!this.still) {
-        const z = sp >= 0 ? bz[0] : bz[1],
-          T = (b, n, s) =>
-            s > 0 && (b[1] - b[0]) / s < 60
-              ? Array.from(
-                  { length: Math.floor(b[1] / s + 1e-9) - Math.ceil(b[0] / s - 1e-9) + 1 },
-                  (_, i) => +((Math.ceil(b[0] / s - 1e-9) + i) * s).toPrecision(12),
-                )
-              : ticks(...b, n);
-        if (ax.grid !== false) {
-          for (const t of T(bx, 6, +ax.tx)) seg([t, by[0], z], [t, by[1], z], this.line, 1);
-          for (const t of T(by, 6, +ax.ty)) seg([bx[0], t, z], [bx[1], t, z], this.line, 1);
-        }
-        /* axes on the edges nearest the reader, z on the outline */
-        const ny = cy > 0 ? by[0] : by[1],
-          nx = sy > 0 ? bx[0] : bx[1],
-          fx = nx === bx[0] ? bx[1] : bx[0],
-          c = [mid(bx), mid(by), z],
-          names = ax.names || ['x', 'y', 'z'];
-        const off = (p, d) => {
-          const a = P(W(p)),
-            b = P(W([c[0], c[1], p[2]])),
-            l = Math.hypot(a[0] - b[0], a[1] - b[1]) || 1;
-          return [a[0] + ((a[0] - b[0]) / l) * d, a[1] + ((a[1] - b[1]) / l) * d];
-        };
-        const mark = (list, at, name, m) => {
-          if (ax.nums !== false) for (const t of list) this.text(show(t), ...off(at(t), 16), { color: this.soft, size: 12 });
-          this.text(name, ...off(at(m), 36), { math: 'name', size: 15 });
-        };
-        seg([bx[0], ny, z], [bx[1], ny, z], this.soft, 1.4);
-        seg([nx, by[0], z], [nx, by[1], z], this.soft, 1.4);
-        const many = clamp(Math.round(4 * Math.sqrt(v.zoom)), 3, 10);
-        mark(T(bx, many, +ax.tx), (t) => [t, ny, z], names[0], mid(bx));
-        mark(
-          T(by, many, +ax.ty).filter((t) => Math.abs(t - ny) > (by[1] - by[0]) * 0.04),
-          (t) => [nx, t, z],
-          names[1],
-          mid(by),
-        );
-        const zc = [
-          [fx, ny],
-          [nx, ny === by[0] ? by[1] : by[0]],
-        ].sort((a, b) => P(W([...a, z]))[0] - P(W([...b, z]))[0])[0];
-        seg([...zc, bz[0]], [...zc, bz[1]], this.soft, 1.4);
-        mark(
-          T(bz, many, +ax.tz).filter((t) => t - bz[0] > (bz[1] - bz[0]) * 0.08),
-          (t) => [...zc, t],
-          names[2],
-          mid(bz),
-        );
-      }
-      const alpha = clamp(this.val(ax.opacity, 1), 0.15, 1);
-      const paint = (l, zm, n3) => {
-        const t = clamp((zm - bz[0]) / (bz[1] - bz[0]), 0, 1),
-          lit = 0.55 + 0.45 * light(n3);
-        let c;
-        if (l.color % 6 === 0) {
-          const u = t * 2.999,
-            a = RAMP[Math.floor(u)],
-            b = RAMP[Math.floor(u) + 1];
-          c = a.map((x, i) => x + (b[i] - x) * (u % 1));
-        } else {
-          const k = [1, 3, 5].map((u) => parseInt(PAL[l.color % 6].slice(u, u + 2), 16));
-          c = k.map((x) => (t < 0.5 ? x * (0.55 + 0.9 * t) : x + (255 - x) * (t - 0.5) * 0.9));
-        }
-        return `rgb(${c.map((x) => Math.round(x * lit))})`;
-      };
-      raw.forEach(({ l, G, n, m }) => {
-        const D = G.map((p) => (inside(p) ? W(p) : null)),
-          Q = D.map((p) => p && P(p));
-        if (!m) {
-          for (let i = 0; i < n; i++)
-            if (Q[i] && Q[i + 1])
-              quads.push({ l, w: D[i], q: [Q[i], Q[i + 1]], z: Q[i][2] - 0.01, open: PAL[l.color % 6], wide: l.on ? 5 : 3.4 });
-        } else
-          for (let i = 0; i < n; i++)
-            for (let j = 0; j < m; j++) {
-              const ids = [i * (m + 1) + j, (i + 1) * (m + 1) + j, (i + 1) * (m + 1) + j + 1, i * (m + 1) + j + 1],
-                q = ids.map((k) => Q[k]);
-              const lim = this.cutters(l);
-              if (q.some((p) => !p) || (lim.length && ids.some((k) => lim.some((f) => !(f(polar(G[k])) >= 0))))) {
-                /* a piece that leaves the box is cut along its faces, unless it jumps across a pole */
-                let c = ids.map((k) => G[k]);
-                if (
-                  !c.every((p) => p.every(isFinite)) ||
-                  [bx, by, bz].some((b, k) => Math.max(...c.map((p) => p[k])) - Math.min(...c.map((p) => p[k])) > 1.5 * (b[1] - b[0]))
-                )
-                  continue;
-                for (let k = 0; k < 3 && c.length; k++)
-                  for (const [lim, s] of [
-                    [box[k][0], 1],
-                    [box[k][1], -1],
-                  ])
-                    c = c.flatMap((p, a) => {
-                      const o = c[(a + 1) % c.length],
-                        u = (p[k] - lim) * s,
-                        v = (o[k] - lim) * s;
-                      return [...(u >= 0 ? [p] : []), ...(u < 0 !== v < 0 ? [V3.mix(p, o, u / (u - v))] : [])];
-                    });
-                for (const f of lim) if (c.length > 2) c = cutBy(c, f);
-                if (c.length < 3) continue;
-                const d = ids.map((k) => W(G[k])),
-                  r = c.map((p) => P(W(p)));
-                quads.push({
-                  l,
-                  w: V3.mean(c.map(W)),
-                  q: r,
-                  z: r.reduce((s, p) => s + p[2], 0) / r.length,
-                  fill: paint(l, V3.mean(c)[2], V3.cross(V3.sub(d[2], d[0]), V3.sub(d[3], d[1]))),
-                  alpha: (l.alpha ?? 1) * alpha,
-                  edge: ax.mesh === false ? null : 'rgb(255 255 255 / .22)',
-                  wide: 0.7,
-                });
-                continue;
-              }
-              const zm = ids.reduce((s, k) => s + G[k][2], 0) / 4;
-              quads.push({
-                l,
-                w: V3.mix(D[ids[0]], D[ids[2]], 0.5),
-                q,
-                z: (q[0][2] + q[1][2] + q[2][2] + q[3][2]) / 4,
-                fill: paint(l, zm, V3.cross(V3.sub(D[ids[2]], D[ids[0]]), V3.sub(D[ids[3]], D[ids[1]]))),
-                alpha: (l.alpha ?? 1) * alpha,
-                edge: ax.mesh === false ? null : 'rgb(255 255 255 / .22)',
-                wide: 0.7,
-              });
-            }
+    if (body) return this.solid3(body, P);
+    this.win = geo.win;
+    if (!this.still) this.axes3(geo, P, at);
+    this.paint3(geo, at);
+    if (this.still) return;
+    for (const [p, dx, dy, s] of geo.words) {
+      const q = P(p);
+      this.text(s, q[0] + dx, q[1] + dy, { align: 'left', math: 1 });
+    }
+    if (this.L.length > 1) this.mark3(geo, P);
+  }
+
+  solid3(l, P) {
+    const { g } = this,
+      quads = [];
+    const s = solid(this.word(l.name), Math.round(this.val(l.cut, 0)), clamp(this.val(l.depth, 0.3), 0.02, 0.48));
+    Object.assign(this.e, { V: s.V, E: s.E, F: s.F });
+    const dots = new Map();
+    for (const f of s.faces) {
+      const pts = f.pts.map((p) => p.map((x) => x * 0.62)),
+        q = pts.map(P),
+        n = V3.cross(V3.sub(pts[1], pts[0]), V3.sub(pts[2], pts[1]));
+      let area = 0;
+      q.forEach((p, i) => {
+        const o = q[(i + 1) % q.length];
+        area += p[0] * o[1] - o[0] * p[1];
       });
-      for (const { l, pts } of polys) {
-        const d = pts.map(W),
-          q = d.map(P),
-          fill = paint(l, V3.mean(pts)[2], V3.cross(V3.sub(d[1], d[0]), V3.sub(d[2], d[0])));
-        const deep = l.type === 'region' ? alpha * 0.62 : alpha;
-        quads.push({
-          l,
-          w: V3.mean(d),
-          q,
-          z: q.reduce((s, p) => s + p[2], 0) / q.length,
-          fill,
-          alpha: deep,
-          edge: deep < 1 ? null : fill,
-          wide: 0.8,
-        });
-      }
-      if (!this.still && this.L.length > 1) strokes.push(() => this.mark3(quads, tags, P));
+      const back = area > 0;
+      const lit = 0.35 + 0.65 * light(n),
+        base = f.cut ? [230, 160, 40] : [190, 44, 88];
+      quads.push({
+        q,
+        z: back ? 1e3 : -1e3,
+        fill: `rgb(${base.map((c) => Math.round(c * lit))})`,
+        alpha: back ? 0.25 : 0.86,
+        edge: back ? this.soft : this.ink,
+        wide: back ? 1.2 : 2,
+        dash: back,
+      });
+      pts.forEach((p, i) => {
+        const key = p.map((x) => x.toFixed(4)).join();
+        if (!dots.has(key) || !back) dots.set(key, { q: q[i], back });
+      });
     }
     quads.sort((a, b) => b.z - a.z);
     for (const f of quads) {
-      if (f.draw) {
-        f.draw();
-        continue;
-      }
       g.beginPath();
       f.q.forEach((p, i) => (i ? g.lineTo(p[0], p[1]) : g.moveTo(p[0], p[1])));
-      if (f.open) {
-        g.strokeStyle = f.open;
-        g.lineWidth = f.wide;
-        g.stroke();
-        continue;
-      }
       g.closePath();
       g.globalAlpha = f.alpha;
       g.fillStyle = f.fill;
       g.fill();
       g.globalAlpha = 1;
       g.setLineDash(f.dash ? [4, 5] : []);
-      if (!f.edge) continue;
       g.strokeStyle = f.edge;
       g.lineWidth = f.wide;
       g.stroke();
     }
     g.setLineDash([]);
-    strokes.forEach((f) => f());
+    for (const d of dots.values()) {
+      g.beginPath();
+      g.arc(d.q[0], d.q[1], d.back ? 3 : 5, 0, 7);
+      g.fillStyle = d.back ? this.soft : this.ink;
+      g.fill();
+    }
+  }
+
+  /* The shapes of a 3D model in its box, worked out once and kept until the model changes, so turning it only has to
+     draw. While something moves on a computer that can't keep up, a rougher one stands in. */
+  shape() {
+    const key = this.key + this.soft,
+      kept = (this.kept ??= {}),
+      build = (level, box) => {
+        if (kept[level]?.key === key) return kept[level];
+        const from = performance.now(),
+          geo = this.build3(level === 'rough', box);
+        Painter.get()?.drop(kept[level]);
+        Object.assign(geo, { key, took: performance.now() - from });
+        return (kept[level] = geo);
+      };
+    if (this.still || !this.moving()) return build('full');
+    /* a slider or an animation changes the shape itself on every frame */
+    if (kept.full?.key !== key) return kept.full?.took > 12 ? build('rough') : build('full');
+    return this.slow && !Painter.get() ? build('rough', kept.full.win) : kept.full;
+  }
+  build3(rough, box0) {
+    const r = this.range || this.m.range || {},
+      at = [],
+      faces = [],
+      marks = [],
+      words = [];
+    /* keeps a point, and answers its number */
+    const put = (p) => at.push(p[0], p[1], p[2]) / 3 - 1;
+    const ax = this.m.axes || {},
+      L = this.L,
+      mine = L.some((l) => l.mine),
+      D0 = mine ? [-5, 5] : [-3, 3];
+    const X = (r.x || D0).map((x) => this.val(x)),
+      Y = (r.y || D0).map((y) => this.val(y)),
+      N = this.still ? 26 : rough ? 22 : 42,
+      raw = [],
+      polys = [],
+      tags = [];
+    const flat = L.every((l) => l.type === 'surface' && (l.axis ?? 2) === 2);
+    for (const l of L) {
+      const e = { ...this.e };
+      if (l.type === 'surface' && (l.axis ?? 2) === 2) {
+        const f = Formula.parse(String(l.expr)).run,
+          G = [];
+        for (let i = 0; i <= N; i++)
+          for (let j = 0; j <= N; j++) {
+            ((e.x = X[0] + ((X[1] - X[0]) * i) / N),
+              (e.y = Y[0] + ((Y[1] - Y[0]) * j) / N),
+              (e.r = Math.hypot(e.x, e.y)),
+              (e.θ = Math.atan2(e.y, e.x)));
+            e.z = f(e);
+            G.push([e.x, e.y, this.holds(l, e) ? e.z : NaN]);
+          }
+        raw.push({ l, G, n: N, m: N });
+      } else if (l.type === 'parametric' || l.type === 'param') {
+        const fs = (l.comps || [l.x, l.y, l.z]).map((c) => Formula.parse(String(c)).run),
+          dom = l.dom || {},
+          keys = l.type === 'param' ? Object.keys(dom) : l.v || /v/.test(`${l.x}${l.y}${l.z}`) ? ['u', 'v'] : ['u'];
+        const range = (k) => (dom[k] || l[k] || [0, 2 * Math.PI]).map((x) => this.val(x)),
+          [u0, u1] = range(keys[0]),
+          two = keys.length > 1,
+          [v0, v1] = two ? range(keys[1]) : [0, 0],
+          n = two ? N : rough ? 160 : 400,
+          m = two ? N : 0,
+          G = [];
+        for (let i = 0; i <= n; i++)
+          for (let j = 0; j <= m; j++) {
+            e[keys[0]] = u0 + ((u1 - u0) * i) / n;
+            if (!two) e.t = e[keys[0]];
+            else e[keys[1]] = v0 + ((v1 - v0) * j) / m;
+            const p = fs.map((f) => f(e));
+            if (l.cond) {
+              [e.x, e.y, e.z] = p;
+              e.r = Math.hypot(e.x, e.y);
+              e.ρ = Math.hypot(...p);
+              if (!keys.includes('θ')) e.θ = Math.atan2(e.y, e.x);
+              if (!keys.includes('φ')) e.φ = Math.atan2(e.r, e.z);
+            }
+            G.push(this.holds(l, e) ? p : [NaN, NaN, NaN]);
+          }
+        raw.push({ l, G, n, m });
+      }
+    }
+    const pick = (i) => raw.flatMap((s) => s.G.map((p) => p[i])).filter(isFinite),
+      lohi = (a) => a.reduce((s, x) => [Math.min(s[0], x), Math.max(s[1], x)], [Infinity, -Infinity]);
+    const par = !mine && raw.length > 0 && raw.every((s) => s.l.type === 'parametric'),
+      even = par || (mine && !flat);
+    /* a rough shape fills the same box as the full one, so the axes stay still */
+    const bx = box0 ? box0.x : par && !r.x ? lohi(pick(0)) : X,
+      by = box0 ? box0.y : par && !r.y ? lohi(pick(1)) : Y;
+    let bz = box0 ? box0.z : r.z ? r.z.map((z) => this.val(z)) : even && !par ? [...X] : null;
+    if (!bz) {
+      const zs = pick(2).sort((a, b) => a - b);
+      bz = zs.length ? [zs[Math.floor(zs.length * 0.01)], zs[Math.ceil(zs.length * 0.99) - 1]] : [-1, 1];
+      /* keep the whole surface unless a spike would flatten the rest */
+      if (zs.length && zs.at(-1) - zs[0] < 3 * (bz[1] - bz[0])) bz = [zs[0], zs.at(-1)];
+      if (bz[1] - bz[0] < 1e-9) bz = [bz[0] - 1, bz[1] + 1];
+    }
+    const span = Math.max(bx[1] - bx[0], by[1] - by[0], even ? bz[1] - bz[0] : 0),
+      mid = (b) => (b[0] + b[1]) / 2,
+      zs = even ? 2 / span : 1.3 / (bz[1] - bz[0]);
+    const W = ([x, y, z]) => [((x - mid(bx)) * 2) / span, ((y - mid(by)) * 2) / span, (z - mid(bz)) * zs];
+    const box = [bx, by, bz].map(([a, b]) => [a - (b - a) * 0.02, b + (b - a) * 0.02]),
+      inside = (p) => p.every((x, i) => isFinite(x) && x >= box[i][0] && x <= box[i][1]);
+    const pe = { ...this.e },
+      polar = (p) => {
+        [pe.x, pe.y, pe.z] = p;
+        pe.r = Math.hypot(pe.x, pe.y);
+        pe.θ = Math.atan2(pe.y, pe.x);
+        pe.ρ = Math.hypot(pe.r, pe.z);
+        pe.φ = Math.atan2(pe.r, pe.z);
+        return pe;
+      };
+    const cutBy = (pts, f) => {
+      const z = pts.map((p) => f(polar(p)));
+      return pts.flatMap((p, n) => {
+        const o = (n + 1) % pts.length,
+          u = z[n],
+          v = z[o];
+        return [...(u >= 0 ? [p] : []), ...(u < 0 !== v < 0 ? [V3.mix(p, pts[o], u / (u - v))] : [])];
+      });
+    };
+    for (const l of L) {
+      const e = { ...this.e },
+        col = PAL[l.color % 6];
+      if (l.type === 'surface' && (l.axis ?? 2) !== 2) {
+        const f = Formula.parse(l.expr).run,
+          G = [],
+          o = l.axis === 1 ? bx : by,
+          k = l.axis === 1 ? 'x' : 'y';
+        for (let i = 0; i <= N; i++)
+          for (let j = 0; j <= N; j++) {
+            ((e[k] = o[0] + ((o[1] - o[0]) * i) / N), (e.z = bz[0] + ((bz[1] - bz[0]) * j) / N));
+            const v = f(e);
+            e[l.axis === 1 ? 'y' : 'x'] = v;
+            G.push(this.holds(l, e) ? [e.x, e.y, e.z] : [NaN, NaN, NaN]);
+          }
+        raw.push({ l, G, n: N, m: N });
+      } else if (l.type === 'implicit3' || l.type === 'region') {
+        const region = l.type === 'region',
+          all = (region ? l.cond.map((c) => c.f) : [l.expr]).map((f) => Formula.parse(f).run),
+          K = this.still ? 14 : rough ? 12 : 24,
+          bb = [bx, by, bz];
+        const at = (i, j, k) => [bx[0] + ((bx[1] - bx[0]) * i) / K, by[0] + ((by[1] - by[0]) * j) / K, bz[0] + ((bz[1] - bz[0]) * k) / K];
+        /* each small cube is split into six tetrahedra, and the surface crosses each in a triangle or a quadrilateral */
+        const TET = [
+          [0, 1, 3, 7],
+          [0, 1, 5, 7],
+          [0, 2, 3, 7],
+          [0, 2, 6, 7],
+          [0, 4, 5, 7],
+          [0, 4, 6, 7],
+        ];
+        const add = (pts, own) => {
+          for (let o = 0; o < all.length && pts.length > 2; o++) if (o !== own && region) pts = cutBy(pts, all[o]);
+          for (const f of this.cutters(l)) if (pts.length > 2) pts = cutBy(pts, f);
+          if (pts.length > 2 && (region || this.holds(l, polar(V3.mean(pts))))) polys.push({ l, pts, bare: true });
+        };
+        all.forEach((f, own) => {
+          const F = [];
+          for (let i = 0; i <= K; i++) for (let j = 0; j <= K; j++) for (let k = 0; k <= K; k++) F.push(f(polar(at(i, j, k))));
+          const V = (p) => F[(p[0] * (K + 1) + p[1]) * (K + 1) + p[2]];
+          for (let i = 0; i < K; i++)
+            for (let j = 0; j < K; j++)
+              for (let k = 0; k < K; k++) {
+                const c = Array.from({ length: 8 }, (_, b) => [i + (b & 1), j + ((b >> 1) & 1), k + (b >> 2)]),
+                  z = c.map(V);
+                if (!z.every(isFinite) || z.every((x) => x > 0) || z.every((x) => x <= 0)) continue;
+                for (const t of TET) {
+                  const A = t.filter((q) => z[q] > 0),
+                    B = t.filter((q) => z[q] <= 0);
+                  if (!A.length || !B.length) continue;
+                  const X3 = (p, q) => V3.mix(at(...c[p]), at(...c[q]), z[p] / (z[p] - z[q]));
+                  add(
+                    A.length === 1
+                      ? B.map((q) => X3(A[0], q))
+                      : B.length === 1
+                        ? A.map((q) => X3(q, B[0]))
+                        : [X3(A[0], B[0]), X3(A[0], B[1]), X3(A[1], B[1]), X3(A[1], B[0])],
+                    own,
+                  );
+                }
+              }
+        });
+        /* where a solid region meets the walls of the box, it is closed off flat */
+        if (region)
+          for (let a = 0; a < 3; a++)
+            for (const side of [0, 1]) {
+              const [u, v] = [0, 1, 2].filter((q) => q !== a),
+                M = 16,
+                pt = (i, j) => {
+                  const p = [];
+                  p[a] = bb[a][side];
+                  p[u] = bb[u][0] + ((bb[u][1] - bb[u][0]) * i) / M;
+                  p[v] = bb[v][0] + ((bb[v][1] - bb[v][0]) * j) / M;
+                  return p;
+                };
+              for (let i = 0; i < M; i++) for (let j = 0; j < M; j++) add([pt(i, j), pt(i + 1, j), pt(i + 1, j + 1), pt(i, j + 1)], -1);
+            }
+      } else if (l.type === 'dots') {
+        for (const q of l.pts) {
+          const p = q.map((c) => Formula.value(c, e));
+          if (!inside(p)) continue;
+          const s = put(W(p));
+          if (l.tag && !tags.some((t) => t.l === l)) tags.push({ l, pin: W(p), shift: [-16, 13] });
+          marks.push({ kind: 'dot', a: s, rgb: rgbOf(col), color: col, wide: l.on ? 8 : 6 });
+          marks.push({ kind: 'drop', a: s, b: put(W([p[0], p[1], bz[0]])), rgb: rgbOf(this.soft), color: this.soft });
+          if (ax.labels !== false)
+            words.push([W(p), 11, -12, `${l.name && l.pts.length === 1 ? l.name + ' ' : ''}(${p.map(show).join(', ')})`]);
+        }
+      } else if (l.type === 'vector' || l.type === 'field') {
+        const f = l.comps.map((c) => Formula.parse(c).run),
+          list = [];
+        if (l.type === 'vector') {
+          const p = f.map((k) => k(e)),
+            o = [this.val(l.ox, 0), this.val(l.oy, 0), this.val(l.oz, 0)];
+          if (p.every(isFinite)) list.push([o, p.map((x, i) => x + o[i]), 1, p]);
+        } else {
+          const n = clamp(Math.round(this.val(ax.density, 16) / 2.6), 3, 10),
+            at = [];
+          for (let i = 0; i < n; i++)
+            for (let j = 0; j < n; j++)
+              for (let k = 0; k < n; k++) {
+                const p = [bx, by, bz].map((b, q) => b[0] + ((b[1] - b[0]) * ([i, j, k][q] + 0.5)) / n);
+                [e.x, e.y, e.z] = p;
+                const d = f.map((q) => q(e));
+                if (d.every(isFinite) && Math.hypot(...d) > 1e-9) at.push([p, d, Math.hypot(...d)]);
+              }
+          const top = Math.max(...at.map((a) => a[2]), 1e-9);
+          for (const [p, d, m] of at) {
+            const q = Math.sqrt(m / top),
+              k = ((bx[1] - bx[0]) / n) * (0.3 + 0.5 * q);
+            list.push([p, p.map((x, i) => x + (d[i] / m) * k), 0.45 + 0.55 * q]);
+          }
+        }
+        for (const [a, b, alpha, p] of list) {
+          const big = l.type === 'vector';
+          if (l.tag && !tags.some((q) => q.l === l)) tags.push({ l, pin: big ? V3.mix(W(a), W(b), 0.5) : W(a), shift: [0, 0] });
+          marks.push({
+            kind: 'arrow',
+            a: put(W(a)),
+            b: put(W(b)),
+            rgb: rgbOf(col),
+            color: col,
+            alpha,
+            wide: big ? (l.on ? 5 : 3.6) : 1.7,
+            head: big ? 14 : 7,
+          });
+          if (big && ax.labels !== false) words.push([W(b), 10, -13, `${l.name ? l.name + ' = ' : ''}⟨${p.map(show).join(', ')}⟩`]);
+        }
+      }
+    }
+    const alpha = clamp(this.val(ax.opacity, 1), 0.15, 1);
+    const paint = (l, zm, n3) => {
+      const t = clamp((zm - bz[0]) / (bz[1] - bz[0]), 0, 1),
+        lit = 0.55 + 0.45 * light(n3);
+      let c;
+      if (l.color % 6 === 0) {
+        const u = t * 2.999,
+          a = RAMP[Math.floor(u)],
+          b = RAMP[Math.floor(u) + 1];
+        c = a.map((x, i) => x + (b[i] - x) * (u % 1));
+      } else {
+        const k = [1, 3, 5].map((u) => parseInt(PAL[l.color % 6].slice(u, u + 2), 16));
+        c = k.map((x) => (t < 0.5 ? x * (0.55 + 0.9 * t) : x + (255 - x) * (t - 0.5) * 0.9));
+      }
+      return c.map((x) => Math.round(x * lit));
+    };
+    const mesh = ax.mesh !== false;
+    raw.forEach(({ l, G, n, m }) => {
+      const D = G.map((p) => (inside(p) ? put(W(p)) : -1)),
+        w = (k) => at.slice(D[k] * 3, D[k] * 3 + 3);
+      if (!m) {
+        const color = PAL[l.color % 6];
+        for (let i = 0; i < n; i++)
+          if (D[i] >= 0 && D[i + 1] >= 0)
+            marks.push({ kind: 'line', l, w: w(i), a: D[i], b: D[i + 1], rgb: rgbOf(color), color, wide: l.on ? 5 : 3.4 });
+        return;
+      }
+      const lim = this.cutters(l);
+      for (let i = 0; i < n; i++)
+        for (let j = 0; j < m; j++) {
+          const ids = [i * (m + 1) + j, (i + 1) * (m + 1) + j, (i + 1) * (m + 1) + j + 1, i * (m + 1) + j + 1];
+          if (ids.some((k) => D[k] < 0) || (lim.length && ids.some((k) => lim.some((f) => !(f(polar(G[k])) >= 0))))) {
+            /* a piece that leaves the box is cut along its faces, unless it jumps across a pole. The last two numbers
+               of a point say where it is in the piece */
+            let c = ids.map((k, n) => [...G[k], ...CELL[n]]);
+            if (
+              !c.every((p) => p.every(isFinite)) ||
+              [bx, by, bz].some((b, k) => Math.max(...c.map((p) => p[k])) - Math.min(...c.map((p) => p[k])) > 1.5 * (b[1] - b[0]))
+            )
+              continue;
+            for (let k = 0; k < 3 && c.length; k++)
+              for (const [lim, s] of [
+                [box[k][0], 1],
+                [box[k][1], -1],
+              ])
+                c = c.flatMap((p, a) => {
+                  const o = c[(a + 1) % c.length],
+                    u = (p[k] - lim) * s,
+                    v = (o[k] - lim) * s;
+                  return [...(u >= 0 ? [p] : []), ...(u < 0 !== v < 0 ? [V3.mix(p, o, u / (u - v))] : [])];
+                });
+            for (const f of lim) if (c.length > 2) c = cutBy(c, f);
+            if (c.length < 3) continue;
+            const d = ids.map((k) => W(G[k]));
+            faces.push({
+              l,
+              w: V3.mean(c.map(W)),
+              ids: c.map((p) => put(W(p))),
+              cells: mesh ? c.map((p) => p.slice(3)) : null,
+              rgb: paint(l, V3.mean(c)[2], V3.cross(V3.sub(d[2], d[0]), V3.sub(d[3], d[1]))),
+              alpha: (l.alpha ?? 1) * alpha,
+              mesh,
+            });
+            continue;
+          }
+          const zm = ids.reduce((s, k) => s + G[k][2], 0) / 4,
+            d = ids.map(w);
+          faces.push({
+            l,
+            w: V3.mix(d[0], d[2], 0.5),
+            ids: ids.map((k) => D[k]),
+            cells: mesh ? CELL : null,
+            rgb: paint(l, zm, V3.cross(V3.sub(d[2], d[0]), V3.sub(d[3], d[1]))),
+            alpha: (l.alpha ?? 1) * alpha,
+            mesh,
+          });
+        }
+    });
+    for (const { l, pts } of polys) {
+      const d = pts.map(W);
+      faces.push({
+        l,
+        w: V3.mean(d),
+        ids: d.map(put),
+        rgb: paint(l, V3.mean(pts)[2], V3.cross(V3.sub(d[1], d[0]), V3.sub(d[2], d[0]))),
+        alpha: l.type === 'region' ? alpha * 0.62 : alpha,
+      });
+    }
+    for (const f of faces) f.fill = `rgb(${f.rgb})`;
+    return { at: new Float32Array(at), faces, marks, words, tags, even, W, win: { x: bx, y: by, z: bz }, soft: this.soft };
+  }
+
+  /* where every point of a shape is on the screen, and how far away */
+  project(geo, { cy, sy, cp, sp, S, x: X, y: Y }) {
+    const { at } = geo,
+      q = (geo.seen ??= new Float32Array(at.length));
+    for (let i = 0; i < at.length; i += 3) {
+      const b = at[i] * sy + at[i + 1] * cy,
+        d = b * cp - at[i + 2] * sp,
+        k = (6 / (6 + d)) * S;
+      q[i] = X + (at[i] * cy - at[i + 1] * sy) * k;
+      q[i + 1] = Y - (at[i + 2] * cp + b * sp) * k;
+      q[i + 2] = d;
+    }
+    return q;
+  }
+
+  paint3(geo, view) {
+    const { g, w, h } = this,
+      { faces, marks } = geo,
+      q = this.project(geo, view),
+      card = Painter.get(),
+      deep = (f) => {
+        let s = 0;
+        for (const id of f.ids) s += q[id * 3 + 2];
+        return s / f.ids.length;
+      };
+    if (card) {
+      const dense = this.c.width / w;
+      return g.drawImage(card.draw(geo, view, { w, h, dense, paper: rgbOf(this.paper), depth: deep }), 0, 0, w, h);
+    }
+    /* without a graphics card, everything is painted from the back to the front */
+    const items = (geo.items ??= [...faces, ...marks]),
+      z = (geo.z ??= new Float32Array(items.length)),
+      order = (geo.order ??= Uint32Array.from(items.keys())),
+      X = (i) => q[i * 3],
+      Y = (i) => q[i * 3 + 1],
+      Z = (i) => q[i * 3 + 2];
+    items.forEach((f, i) => {
+      z[i] =
+        f.ids !== undefined
+          ? deep(f)
+          : f.kind === 'line'
+            ? Z(f.a) - 0.01
+            : f.kind === 'dot'
+              ? Z(f.a) - 0.02
+              : f.kind === 'drop'
+                ? Math.max(Z(f.a), Z(f.b)) + 0.02
+                : (Z(f.a) + Z(f.b)) / 2 - (f.head > 7 ? 0.05 : 0);
+    });
+    order.sort((a, b) => z[b] - z[a]);
+    for (const i of order) {
+      const f = items[i];
+      g.beginPath();
+      if (f.ids) {
+        g.moveTo(X(f.ids[0]), Y(f.ids[0]));
+        for (let k = 1; k < f.ids.length; k++) g.lineTo(X(f.ids[k]), Y(f.ids[k]));
+        g.closePath();
+        g.globalAlpha = f.alpha;
+        g.fillStyle = f.fill;
+        g.fill();
+        g.globalAlpha = 1;
+        if (f.mesh) ((g.strokeStyle = 'rgb(255 255 255 / .22)'), (g.lineWidth = 0.7), g.stroke());
+        else if (f.mesh === undefined && f.alpha === 1) ((g.strokeStyle = f.fill), (g.lineWidth = 0.8), g.stroke());
+        continue;
+      }
+      const x = X(f.a),
+        y = Y(f.a);
+      if (f.kind === 'dot') {
+        g.arc(x, y, f.wide, 0, 7);
+        g.fillStyle = f.color;
+        g.fill();
+        g.lineWidth = 1.5;
+        g.strokeStyle = this.paper;
+        g.stroke();
+        continue;
+      }
+      const tx = X(f.b),
+        ty = Y(f.b);
+      g.strokeStyle = g.fillStyle = f.color;
+      g.lineWidth = f.wide || 1;
+      g.moveTo(x, y);
+      if (f.kind !== 'arrow') {
+        if (f.kind === 'drop') g.setLineDash([3, 4]);
+        g.lineTo(tx, ty);
+        g.stroke();
+        g.setLineDash([]);
+        continue;
+      }
+      const an = Math.atan2(ty - y, tx - x),
+        head = Math.min(f.head, Math.hypot(tx - x, ty - y) * 0.6);
+      g.globalAlpha = f.alpha;
+      g.lineTo(tx - Math.cos(an) * head * 0.7, ty - Math.sin(an) * head * 0.7);
+      g.stroke();
+      g.beginPath();
+      g.moveTo(tx, ty);
+      for (const o of [-0.42, 0.42]) g.lineTo(tx - Math.cos(an + o) * head, ty - Math.sin(an + o) * head);
+      g.fill();
+      g.globalAlpha = 1;
+    }
+  }
+
+  /* the floor, the axes and their numbers */
+  axes3({ W, win: { x: bx, y: by, z: bz } }, P, { cy, sy, sp }) {
+    const { g, view: v } = this,
+      ax = this.m.axes || {},
+      mid = (b) => (b[0] + b[1]) / 2;
+    const seg = (a, b, c, wd) => {
+      const p = P(W(a)),
+        q = P(W(b));
+      g.beginPath();
+      g.moveTo(p[0], p[1]);
+      g.lineTo(q[0], q[1]);
+      g.strokeStyle = c;
+      g.lineWidth = wd;
+      g.stroke();
+    };
+    const z = sp >= 0 ? bz[0] : bz[1],
+      T = (b, n, s) =>
+        s > 0 && (b[1] - b[0]) / s < 60
+          ? Array.from(
+              { length: Math.floor(b[1] / s + 1e-9) - Math.ceil(b[0] / s - 1e-9) + 1 },
+              (_, i) => +((Math.ceil(b[0] / s - 1e-9) + i) * s).toPrecision(12),
+            )
+          : ticks(...b, n);
+    if (ax.grid !== false) {
+      for (const t of T(bx, 6, +ax.tx)) seg([t, by[0], z], [t, by[1], z], this.line, 1);
+      for (const t of T(by, 6, +ax.ty)) seg([bx[0], t, z], [bx[1], t, z], this.line, 1);
+    }
+    /* axes on the edges nearest the reader, z on the outline */
+    const ny = cy > 0 ? by[0] : by[1],
+      nx = sy > 0 ? bx[0] : bx[1],
+      fx = nx === bx[0] ? bx[1] : bx[0],
+      c = [mid(bx), mid(by), z],
+      names = ax.names || ['x', 'y', 'z'];
+    const off = (p, d) => {
+      const a = P(W(p)),
+        b = P(W([c[0], c[1], p[2]])),
+        l = Math.hypot(a[0] - b[0], a[1] - b[1]) || 1;
+      return [a[0] + ((a[0] - b[0]) / l) * d, a[1] + ((a[1] - b[1]) / l) * d];
+    };
+    const mark = (list, at, name, m) => {
+      if (ax.nums !== false) for (const t of list) this.text(show(t), ...off(at(t), 16), { color: this.soft, size: 12 });
+      this.text(name, ...off(at(m), 36), { math: 'name', size: 15 });
+    };
+    seg([bx[0], ny, z], [bx[1], ny, z], this.soft, 1.4);
+    seg([nx, by[0], z], [nx, by[1], z], this.soft, 1.4);
+    const many = clamp(Math.round(4 * Math.sqrt(v.zoom)), 3, 10);
+    mark(T(bx, many, +ax.tx), (t) => [t, ny, z], names[0], mid(bx));
+    mark(
+      T(by, many, +ax.ty).filter((t) => Math.abs(t - ny) > (by[1] - by[0]) * 0.04),
+      (t) => [nx, t, z],
+      names[1],
+      mid(by),
+    );
+    const zc = [
+      [fx, ny],
+      [nx, ny === by[0] ? by[1] : by[0]],
+    ].sort((a, b) => P(W([...a, z]))[0] - P(W([...b, z]))[0])[0];
+    seg([...zc, bz[0]], [...zc, bz[1]], this.soft, 1.4);
+    mark(
+      T(bz, many, +ax.tz).filter((t) => t - bz[0] > (bz[1] - bz[0]) * 0.08),
+      (t) => [...zc, t],
+      names[2],
+      mid(bz),
+    );
   }
 
   /* the part of each surface that faces the reader, found on a coarse grid of what is in front */
-  mark3(quads, tags, P) {
+  mark3(geo, P) {
     const { w, h } = this,
+      { tags, seen: q } = geo,
+      quads = [...geo.faces, ...geo.marks.filter((f) => f.kind === 'line')],
       C = 18,
       nx = Math.ceil(w / C),
       ny = Math.ceil(h / C),
-      top = Array(nx * ny).fill(null);
+      top = Array(nx * ny).fill(null),
+      depth = new Float32Array(nx * ny);
     for (const f of quads) {
-      if (!f.l || !f.w) continue;
-      const xs = f.q.map((p) => p[0]),
-        ys = f.q.map((p) => p[1]),
-        a = Math.max(0, Math.floor(Math.min(...xs) / C)),
-        b = Math.min(nx - 1, Math.floor(Math.max(...xs) / C)),
-        c = Math.max(0, Math.floor(Math.min(...ys) / C)),
-        d = Math.min(ny - 1, Math.floor(Math.max(...ys) / C));
+      let x0 = Infinity,
+        x1 = -Infinity,
+        y0 = Infinity,
+        y1 = -Infinity,
+        z = 0;
+      const ids = f.ids || [f.a, f.b];
+      for (const id of ids) {
+        const x = q[id * 3],
+          y = q[id * 3 + 1];
+        if (x < x0) x0 = x;
+        if (x > x1) x1 = x;
+        if (y < y0) y0 = y;
+        if (y > y1) y1 = y;
+        z += q[id * 3 + 2] / ids.length;
+      }
+      const a = Math.max(0, Math.floor(x0 / C)),
+        b = Math.min(nx - 1, Math.floor(x1 / C)),
+        c = Math.max(0, Math.floor(y0 / C)),
+        d = Math.min(ny - 1, Math.floor(y1 / C));
       for (let i = a; i <= b; i++)
         for (let j = c; j <= d; j++) {
           const k = j * nx + i;
-          if (!top[k] || f.z <= top[k].z) top[k] = f;
+          if (!top[k] || z <= depth[k]) ((top[k] = f), (depth[k] = z));
         }
     }
     const seen = new Map();
@@ -1637,6 +1790,7 @@ class Scene {
       if (hit) this.moved.pos[hit.i] = [(q[0] - this.w / 2 - v.px) / hit.R, (q[1] - this.h / 2 - v.py) / hit.R];
       else if (this.m.view === '3d') ((v.yaw += dx * 0.009), (v.pitch = clamp(v.pitch + dy * 0.009, -1.5, 1.5)));
       else ((v.px += dx), (v.py += dy));
+      this.touch();
       this.draw();
     });
     const up = (e) => {
@@ -1671,6 +1825,7 @@ class Scene {
       else if ((e.key === 'Enter' || e.key === ' ') && this.focus !== undefined) this.recolor(this.focus);
       else return;
       e.preventDefault();
+      this.touch();
       this.draw();
     });
   }
@@ -1681,6 +1836,7 @@ class Scene {
   }
   zoom(f) {
     this.view.zoom = clamp(this.view.zoom * f, 0.3, 12);
+    this.touch();
     this.draw();
   }
 }

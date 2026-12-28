@@ -3,6 +3,7 @@ import globals from 'globals';
 
 const page = {
   Fermat: 'readonly',
+  Gpu: 'writable',
   AI: 'writable',
   Figures: 'writable',
   Lib: 'writable',
@@ -18,8 +19,8 @@ const page = {
 };
 
 const LAB =
-  `App Auto Blocks CROSS Cases Chat Conf Doc Figs Files Fit Formula GRAPHS GREEK HOMEWORK IDEAS Keep Labs Model PAL Plan Proof SOLIDS Answer Scene
-  Tex TexDoc applyConf ask$ copy dirty draftLab $ drawEditor esc lab letter menu net onLook rich selected setConf show texHtml toast touch uid under
+  `App Auto Blocks CROSS Cases Chat Conf Doc Figs Files Fit Formula GRAPHS GREEK HOMEWORK IDEAS Keep Labs Model PAL Painter Plan Proof SOLIDS Answer Scene
+  Tex TexDoc applyConf ask$ copy dirty draftLab $ drawEditor esc lab letter menu net onLook rich selected setConf show texHtml toast touch uid V3 under
   ticks clamp`.split(/\s+/);
 
 export default [
@@ -33,7 +34,7 @@ export default [
         'error',
         {
           caughtErrors: 'none',
-          varsIgnorePattern: '^(AI|Colors|Equations|Figures|Highlight|Lib|Local|Outline|Prompt|Settings|Theme|store)$',
+          varsIgnorePattern: '^(AI|Colors|Equations|Figures|Gpu|Highlight|Lib|Local|Outline|Prompt|Settings|Theme|store)$',
         },
       ],
     },
@@ -54,7 +55,11 @@ export default [
     files: ['app/lab/**', 'app/start.js'],
     /* every script of the Lab can use what the ones before it define */
     languageOptions: { globals: Object.fromEntries(LAB.map((name) => [name, 'writable'])) },
-    rules: { 'no-unused-vars': ['error', { vars: 'local', caughtErrors: 'none' }], 'no-irregular-whitespace': 'off', 'no-useless-assignment': 'off' },
+    rules: {
+      'no-unused-vars': ['error', { vars: 'local', caughtErrors: 'none' }],
+      'no-irregular-whitespace': 'off',
+      'no-useless-assignment': 'off',
+    },
   },
   { files: ['site/**'], languageOptions: { globals: globals.browser } },
   { files: ['app/**/*.mjs'], languageOptions: { sourceType: 'module' } },

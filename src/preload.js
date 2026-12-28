@@ -39,6 +39,8 @@ contextBridge.exposeInMainWorld('Fermat', {
   },
   /* 'start', 'reader' or 'lab' */
   go: (place) => ipcRenderer.send('go', place),
+  /* whether a graphics card draws the page */
+  gpu: () => ipcRenderer.invoke('gpu'),
   saveFile: (name, bytes) => ipcRenderer.invoke('save-file', name, bytes),
   savePDF: (name) => ipcRenderer.invoke('save-pdf', name),
   read: (path, from, to) => ipcRenderer.invoke('library:read', path, from, to),

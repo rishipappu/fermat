@@ -3,6 +3,7 @@ import * as pdfjsLib from './vendor/pdfjs/pdf.min.mjs';
 
 globalThis.pdfjsLib = pdfjsLib;
 for (const src of [
+  'gpu.js',
   'tips.js',
   'figures.js',
   'prompt.js',

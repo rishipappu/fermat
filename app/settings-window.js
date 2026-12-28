@@ -140,6 +140,8 @@ document.body.insertAdjacentHTML(
             <button type="button" class="ghost" id="upd">Check for updates</button>
             <p id="updn" role="status"></p>
           </div>
+          <h3 class="lab">Drawing</h3>
+          <p id="gpu"></p>
         </section>
       </div>
       <div class="end"><button class="pri" value="ok">Done</button></div>

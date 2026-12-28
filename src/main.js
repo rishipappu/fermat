@@ -33,6 +33,24 @@ protocol.registerSchemesAsPrivileged([
   { scheme: 'fermat', privileges: { standard: true, secure: true, supportFetchAPI: true, codeCache: true } },
 ]);
 
+/* Whether a real graphics card draws the page, as Chromium found it. It says nothing until it has looked. */
+const NOT_CARDS = [0, 0x1414, 0x1ae0]; /* unknown, Windows drawing in software, Chromium drawing in software */
+const hasGPU = new Promise((found) => {
+  if (!app.isPackaged && process.env.FERMAT_GPU) return found(process.env.FERMAT_GPU === '1');
+  const look = async () => {
+    const { webgl2, webgl, gpu_compositing } = app.getGPUFeatureStatus();
+    if (![webgl2 || webgl, gpu_compositing].every((s) => String(s).startsWith('enabled'))) return found(false);
+    const { gpuDevice = [] } = await app.getGPUInfo('basic').catch(() => ({}));
+    const used = gpuDevice.filter((d) => d.active);
+    found((used.length ? used : gpuDevice).some((d) => !NOT_CARDS.includes(d.vendorId)));
+  };
+  app.once('gpu-info-update', look);
+  setTimeout(look, 4000).unref();
+});
+
+/* what shows before the page is drawn */
+const DESK = () => (nativeTheme.shouldUseDarkColors ? '#170e11' : '#e8dfe1');
+
 let win;
 let store;
 let library;
@@ -146,8 +164,19 @@ function connect() {
   handle('labs:write-file', (key, bytes) => labs.writeFile(key, bytes));
   on('labs:remove-file', (key) => labs.removeFile(key));
   on('go', (place) => go(place));
+  handle('gpu', () => hasGPU);
   handle('save-file', (name, bytes) => saveAs(name, () => bytes));
-  handle('save-pdf', (name) => saveAs(`${name}.pdf`, () => win.webContents.printToPDF({ preferCSSPageSize: true, printBackground: true })));
+  handle('save-pdf', (name) =>
+    saveAs(`${name}.pdf`, async () => {
+      /* the margins of the paper get the color of the window */
+      win.setBackgroundColor('#ffffff');
+      try {
+        return await win.webContents.printToPDF({ preferCSSPageSize: true, printBackground: true });
+      } finally {
+        win.setBackgroundColor(DESK());
+      }
+    }),
+  );
 
   handle('library:list', () => library.list());
   handle('library:read', (file, from, to) => library.read(file, from, to));
@@ -244,7 +273,7 @@ async function createWindow() {
     minWidth: 560,
     minHeight: 480,
     show: false,
-    backgroundColor: nativeTheme.shouldUseDarkColors ? '#170e11' : '#e8dfe1',
+    backgroundColor: DESK(),
     autoHideMenuBar: true,
     icon: path.join(__dirname, '..', 'build', 'icon.png'),
     webPreferences: {

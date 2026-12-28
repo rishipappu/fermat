@@ -130,6 +130,7 @@ const Lib = (() => {
       t = pdfjsLib.getDocument({
         worker: engine(k),
         range,
+        enableHWA: Gpu.on,
         length: f.size,
         disableAutoFetch: true,
         disableStream: true,

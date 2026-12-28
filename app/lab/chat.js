@@ -487,13 +487,11 @@ ${FORMATS}
         );
         i.check = {
           of,
-          steps: j.steps
-            .slice(0, 8)
-            .map((s) => ({
-              verdict: ['ok', 'gap', 'wrong'].includes(s.verdict) ? s.verdict : 'gap',
-              quote: String(s.quote),
-              note: String(s.note),
-            })),
+          steps: j.steps.slice(0, 8).map((s) => ({
+            verdict: ['ok', 'gap', 'wrong'].includes(s.verdict) ? s.verdict : 'gap',
+            quote: String(s.quote),
+            note: String(s.note),
+          })),
         };
       } catch (e) {
         toast(Answer.why(e));

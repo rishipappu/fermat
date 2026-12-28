@@ -48,6 +48,7 @@ const Settings = (() => {
     await AI.refresh();
     draw();
     note('');
+    drawGpu();
     if (!$('settings').open) $('settings').showModal();
     const part = wanted || ($('bar').querySelector('.set.new') ? 'about' : AI.current().ready ? 'looks' : 'answers');
     show(part);
@@ -170,6 +171,14 @@ const Settings = (() => {
     api.onchange?.();
   });
 
+  /* what draws the pages and the models */
+  const drawGpu = () =>
+    Gpu.ready.then((on) => {
+      const name = Gpu.name();
+      $('gpu').textContent = on
+        ? `Fermat found your graphics card${name ? ` (${name})` : ''} and draws pages and models with it.`
+        : 'Fermat did not find a graphics card it can use, so your processor draws pages and models. Models get simpler while they move if that keeps them smooth.';
+    });
   /* the version, and what is happening with updates */
   const UPDATE = {
     idle: () => 'Fermat looks for a new version once a week and updates itself.',
