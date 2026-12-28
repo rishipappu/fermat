@@ -1,0 +1,147 @@
+/* The window that asks whether to open the Reader or the Lab. */
+:root {
+  --serif: 'STIX Two Text', Georgia, serif;
+}
+* {
+  box-sizing: border-box;
+  min-width: 0;
+}
+html,
+body {
+  height: 100%;
+}
+body {
+  margin: 0;
+  background: var(--rail);
+  color: var(--ink);
+  font:
+    15px/1.5 'Instrument Sans',
+    system-ui,
+    sans-serif;
+}
+button {
+  font: inherit;
+  color: inherit;
+  background: none;
+  cursor: pointer;
+}
+:focus-visible {
+  outline: 3px solid var(--focus);
+  outline-offset: 1px;
+}
+#start {
+  height: 100%;
+  overflow: auto;
+  display: grid;
+  place-content: center;
+  justify-items: center;
+  gap: 16px;
+  padding: 16px;
+  background: var(--rail);
+}
+#win {
+  width: min(620px, calc(100vw - 32px));
+  background: var(--panel);
+  border-radius: 12px;
+  box-shadow: 0 24px 70px #0008;
+  padding-bottom: 24px;
+  overflow: hidden;
+}
+#win header {
+  display: flex;
+  align-items: center;
+  gap: 9px;
+  height: 44px;
+  padding: 0 14px;
+  border-bottom: 1px solid var(--line);
+  font-weight: 600;
+}
+.ic {
+  width: 22px;
+  height: 22px;
+  stroke: none;
+}
+#win h1 {
+  font: 600 27px/1.15 var(--serif);
+  margin: 24px 24px 18px;
+}
+#pick {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 16px;
+  padding: 0 24px;
+}
+#pick > * {
+  display: flex;
+  flex-direction: column;
+  text-align: left;
+  text-decoration: none;
+  color: inherit;
+  padding: 0 0 16px;
+  border: 1px solid var(--edge);
+  border-radius: 11px;
+  overflow: hidden;
+}
+#pick > :hover {
+  background: var(--hover);
+  border-color: var(--focus);
+}
+#pick svg,
+#pick canvas {
+  width: 100%;
+  aspect-ratio: 240/150;
+  display: block;
+  stroke: none;
+  margin-bottom: 13px;
+}
+#wave {
+  background: #26111a;
+  color: #fff;
+  border: 0 solid #fff;
+  outline: 0 solid #fff3;
+}
+#pick b {
+  font: 600 21px/1.2 var(--serif);
+  padding: 0 16px 4px;
+}
+#pick span {
+  padding: 0 16px;
+  color: var(--soft);
+  line-height: 1.4;
+}
+
+#stay {
+  display: flex;
+  align-items: center;
+  gap: 9px;
+  margin: 18px 24px 0;
+  color: var(--soft);
+  font-size: 14px;
+}
+#stay input {
+  width: 17px;
+  height: 17px;
+  margin: 0;
+  flex: none;
+  accent-color: var(--btn);
+}
+@media (max-width: 520px) {
+  #win h1 {
+    font-size: 23px;
+    margin: 18px 16px 14px;
+  }
+  #pick {
+    padding: 0 16px;
+    gap: 10px;
+  }
+  #pick b,
+  #pick span {
+    padding-inline: 11px;
+  }
+  #pick span {
+    font-size: 14px;
+  }
+  #stay {
+    margin-inline: 16px;
+  }
+}

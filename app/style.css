@@ -1195,8 +1195,29 @@ select:is(#adf, #look, #hl, #hlc, #model, #service) {
   gap: 12px 24px;
   padding-right: 164px;
 }
-#lt > div:first-child {
+#lt > div:first-of-type {
   flex: 1 1 340px;
+}
+#tostart {
+  display: flex;
+  align-items: center;
+  gap: 3px;
+  min-height: 44px;
+  margin: 0 -8px 0 -12px;
+  padding: 0 12px 0 6px;
+  font-weight: 600;
+  color: var(--railtext);
+}
+#tostart:hover {
+  background: #ffffff1f;
+}
+#tostart svg {
+  width: 20px;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 2;
+  stroke-linecap: round;
+  stroke-linejoin: round;
 }
 #lt h1 {
   font: 600 34px/1 var(--f);

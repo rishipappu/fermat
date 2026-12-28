@@ -10,6 +10,7 @@ for (const src of [
   'equations.js',
   'ai.js',
   'local.js',
+  'settings-window.js',
   'settings.js',
   'library.js',
   'app.js',

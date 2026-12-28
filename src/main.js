@@ -2,13 +2,16 @@ const { app, BrowserWindow, Menu, dialog, ipcMain, net, protocol, session, shell
 const fs = require('node:fs/promises');
 const path = require('node:path');
 const { Store, writeSafely } = require('./store');
+const { Labs } = require('./labs');
 const { Library } = require('./library');
 const { Answers } = require('./ai');
 const { Local } = require('./local');
 const { Updates, findUpdater } = require('./updates');
 
 const PAGE = path.join(__dirname, '..', 'app');
-const HOME = 'fermat://app/index.html';
+const PLACES = { start: 'fermat://app/start.html', reader: 'fermat://app/index.html', lab: 'fermat://app/lab/index.html' };
+/* what the Lab can save outside its own folder */
+const TYPE_NAMES = { pdf: 'PDF', tex: 'LaTeX file', zip: 'LaTeX file with its figures' };
 const TYPES = {
   '.html': 'text/html; charset=utf-8',
   '.css': 'text/css; charset=utf-8',
@@ -33,6 +36,7 @@ protocol.registerSchemesAsPrivileged([
 let win;
 let store;
 let library;
+let labs;
 let answers;
 let updates;
 
@@ -68,6 +72,7 @@ const localFolder = (data) =>
 async function start() {
   const data = app.getPath('userData');
   store = new Store(path.join(data, 'library'));
+  labs = new Labs(path.join(data, 'labs'));
   matchTheme();
   const places = ['home', 'documents', 'desktop', 'downloads'].map((name) => app.getPath(name));
   library = new Library(path.join(data, 'textbooks.json'), {
@@ -89,7 +94,6 @@ async function start() {
   protocol.handle('fermat', servePage);
   session.defaultSession.setPermissionRequestHandler((_contents, permission, done) => done(permission === 'clipboard-sanitized-write'));
   connect();
-  Menu.setApplicationMenu(menu());
   createWindow();
   updates.start();
 }
@@ -129,6 +133,21 @@ function connect() {
     store.set(key, json);
     if (key === 'theme') matchTheme();
   });
+
+  /* the Lab saves before its page goes away, so these answer at once */
+  const now = (channel, run) =>
+    ipcMain.on(channel, (event, ...args) => {
+      event.returnValue = own(event) ? run(...args) : null;
+    });
+  now('labs:load', () => labs.load());
+  now('labs:save', (id, json) => labs.save(id, json));
+  on('labs:remove', (id) => labs.remove(id));
+  handle('labs:read-file', (key) => labs.readFile(key));
+  handle('labs:write-file', (key, bytes) => labs.writeFile(key, bytes));
+  on('labs:remove-file', (key) => labs.removeFile(key));
+  on('go', (place) => go(place));
+  handle('save-file', (name, bytes) => saveAs(name, () => bytes));
+  handle('save-pdf', (name) => saveAs(`${name}.pdf`, () => win.webContents.printToPDF({ preferCSSPageSize: true, printBackground: true })));
 
   handle('library:list', () => library.list());
   handle('library:read', (file, from, to) => library.read(file, from, to));
@@ -196,6 +215,26 @@ function connect() {
   on('open-key-page', (service) => shell.openExternal(answers.keyPage(service)));
 }
 
+/* the Reader, the Lab, or the window that asks which of them to open */
+function go(place) {
+  if (win && Object.hasOwn(PLACES, place)) win.loadURL(PLACES[place]);
+}
+const placeOf = (url) => Object.keys(PLACES).find((place) => url === PLACES[place]) || 'start';
+
+/* asks where to save a file. Resolves to the name it was given, or nothing when nobody chose one */
+async function saveAs(name, make) {
+  const safe = path.basename(String(name)).replace(/[<>:"/\\|?*\p{Cc}]/gu, '');
+  const type = path.extname(safe).slice(1);
+  if (!TYPE_NAMES[type]) throw new Error('Not allowed');
+  const { canceled, filePath } = await dialog.showSaveDialog(win, {
+    defaultPath: path.join(app.getPath('documents'), safe),
+    filters: [{ name: TYPE_NAMES[type], extensions: [type] }],
+  });
+  if (canceled || !filePath) return '';
+  await fs.writeFile(filePath, await make());
+  return path.basename(filePath);
+}
+
 async function createWindow() {
   const placeFile = path.join(app.getPath('userData'), 'window.json');
   const place = JSON.parse(await fs.readFile(placeFile, 'utf8').catch(() => '{}'));
@@ -221,6 +260,7 @@ async function createWindow() {
   win.webContents.setWindowOpenHandler(() => ({ action: 'deny' }));
   win.webContents.on('will-navigate', (event) => event.preventDefault());
   win.webContents.on('did-start-loading', () => answers.cancelAll());
+  win.webContents.on('did-navigate', (_event, url) => Menu.setApplicationMenu(menu(placeOf(url))));
   win.on('close', () => {
     const { width, height } = win.getNormalBounds();
     writeSafely(placeFile, JSON.stringify({ width, height, maximized: win.isMaximized() }));
@@ -230,13 +270,23 @@ async function createWindow() {
   win.on('closed', () => {
     win = null;
   });
-  win.loadURL(HOME);
+  const opens = store.load().opens;
+  go(['reader', 'lab'].includes(opens) ? opens : 'start');
 }
 
-function menu() {
+function menu(place) {
   const mac = process.platform === 'darwin';
   const command = (label, name, accelerator) => ({ label, accelerator, click: () => win?.webContents.send('command', name) });
   const settings = command('Settings…', 'settings', 'CmdOrCtrl+,');
+  const open = (label, to) => (place === to ? [] : [{ label, click: () => go(to) }]);
+  const reader = place === 'reader';
+  const lab = place === 'lab';
+  const zoom = [
+    command(lab ? 'Zoom in on the homework' : 'Zoom in', 'zoom-in', 'CmdOrCtrl+='),
+    command(lab ? 'Zoom out of the homework' : 'Zoom out', 'zoom-out', 'CmdOrCtrl+-'),
+    command('Actual size', 'zoom-reset', 'CmdOrCtrl+0'),
+    { type: 'separator' },
+  ];
   return Menu.buildFromTemplate([
     ...(mac
       ? [
@@ -245,8 +295,7 @@ function menu() {
             submenu: [
               { role: 'about' },
               { type: 'separator' },
-              settings,
-              { type: 'separator' },
+              ...(place === 'start' ? [] : [settings, { type: 'separator' }]),
               { role: 'hide' },
               { role: 'unhide' },
               { type: 'separator' },
@@ -258,9 +307,15 @@ function menu() {
     {
       label: '&File',
       submenu: [
-        command('Add a folder or textbook…', 'add', 'CmdOrCtrl+O'),
-        command('Back to the library', 'library', 'CmdOrCtrl+L'),
-        ...(mac ? [] : [{ type: 'separator' }, settings]),
+        ...(reader
+          ? [command('Add a folder or textbook…', 'add', 'CmdOrCtrl+O'), command('Back to the library', 'library', 'CmdOrCtrl+L')]
+          : []),
+        ...(lab ? [command('New lab…', 'new-lab', 'CmdOrCtrl+N'), command('Back to your labs', 'library', 'CmdOrCtrl+L')] : []),
+        ...(place === 'start' ? [] : [{ type: 'separator' }]),
+        ...open('Open the Reader', 'reader'),
+        ...open('Open the Lab', 'lab'),
+        ...open('Back to the start', 'start'),
+        ...(mac || place === 'start' ? [] : [{ type: 'separator' }, settings]),
         { type: 'separator' },
         { role: mac ? 'close' : 'quit' },
       ],
@@ -269,12 +324,8 @@ function menu() {
     {
       label: '&View',
       submenu: [
-        command('Find in this book', 'find', 'CmdOrCtrl+F'),
-        { type: 'separator' },
-        command('Zoom in', 'zoom-in', 'CmdOrCtrl+='),
-        command('Zoom out', 'zoom-out', 'CmdOrCtrl+-'),
-        command('Actual size', 'zoom-reset', 'CmdOrCtrl+0'),
-        { type: 'separator' },
+        ...(reader ? [command('Find in this book', 'find', 'CmdOrCtrl+F'), { type: 'separator' }] : []),
+        ...(place === 'start' ? [] : zoom),
         { role: 'togglefullscreen' },
         ...(app.isPackaged ? [] : [{ role: 'reload' }, { role: 'toggleDevTools' }]),
       ],

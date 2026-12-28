@@ -11,6 +11,7 @@ const Settings = (() => {
   function draw() {
     const s = AI.current();
     $('look').value = Theme.choice();
+    $('opens').value = ['reader', 'lab'].includes(store.get('opens')) ? store.get('opens') : 'ask';
     $('themes').querySelector(`[value=${Colors.choice()}]`).checked = true;
     drawHighlight();
     if (!AI.offers('local')) $('service').querySelector('[value=local]')?.remove();
@@ -96,6 +97,7 @@ const Settings = (() => {
 
   $('settings').querySelector('nav').onclick = (e) => e.target.dataset.part && show(e.target.dataset.part);
   $('look').addEventListener('change', () => Theme.set($('look').value));
+  $('opens').addEventListener('change', () => store.set('opens', $('opens').value));
   /* a small picture of the app in each theme, in light and in dark */
   const picture = (name, mode) =>
     `<span class="mini" data-colors="${name}" data-mode="${mode}"><i class="r"></i><i class="p"></i><i class="a"></i></span>`;

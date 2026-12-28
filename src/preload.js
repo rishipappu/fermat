@@ -28,6 +28,19 @@ contextBridge.exposeInMainWorld('Fermat', {
     renameBook: (from, book, title) => ipcRenderer.invoke('library:renameBook', from, book, title),
     removeBook: (from, book) => ipcRenderer.invoke('library:removeBook', from, book),
   },
+  labs: {
+    /* these wait for the answer, because the page may be about to close */
+    load: () => ipcRenderer.sendSync('labs:load'),
+    save: (id, json) => ipcRenderer.sendSync('labs:save', id, json),
+    remove: (id) => ipcRenderer.send('labs:remove', id),
+    readFile: (key) => ipcRenderer.invoke('labs:read-file', key),
+    writeFile: (key, bytes) => ipcRenderer.invoke('labs:write-file', key, bytes),
+    removeFile: (key) => ipcRenderer.send('labs:remove-file', key),
+  },
+  /* 'start', 'reader' or 'lab' */
+  go: (place) => ipcRenderer.send('go', place),
+  saveFile: (name, bytes) => ipcRenderer.invoke('save-file', name, bytes),
+  savePDF: (name) => ipcRenderer.invoke('save-pdf', name),
   read: (path, from, to) => ipcRenderer.invoke('library:read', path, from, to),
   ai: {
     status: () => ipcRenderer.invoke('ai:status'),

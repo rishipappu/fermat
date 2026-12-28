@@ -1,0 +1,280 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <title>Fermat Lab</title>
+    <link rel="icon" href="../icon.svg" type="image/svg+xml" />
+    <meta name="viewport" content="width=device-width,initial-scale=1" />
+    <meta
+      http-equiv="Content-Security-Policy"
+      content="default-src 'none'; script-src 'self' 'wasm-unsafe-eval'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; font-src 'self' data:; connect-src 'self'; worker-src 'self' blob:; form-action 'none'; base-uri 'none'"
+    />
+    <link rel="stylesheet" href="../vendor/fonts.css" />
+    <link rel="stylesheet" href="../vendor/fonts-code.css" />
+    <link rel="stylesheet" href="../vendor/katex/katex.min.css" />
+    <script src="../early.js"></script>
+    <link rel="stylesheet" href="../themes.css" />
+    <link rel="stylesheet" href="style.css" />
+  </head>
+  <body>
+    <div id="app">
+      <header id="bar">
+        <button id="back" class="lk">
+          <svg viewBox="0 0 24 24"><path d="M15 5l-7 7 7 7" /></svg><span></span>
+        </button>
+        <div id="bt">
+          <div><b id="bn" role="heading" aria-level="1"></b><time id="ls"></time></div>
+          <span id="bd"></span>
+        </div>
+        <div id="labbar">
+          <button id="det" class="ib" aria-label="Edit title and description" title="Edit title and description">
+            <svg viewBox="0 0 24 24"><path d="M4 20l1-5L16.500 3.500l4 4L9 19z M14 6l4 4" /></svg></button
+          ><button id="save" class="ib">
+            <svg viewBox="0 0 24 24"><path d="M5 4h11l4 4v12H4V5a1 1 0 0 1 1-1zM8 4v5h7V4M7.500 20v-6.500h9V20" /></svg>
+          </button>
+          <div id="cols" role="group" aria-label="Columns to show">
+            <button data-c="doc" title="Homework" aria-label="Homework">
+              <svg viewBox="0 0 24 24">
+                <rect class="f" x="2" y="4" width="6" height="16" />
+                <rect x="2" y="4" width="20" height="16" rx="2" /></svg
+              ><span>Homework</span></button
+            ><button data-c="side" title="Tools" aria-label="Tools">
+              <svg viewBox="0 0 24 24">
+                <rect class="f" x="9" y="4" width="6" height="16" />
+                <rect x="2" y="4" width="20" height="16" rx="2" /></svg
+              ><span>Tools</span></button
+            ><button data-c="mid" title="Work" aria-label="Work">
+              <svg viewBox="0 0 24 24">
+                <rect class="f" x="16" y="4" width="6" height="16" />
+                <rect x="2" y="4" width="20" height="16" rx="2" /></svg
+              ><span>Work</span>
+            </button>
+          </div>
+          <button id="ask" class="gh" aria-expanded="false" aria-controls="talk" title="Ask the assistant (Ctrl+K)">
+            <svg viewBox="0 0 24 24"><path d="M4 5h16v11H11l-4 4v-4H4z" /></svg><span>Ask</span><i></i>
+          </button>
+        </div>
+        <button id="aa" class="ib" title="Switch between serif and sans" aria-label="Switch between serif and sans">Aa</button>
+        <button id="th" class="ib">
+          <svg viewBox="0 0 24 24">
+            <path class="moon" d="M20 14.500A8 8 0 0 1 9.500 4 8 8 0 1 0 20 14.500z" />
+            <g class="sun">
+              <circle cx="12" cy="12" r="4" />
+              <path
+                d="M12 3v2M12 19v2M3 12h2M19 12h2M5.600 5.600l1.500 1.500M16.900 16.900l1.500 1.500M18.400 5.600l-1.500 1.500M7.100 16.900l-1.500 1.500"
+              />
+            </g>
+          </svg>
+        </button>
+        <button id="set" class="ib set" title="Settings" aria-label="Settings">
+          <svg viewBox="0 0 24 24">
+            <path d="M4 7h9M19 7h1M4 17h1M11 17h9" />
+            <circle cx="16" cy="7" r="2.600" />
+            <circle cx="8" cy="17" r="2.600" />
+          </svg>
+        </button>
+        <button id="net" class="ib"><i></i></button>
+      </header>
+
+      <section id="home" aria-label="Your labs">
+        <div id="hh">
+          <h2>Your labs</h2>
+          <label class="sr" for="hq">Search labs</label><input id="hq" type="search" placeholder="Search labs" autocomplete="off" /><button
+            class="pri"
+            id="new"
+          >
+            New lab
+          </button>
+        </div>
+        <div id="cards"></div>
+        <p id="hm" role="status"></p>
+      </section>
+
+      <div id="lab" hidden>
+        <section id="doc" aria-label="Homework">
+          <div id="dh" role="toolbar" aria-label="Problem"></div>
+          <div id="dv">
+            <div id="page" tabindex="0" aria-label="Document"><div id="pin"></div></div>
+            <div id="rail">
+              <div id="trk">
+                <i id="past"></i>
+                <div
+                  id="knob"
+                  role="scrollbar"
+                  tabindex="0"
+                  aria-controls="page"
+                  aria-orientation="vertical"
+                  aria-label="Scroll the document"
+                  aria-valuemin="0"
+                  aria-valuemax="100"
+                ></div>
+              </div>
+            </div>
+          </div>
+        </section>
+        <aside id="side" aria-label="Tools"><section id="tool"></section></aside>
+        <section id="mid" aria-label="Work">
+          <div id="tabs"></div>
+          <div id="tiles"></div>
+          <div id="m-model" class="pane" hidden>
+            <div id="ml"></div>
+            <form id="ff">
+              <math-field id="fx" aria-label="Expression"></math-field><label class="sr" for="eg">Insert an example</label
+              ><select id="eg"></select
+              ><button class="pri">Add expression</button>
+              <p id="fe" role="alert"></p>
+            </form>
+            <div id="stage">
+              <canvas id="cv" tabindex="0" role="img"></canvas>
+              <div id="wait" hidden></div>
+              <div id="zoom">
+                <button id="zi" aria-label="Zoom in" title="Zoom in">
+                  <svg viewBox="0 0 24 24"><path d="M6 12h12M12 6v12" /></svg></button
+                ><button id="zo" aria-label="Zoom out" title="Zoom out">
+                  <svg viewBox="0 0 24 24"><path d="M6 12h12" /></svg></button
+                ><button id="zr" aria-label="Reset view" title="Reset view">
+                  <svg viewBox="0 0 24 24"><path d="M5 12a7 7 0 1 0 2.500-5.400M5 4v4.500h4.500" /></svg>
+                </button>
+              </div>
+              <p id="hint"></p>
+            </div>
+            <div id="ro" role="status"></div>
+          </div>
+          <div id="m-proof" class="pane" hidden></div>
+          <div id="m-plan" class="pane" hidden></div>
+          <div id="m-cases" class="pane" hidden></div>
+        </section>
+        <div class="grip" id="g1" role="separator" aria-orientation="vertical" tabindex="0" aria-label="Homework column width"></div>
+        <div class="grip" id="g2" role="separator" aria-orientation="vertical" tabindex="0" aria-label="Tools column width"></div>
+      </div>
+      <section id="talk" aria-label="Assistant" hidden>
+        <header>
+          <b>Assistant</b><span id="tw"></span
+          ><button class="ib" id="tx" aria-label="Close the assistant" title="Close (Esc)">
+            <svg viewBox="0 0 24 24"><path d="M7 7l10 10M17 7L7 17" /></svg>
+          </button>
+        </header>
+        <div id="log"></div>
+        <div id="quote" hidden>
+          <span></span><button id="qs" class="gh">Show this</button
+          ><button id="qx" class="ib" aria-label="Remove passage" title="Remove passage">
+            <svg viewBox="0 0 24 24"><path d="M7 7l10 10M17 7L7 17" /></svg>
+          </button>
+        </div>
+        <form id="af">
+          <div
+            id="at"
+            class="empty"
+            contenteditable="true"
+            role="textbox"
+            aria-multiline="true"
+            aria-label="Message the assistant"
+            data-ph=""
+          ></div>
+          <button type="button" id="eqb" aria-label="Add an equation" title="Add an equation (or type $)">
+            <svg viewBox="0 0 28 24" aria-hidden="true"><path d="M2 13h3l3.500 7L13 4h13M17 11l6 7M23 11l-6 7" /></svg></button
+          ><button id="as" aria-label="Send" title="Send">
+            <svg viewBox="0 0 24 24"><path d="M12 19V5M5.500 11.500L12 5l6.500 6.500" /></svg>
+          </button>
+        </form>
+      </section>
+      <div id="near" role="toolbar" aria-label="Selected passage" hidden>
+        <button data-w="ask">Ask about this</button><button data-w="see">Show this</button>
+      </div>
+      <div id="toast" role="status" hidden><span></span><button>Undo</button></div>
+    </div>
+
+    <div id="texbox">
+      <div id="pt" role="toolbar" aria-label="LaTeX">
+        <button data-x="b" class="ib" title="Bold (Ctrl+B)" aria-label="Bold"><b>B</b></button
+        ><button data-x="i" class="ib" title="Emphasis (Ctrl+I)" aria-label="Emphasis"><i>I</i></button
+        ><button data-x="m" class="ib" title="Math in the line (type $)" aria-label="Math in the line">
+          <svg viewBox="0 0 28 24"><path d="M2 13h3l3.500 7L13 4h13M17 11l6 7M23 11l-6 7" /></svg></button
+        ><button data-x="ul" class="ib" title="Bullets" aria-label="Bullets">
+          <svg viewBox="0 0 24 24"><path d="M9 6h11M9 12h11M9 18h11M4 6h.010M4 12h.010M4 18h.010" /></svg></button
+        ><button data-x="ol" class="ib" title="Numbers" aria-label="Numbers">
+          <svg viewBox="0 0 24 24">
+            <path d="M10 6h10M10 12h10M10 18h10M4 4.500l1.500-.8V8M4 14.500c.3-1.600 2.600-1.300 2.300.2L4 18h2.500" />
+          </svg>
+        </button>
+        <button id="ib" class="gh" aria-haspopup="menu">Insert</button>
+      </div>
+      <p id="smp" hidden>This sample problem comes with a proof you can try. <button class="lk">Use the sample proof</button></p>
+      <div id="te">
+        <div id="tew">
+          <pre id="thl"></pre>
+          <label class="sr" for="tsrc">Your proof in LaTeX</label
+          ><textarea
+            id="tsrc"
+            spellcheck="false"
+            autocapitalize="off"
+            autocomplete="off"
+            placeholder="Write your proof in LaTeX"
+          ></textarea>
+        </div>
+      </div>
+      <div class="grip" id="g4" role="separator" aria-orientation="horizontal" tabindex="0" aria-label="Proof assistant height"></div>
+      <section id="pa" aria-label="Proof assistant">
+        <div id="pat">
+          <b>Proof assistant</b><button id="pah" class="gh" data-t="Hint">Hint</button
+          ><button id="pac" class="gh" data-t="Check my proof">Check my proof</button
+          ><button id="pax" class="ib">
+            <svg viewBox="0 0 24 24"><path d="M6 9l6 6 6-6" /></svg>
+          </button>
+        </div>
+        <div id="pab" aria-live="polite"></div>
+      </section>
+    </div>
+    <div id="viewbox">
+      <div id="vt">
+        <button id="verr" aria-expanded="false" aria-controls="verrs" hidden></button><span class="gap"></span
+        ><button id="exb" class="pri" aria-haspopup="menu">Export</button>
+      </div>
+      <ul id="verrs" hidden></ul>
+      <div id="pv" tabindex="0" aria-label="Rendered proof"><article class="paper"></article></div>
+    </div>
+    <div id="menu" popover role="menu"></div>
+    <div id="comp" popover="manual" role="listbox" aria-label="LaTeX commands"></div>
+    <div id="plist" popover aria-label="Problems"></div>
+    <div id="dset" popover aria-label="Document settings"></div>
+    <dialog id="dlg"><form method="dialog"></form></dialog>
+    <input type="file" id="file" accept=".pdf,.txt,.md,.tex,application/pdf,text/plain" hidden /><input
+      type="file"
+      id="pfile"
+      accept="image/*"
+      hidden
+    /><input type="file" id="ffile" accept=".ttf,.otf,.woff,.woff2" hidden />
+
+    <svg width="0" height="0" style="position: absolute" aria-hidden="true">
+      <symbol id="logo" viewBox="0 0 1024 1024">
+        <rect width="1024" height="1024" rx="226" fill="#8c1a3a" />
+        <path
+          fill="#fff"
+          d="M252 206H772V404H716C704 318 664 276 580 276H464V470H520C574 470 592 446 600 392H652V618H600C592 564 574 540 520 540H464V700C464 738 482 752 548 758V818H252V758C310 752 326 738 326 700V324C326 286 310 272 252 266Z"
+        />
+      </symbol>
+    </svg>
+    <script src="../vendor/katex/katex.min.js"></script>
+    <script src="../vendor/mathlive.min.js"></script>
+    <script src="../ai.js"></script>
+    <script src="../local.js"></script>
+    <script src="../settings-window.js"></script>
+    <script src="../settings.js"></script>
+    <script src="math.js"></script>
+    <script src="latex.js"></script>
+    <script src="fit.js"></script>
+    <script src="scene.js"></script>
+    <script src="homework.js"></script>
+    <script src="base.js"></script>
+    <script src="automath.js"></script>
+    <script src="document.js"></script>
+    <script src="texdoc.js"></script>
+    <script src="proof.js"></script>
+    <script src="model.js"></script>
+    <script src="cases.js"></script>
+    <script src="plan.js"></script>
+    <script src="../prompt.js"></script>
+    <script src="chat.js"></script>
+    <script src="app.js"></script>
+  </body>
+</html>

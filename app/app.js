@@ -2103,6 +2103,7 @@ Open section: ${t ? t[1] : ''}. Open page: ${label(n.page)}.
   addEventListener('online', net);
   addEventListener('offline', net);
   $('lbtn').onclick = $('lbar').onclick = showLib;
+  $('tostart').onclick = () => Fermat.go('start');
   net();
   later(() => libs().then(() => Lib.refresh()));
   /* a book's file has a new name, so what was saved for it goes along */

@@ -3,7 +3,21 @@
 const fs = require('node:fs');
 const path = require('node:path');
 
-const KEYS = ['notes', 'edits', 'shelf', 'font', 'outlines', 'theme', 'view', 'highlight', 'highlightregular', 'colors', 'closed'];
+const KEYS = [
+  'notes',
+  'edits',
+  'shelf',
+  'font',
+  'outlines',
+  'theme',
+  'view',
+  'highlight',
+  'highlightregular',
+  'colors',
+  'closed',
+  'opens',
+  'lab',
+];
 
 class Store {
   constructor(dir) {
