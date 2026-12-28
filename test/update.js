@@ -26,7 +26,7 @@ function serve() {
   return new Promise((ok) => server.listen(8123, '127.0.0.1', () => ok(server)));
 }
 
-async function open(data) {
+async function open(data, { first = false } = {}) {
   const args = [`--user-data-dir=${data}`, ...(process.getuid?.() === 0 ? ['--no-sandbox'] : [])];
   const app = await _electron.launch({ executablePath: program, args, timeout: 60000 });
   app.process().stdout.on('data', (d) => process.stdout.write(d));
@@ -34,7 +34,12 @@ async function open(data) {
   const page = await app.firstWindow();
   page.setDefaultTimeout(180000);
   await page.waitForSelector('text=Your textbooks will');
+  if (first) {
+    await page.click('#heg');
+    await page.waitForSelector('#hello', { state: 'hidden' });
+  }
   await page.click('#lt .set');
+  await page.click('[data-part=about]');
   await page.waitForSelector('#settings[open]');
   return { app, page, now: await app.evaluate(({ app }) => app.getVersion()) };
 }
@@ -72,7 +77,7 @@ async function main() {
   const data = await tempDir();
   try {
     /* a version that was never checked looks for an update by itself */
-    const { app, page, now } = await open(data);
+    const { app, page, now } = await open(data, { first: true });
     assert.equal(now, '0.0.1');
     await page.waitForSelector(`#updn >> text=Version ${version} is ready`);
     assert.equal(await page.innerText('#ver'), 'Fermat 0.0.1');
@@ -98,6 +103,7 @@ async function main() {
     await next.app.close();
   } finally {
     closeAll();
+    for (let i = 0; i < 40 && running().length; i++) await sleep(250);
     server.close();
     fs.rmSync(data, { recursive: true, force: true, maxRetries: 20, retryDelay: 250 });
   }

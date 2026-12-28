@@ -59,7 +59,7 @@ app.on('before-quit', () => store?.flush());
 app.on('will-quit', () => answers?.local.stop());
 
 /* The model is gigabytes, so on Windows it stays out of the folder that some networks copy between computers.
-   The uninstaller removes it from there. */
+   Uninstalling leaves it there, and Settings can delete it. */
 const localFolder = (data) =>
   process.platform === 'win32' && app.isPackaged ? path.join(process.env.LOCALAPPDATA, 'fermat-model') : path.join(data, 'model');
 
