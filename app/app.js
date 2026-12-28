@@ -1833,7 +1833,6 @@ Open section: ${t ? t[1] : ''}. Open page: ${label(n.page)}.
   }
   async function openBook(it, noteId) {
     const tk = ++opening;
-    Colors.reading(it.tone);
     shell(it);
     let b;
     try {
@@ -1969,7 +1968,6 @@ Open section: ${t ? t[1] : ''}. Open page: ${label(n.page)}.
   }
   function showLib() {
     opening++;
-    Colors.reading();
     still(false);
     save();
     closeBook();

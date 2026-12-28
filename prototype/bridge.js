@@ -1,7 +1,7 @@
 /* The browser version of the bridge in src/preload.js, for the prototype on claude.ai.
    Notes and settings stay in this browser, books come from file pickers, and Claude answers without a key. */
 {
-  const KEYS = ['notes', 'edits', 'shelf', 'font', 'outlines', 'theme', 'view', 'highlight', 'highlightregular', 'colors', 'matchfolder'];
+  const KEYS = ['notes', 'edits', 'shelf', 'font', 'outlines', 'theme', 'view', 'highlight', 'highlightregular', 'colors', 'closed'];
   /* where earlier versions of the prototype kept the same things */
   const OLD = { notes: 'fermat-proto-2', edits: 'fermat-library-edits', outlines: 'fermat-outlines', font: 'fermat-font' };
   const read = (key) => {
@@ -38,7 +38,7 @@
   /* path -> { file, name }, for paths inside the pretend books folder, such as 'Algebra/groups.pdf' */
   const files = new Map();
   const PLACES = ['Documents/Fermat', 'D:/School/Textbooks', 'Dropbox/Fermat'];
-  /* folders: name -> title color */
+  /* folders: name -> true */
   let disk = { root: null, folders: {} };
   let place = 0;
   let old = [];
@@ -78,9 +78,9 @@
     const names = Object.keys(disk.folders).sort((a, b) => a.localeCompare(b, undefined, { numeric: true }));
     const books = (id) =>
       [...files].filter(([path]) => parts(path)[0] === id).map(([path, v]) => ({ path, name: v.name, size: v.file.size }));
-    const folders = names.map((id) => ({ id, name: id, color: disk.folders[id], books: books(id) }));
+    const folders = names.map((id) => ({ id, name: id, books: books(id) }));
     const loose = books('');
-    if (loose.length) folders.push({ id: '', name: 'Not in a folder', color: '', books: loose });
+    if (loose.length) folders.push({ id: '', name: 'Not in a folder', books: loose });
     return { root: disk.root, problem: '', folders, changed: false };
   }
   const changed = () => {
@@ -105,7 +105,7 @@
   const inFolder = (id) => [...files].filter(([path]) => parts(path)[0] === id);
   const make = (name) => {
     const id = free(safeName(name), Object.keys(disk.folders));
-    disk.folders[id] = '';
+    disk.folders[id] = true;
     return id;
   };
   const target = ({ folder, name }) => (name === undefined ? folder : make(name));
@@ -201,7 +201,7 @@
       if (bring)
         for (const [name, file] of old) {
           const id = safeName(name);
-          disk.folders[id] ??= '';
+          disk.folders[id] = true;
           put(file, file.name, id);
         }
       old = [];
@@ -229,13 +229,12 @@
       const others = Object.keys(disk.folders).filter((f) => f !== id);
       const now = free(safeName(name), others);
       if (now !== id) {
-        const color = disk.folders[id];
         for (const [path, v] of inFolder(id)) {
           files.delete(path);
           files.set(now + path.slice(id.length), v);
         }
         delete disk.folders[id];
-        disk.folders[now] = color;
+        disk.folders[now] = true;
       }
       return { folder: now, library: changed() };
     },
@@ -243,10 +242,6 @@
     removeFolder: async (id) => {
       for (const [path] of inFolder(id)) files.delete(path);
       delete disk.folders[id];
-      return changed();
-    },
-    colorFolder: async (id, color) => {
-      disk.folders[id] = color;
       return changed();
     },
     openFolder: async () => 'prototype',

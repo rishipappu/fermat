@@ -1,5 +1,5 @@
 /* Color themes. Each one is the same design in another hue, for light and for dark. An element with both attributes
-   shows that theme inside it, which is how Settings draws its previews. The names match the folder title colors. */
+   shows that theme inside it, which is how Settings draws its previews. */
 :root,
 [data-colors='burgundy'] {
   --desk: #e8dfe1;
@@ -432,29 +432,4 @@
   --night: #17191b;
   --toast: #edeeef;
   --toastink: #17191b;
-}
-/* folder title colors */
-[data-tone='burgundy'] {
-  --tone: light-dark(#8c1a3a, #f5a6b8);
-}
-[data-tone='copper'] {
-  --tone: light-dark(#7f3500, #edb094);
-}
-[data-tone='olive'] {
-  --tone: light-dark(#505300, #c3c58b);
-}
-[data-tone='forest'] {
-  --tone: light-dark(#005f2d, #9dcea6);
-}
-[data-tone='teal'] {
-  --tone: light-dark(#035a5a, #88cfcc);
-}
-[data-tone='blue'] {
-  --tone: light-dark(#004c98, #93c4fc);
-}
-[data-tone='violet'] {
-  --tone: light-dark(#5c3391, #c6b3f6);
-}
-[data-tone='graphite'] {
-  --tone: light-dark(#484e58, #bbc0c7);
 }

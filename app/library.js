@@ -13,6 +13,8 @@ const Lib = (() => {
     folders = [],
     editing = null /* the book whose details are being changed, as 'folder id|book id' */,
     naming = null /* the folder being renamed */,
+    only = null /* the one folder that is shown, or null for all of them */,
+    closed = new Set(store.get('closed') || []) /* folders whose textbooks are folded away */,
     popup = { mode: 'add', items: [] } /* what the pop-up is open for: 'add', 'move' or 'new' */,
     root = '',
     trouble = '' /* why the library cannot be listed */,
@@ -440,30 +442,30 @@ const Lib = (() => {
     NEW = '/new';
   const PENCIL = 'M4 20l1-5L16.500 3.500l4 4L9 19z M14 6l4 4',
     TRASH = 'M4 7h16M9 7V4h6v3M6.500 7l1 13h9l1-13M10 11v5.500M14 11v5.500',
-    DROP = 'M12 3.500c3.500 4 6 7 6 10.500a6 6 0 0 1-12 0c0-3.500 2.500-6.500 6-10.500z',
     OPEN = 'M3.500 18.500v-13h6l2 2.500h7.500v3M3.500 18.500l3-7.500h15l-3 7.500z',
     svg = (d) => `<svg viewBox="0 0 24 24" aria-hidden="true"><path d="${d}"/></svg>`,
     icon = (what, name, tip, d) => `<button class="ed1" data-a="${what}" aria-label="${esc(name)}" title="${esc(tip)}">${svg(d)}</button>`;
   const HEAD = `<div class="bh" aria-hidden="true">${['Cover', 'Title', 'Author', 'Published', 'Edition', 'Notes', ''].map((t) => `<span>${t}</span>`).join('')}</div>`;
   const count = (n) => (n === 1 ? '1 textbook' : n + ' textbooks');
-  function section(f, books, q) {
+  function section(f, books, q, folds) {
     const act = (what, name, tip, d) => `<button data-f="${what}" aria-label="${esc(name)}" title="${tip}">${svg(d)}</button>`;
+    const open = !folds || !closed.has(f.id);
     /* books beside the folders are listed too, but there is no folder to change */
-    const own = f.id
-      ? act('rename', `Rename ${f.name}`, 'Rename folder', PENCIL) + act('color', `Title color of ${f.name}`, 'Title color', DROP)
-      : '';
+    const own = f.id ? act('rename', `Rename ${f.name}`, 'Rename folder', PENCIL) : '';
     const title =
       naming === f.id
         ? `<form class="fn"><label class="sr" for="fname">Folder name</label><input id="fname" value="${esc(f.name)}" maxlength="80" autocomplete="off"><button class="pri">Save</button><button type="button" class="ghost" data-f="cancel">Cancel</button></form>`
-        : `<h3>${esc(f.name)}</h3>${own}${act('open', `Open ${f.name} in ${FILES}`, `Open in ${FILES}`, OPEN)}${
+        : `<h3>${folds ? `<button data-f="fold" class="fb" aria-expanded="${open}">${svg('M9 6l6 6-6 6')}${esc(f.name)}</button>` : esc(f.name)}</h3>${own}${act('open', `Open ${f.name} in ${FILES}`, `Open in ${FILES}`, OPEN)}${
             f.id ? act('remove', `Move ${f.name} to the ${BIN}`, `Move to the ${BIN}`, TRASH) : ''
           }<small>${q ? `${books.length} of ${count(f.ids.length)}` : count(f.ids.length)}</small>`;
-    return `<section class="fo" data-id="${esc(f.id)}" data-tone="${esc(f.color)}" aria-label="${esc(f.name)}"><div class="fh">${title}</div>${
-      books.length
-        ? `${HEAD}<div class="bks">${books.map((it) => row(it, f)).join('')}</div>`
-        : f.ids.length
-          ? ''
-          : '<p class="nf">There are no textbooks in this folder.</p>'
+    return `<section class="fo" data-id="${esc(f.id)}" aria-label="${esc(f.name)}"><div class="fh">${title}</div>${
+      !open
+        ? ''
+        : books.length
+          ? `<div class="bks">${books.map((it) => row(it, f)).join('')}</div>`
+          : f.ids.length
+            ? ''
+            : '<p class="nf">There are no textbooks in this folder.</p>'
     }</section>`;
   }
   const folderOf = (el) => folders.find((f) => f.id === el.closest('.fo').dataset.id);
@@ -482,12 +484,12 @@ const Lib = (() => {
         )}<div><small>A new title also renames the PDF.</small><button class="pri">Save details</button> <button type="button" class="ghost" data-a="cancel">Cancel</button></div></form></div>`;
     const o = it.bad ? 'disabled' : '',
       c = api.notes(it.id).length;
-    return `<div class="bk" data-id="${esc(it.id)}"><button class="cv${it.cover || it.done ? '' : ' sk'}" data-a="open" ${o} tabindex="-1" aria-hidden="true">${it.cover ? `<img src="${esc(it.cover)}" alt="" loading="lazy" decoding="async">` : ''}</button><div><div class="tt"><a class="bt" ${it.bad ? '' : 'href="#" data-a="open"'}>${esc(it.title)}</a> <span class="bi">${icon('edit', `Edit details of ${it.title}`, 'Edit details', PENCIL)}${icon('move', `Move ${it.title} to another folder`, 'Move to another folder', 'M3 19V5h6.500l2 2.500H21V19zM8 13.300h7.500M12.500 10.300l3 3-3 3')}${icon('remove', `Move ${it.title} to the ${BIN}`, `Move to the ${BIN}`, TRASH)}</span></div><small>${esc(it.bad || it.note || (it.count ? it.count + ' pages' : 'Loading…'))}</small></div><span data-k="By">${val(it.author, it)}</span><span data-k="Published">${val(it.year, it)}</span><span data-k="Edition">${val(it.edition, it)}</span><span data-k="Notes">${c ? `<button class="ghost nb" data-a="notes" ${o} aria-label="View ${c === 1 ? '1 note' : c + ' notes'}">${c === 1 ? '1 note' : c + ' notes'}</button>` : '<span class="nf">None</span>'}</span><div class="bx"><button class="pri" data-a="open" ${o}>Read</button></div></div>`;
+    return `<div class="bk" data-id="${esc(it.id)}"><button class="cv${it.cover || it.done ? '' : ' sk'}" data-a="open" ${o} tabindex="-1" aria-hidden="true">${it.cover ? `<img alt="" loading="lazy" decoding="async">` : ''}</button><div><div class="tt"><a class="bt" ${it.bad ? '' : 'href="#" data-a="open"'}>${esc(it.title)}</a> <span class="bi">${icon('edit', `Edit details of ${it.title}`, 'Edit details', PENCIL)}${icon('move', `Move ${it.title} to another folder`, 'Move to another folder', 'M3 19V5h6.500l2 2.500H21V19zM8 13.300h7.500M12.500 10.300l3 3-3 3')}${icon('remove', `Move ${it.title} to the ${BIN}`, `Move to the ${BIN}`, TRASH)}</span></div><small${it.bad || it.note || !it.count ? '' : ' class="pg"'}>${esc(it.bad || it.note || (it.count ? it.count + ' pages' : 'Loading…'))}</small></div><span data-k="By">${val(it.author, it)}</span><span data-k="Published">${val(it.year, it)}</span><span data-k="Edition">${val(it.edition, it)}</span><span data-k="Notes">${c ? `<button class="ghost nb" data-a="notes" ${o} aria-label="View ${c === 1 ? '1 note' : c + ' notes'}">${c === 1 ? '1 note' : c + ' notes'}</button>` : '<span class="nf">None</span>'}</span><div class="bx"><button class="pri" data-a="open" ${o}>Read</button></div></div>`;
   }
   /* remember details and covers, so the list is complete as soon as the app opens */
   function remember() {
     const small = async (i) => {
-      if (!i.cover?.startsWith('data:')) return i.cover || '';
+      if (i.small || !i.cover?.startsWith('data:')) return i.cover || '';
       const m = new Image();
       m.src = i.cover;
       await m.decode();
@@ -495,9 +497,10 @@ const Lib = (() => {
       c.width = Math.min(COVER, m.width);
       c.height = Math.round((c.width * m.height) / m.width);
       c.getContext('2d').drawImage(m, 0, 0, c.width, c.height);
-      return c.toDataURL('image/jpeg', 0.7);
+      i.small = true;
+      return (i.cover = c.toDataURL('image/jpeg', 0.7));
     };
-    const l = items.filter((i) => !i.bad && i.count).slice(0, 500);
+    const l = items.filter((i) => !i.bad && i.count).slice(0, 1000);
     Promise.all(
       l.map(async (i) => ({
         id: i.id,
@@ -599,22 +602,49 @@ const Lib = (() => {
     const q = $('lq').value.trim().toLowerCase(),
       k = $('ls').value,
       last = (s) => (s || '\uffff').split(',')[0].split(' ').at(-1);
-    const l = items
-      .filter((i) => !q || [i.title, i.author, i.year, i.edition].join(' ').toLowerCase().includes(q))
-      .sort((a, b) =>
-        k === 'year'
-          ? (+b.year || 0) - (+a.year || 0)
-          : k === 'author'
-            ? last(a.author).localeCompare(last(b.author))
-            : a.title.replace(/^(a|an|the)\s/i, '').localeCompare(b.title.replace(/^(a|an|the)\s/i, '')),
-      );
+    const words = q.split(/\s+/).filter(Boolean),
+      has = (text) => words.every((w) => text.toLowerCase().includes(w));
+    const l = [...items].sort((a, b) =>
+      k === 'year'
+        ? (+b.year || 0) - (+a.year || 0)
+        : k === 'author'
+          ? last(a.author).localeCompare(last(b.author))
+          : a.title.replace(/^(a|an|the)\s/i, '').localeCompare(b.title.replace(/^(a|an|the)\s/i, ''), undefined, { numeric: true }),
+    );
     $('bl').innerHTML =
       folders
-        .map((f) => [f, l.filter((i) => f.ids.includes(i.id))])
-        .filter(([f, books]) => !q || books.length || naming === f.id)
-        .map(([f, books]) => section(f, books, q))
+        /* a search looks in every folder, and finds folders by name with all that is in them */
+        .filter((f) => q || only === null || f.id === only)
+        .map((f) => {
+          const ids = new Set(f.ids);
+          return [f, l.filter((i) => ids.has(i.id) && (!q || has([f.name, i.title, i.author, i.year, i.edition].join(' '))))];
+        })
+        .filter(([f, books]) => !q || books.length || has(f.name) || naming === f.id)
+        .map(([f, books]) => section(f, books, q, !q && only === null))
         .join('') ||
-      `<p class="nf">${esc(trouble || (folders.length ? 'No textbooks match.' : 'Your textbooks will be listed here.'))}</p>`;
+      `<p class="nf">${esc(trouble || (folders.length ? 'No textbooks or folders match.' : 'Your textbooks will be listed here.'))}</p>`;
+    if ($('bl').querySelector('.bks')) $('bl').insertAdjacentHTML('afterbegin', HEAD);
+    paint($('bl'));
+    drawFolders(q);
+  }
+  /* covers are long, so they are handed over as they are and not written into the page's text */
+  function paint(el) {
+    const covers = new Map(items.map((i) => [i.id, i.cover]));
+    for (const img of el.querySelectorAll('.cv img:not([src])')) img.src = covers.get(img.closest('.bk').dataset.id) || '';
+  }
+  /* the list of folders beside the textbooks */
+  function drawFolders(q) {
+    const entry = (id, name, n) =>
+      `<button ${id === null ? '' : `data-id="${esc(id)}"`} aria-current="${!q && only === id}"><span>${esc(name)}</span><small>${n}</small></button>`;
+    $('fl').hidden = !folders.length;
+    $('fl').innerHTML = entry(null, 'All textbooks', items.length) + folders.map((f) => entry(f.id, f.name, f.ids.length)).join('');
+    $('fold').hidden = !!q || only !== null || folders.length < 2;
+    $('fold').textContent = folders.some((f) => !closed.has(f.id)) ? 'Collapse all' : 'Expand all';
+  }
+  function fold(ids, shut) {
+    for (const id of ids) closed[shut ? 'add' : 'delete'](id);
+    store.set('closed', [...closed]);
+    draw();
   }
   const msg = (t) => {
     $('lm').textContent = t;
@@ -629,7 +659,6 @@ const Lib = (() => {
     folders = found.folders.map((f) => ({
       id: f.id,
       name: f.name,
-      color: f.color,
       ids: [...new Set(f.books.map((b) => make(b).id))],
     }));
     root = found.root;
@@ -653,12 +682,13 @@ const Lib = (() => {
           for (const k of ['title', 'author', 'year', 'edition', 'cover', 'count']) i[k] = w[k];
           Object.assign(i, edits[i.id] || {});
           /* covers saved by older versions are too small for the grid, so those books are read again */
-          i.done = w.wide === COVER;
+          i.done = i.small = w.wide === COVER;
         }
         return i;
       });
     if (editing && !folders.some((f) => f.ids.some((id) => editing === f.id + '|' + id))) editing = null;
     if (!folders.some((f) => f.id === naming)) naming = null;
+    if (!folders.some((f) => f.id === only)) only = null;
     draw();
     const me = ++run,
       todo = items.filter((i) => !i.done);
@@ -671,7 +701,12 @@ const Lib = (() => {
       n = 0;
     const step = (it) => {
         if (me !== run) return;
-        for (const el of $('bl').querySelectorAll('.bk:not(.ed)')) if (el.dataset.id === it.id) el.outerHTML = row(it, folderOf(el));
+        for (const el of $('bl').querySelectorAll('.bk:not(.ed)'))
+          if (el.dataset.id === it.id) {
+            const at = el.parentElement;
+            el.outerHTML = row(it, folderOf(el));
+            paint(at);
+          }
       },
       say = () => {
         $('lm').innerHTML = `<span class="spin"></span>Reading details, ${n} of ${todo.length}`;
@@ -699,6 +734,8 @@ const Lib = (() => {
   function reveal(added) {
     $('lq').value = '';
     $('lu').hidden = true;
+    if (only !== added.folder) only = null;
+    if (closed.delete(added.folder)) store.set('closed', [...closed]);
     list(added.library);
     const f = sectionOf(added.folder),
       el = [...(f?.querySelectorAll('.bk') || [])].find((e) => e.dataset.id === added.book);
@@ -709,7 +746,7 @@ const Lib = (() => {
 
   /* the pop-up that adds, moves and makes folders */
   const WORDS = {
-    add: ['Add a folder or textbook', 'Add'],
+    add: ['Add a folder or textbook', 'Move to library'],
     move: ['Move to a folder', 'Move textbook'],
     new: ['Make an empty folder', 'Make folder'],
   };
@@ -726,6 +763,7 @@ const Lib = (() => {
     if (!$('adding').open) $('adding').showModal();
     $({ add: 'bf', move: 'adf', new: 'adt' }[mode]).focus();
   }
+  const UNSAFE = 'That folder is part of Fermat, and is emptied when Fermat is updated or removed. Choose another one.';
   const pdfs = (n) => (n === 1 ? '1 PDF' : `${n} PDFs`);
   function drawPopup() {
     const { mode, items } = popup,
@@ -747,7 +785,7 @@ const Lib = (() => {
     $('adt').required = fresh;
     $('adk').textContent =
       mode === 'add'
-        ? `Fermat copies them into ${root}. The originals stay where they are.`
+        ? `Fermat moves the PDFs into ${root}, so they are no longer where they are now. Nothing is copied, and any other files stay where they are.`
         : mode === 'new'
           ? `The folder is made in ${root}.`
           : '';
@@ -766,7 +804,7 @@ const Lib = (() => {
       name = $('adt').value,
       to = $('adf').value === NEW ? { name } : { folder: $('adf').value };
     $('ado').disabled = true;
-    if (mode === 'add') $('ado').textContent = 'Copying…';
+    if (mode === 'add') $('ado').textContent = 'Moving…';
     try {
       if (mode === 'move') await moveBook(move.it, move.from, to);
       else
@@ -845,13 +883,15 @@ const Lib = (() => {
     );
 
   /* changes to folders */
-  async function folderAction(what, f, el) {
+  async function folderAction(what, f) {
     naming = what === 'rename' ? f.id : null;
-    if (what === 'open') {
+    if (what === 'fold') {
+      fold([f.id], !closed.has(f.id));
+      sectionOf(f.id).querySelector('[data-f=fold]').focus();
+    } else if (what === 'open') {
       const problem = await Fermat.library.openFolder(f.id);
       if (problem) toast(Lib.cannotOpen(f.name, FILES));
-    } else if (what === 'color') openColors(f, el);
-    else if (what === 'remove') {
+    } else if (what === 'remove') {
       const { books, others } = await Fermat.library.contents(f.id);
       ask(
         `Remove ${f.name}?`,
@@ -872,34 +912,21 @@ const Lib = (() => {
     $('lu').hidden = true;
     return attempt(async () => {
       const now = name.trim() ? await Fermat.library.renameFolder(f.id, name) : { folder: f.id, library: await Fermat.library.list() };
+      if (only === f.id) only = now.folder;
+      if (closed.delete(f.id)) {
+        closed.add(now.folder);
+        store.set('closed', [...closed]);
+      }
       list(now.library);
       focusFolder(now.folder);
     }, f.name);
   }
-  function openColors(f, el) {
-    $('pal').innerHTML = Object.entries({ '': 'Default', ...Colors.NAMES })
-      .map(([id, name]) => `<button data-tone="${id}" aria-pressed="${f.color === id}"><i></i>${name}</button>`)
-      .join('');
-    $('pal').onclick = async (e) => {
-      const b = e.target.closest('button');
-      if (!b) return;
-      $('pal').hidePopover();
-      list(await Fermat.library.colorFolder(f.id, b.dataset.tone));
-      sectionOf(f.id)?.querySelector('[data-f=color]').focus();
-    };
-    $('pal').showPopover();
-    const at = el.getBoundingClientRect(),
-      box = $('pal').getBoundingClientRect();
-    $('pal').style.left = Math.max(8, Math.min(innerWidth - box.width - 8, at.left)) + 'px';
-    $('pal').style.top = (at.bottom + box.height + 12 < innerHeight ? at.bottom + 4 : Math.max(8, at.top - box.height - 4)) + 'px';
-    $('pal').querySelector('[aria-pressed=true]').focus();
-  }
-
   /* the first start: where the books go, and what to do with those an older version listed */
   function drawHello({ place, old }) {
     $('hep').querySelector('span').textContent = place;
     $('heo').hidden = !old;
-    $('heo').querySelector('span').textContent = `Copy the ${count(old)} already in Fermat into it. The originals stay where they are.`;
+    $('heo').querySelector('span').textContent =
+      `Move the ${count(old)} already in Fermat into it. Nothing is copied, so the PDFs are no longer where they are now.`;
   }
   async function hello() {
     if ($('hello').open) return;
@@ -987,12 +1014,15 @@ const Lib = (() => {
     });
     $('hec').onclick = async () => {
       const now = await Fermat.library.pickRoot();
-      $('hee').textContent = '';
+      $('hee').textContent = now?.unsafe ? UNSAFE : '';
       if (now) drawHello(now);
     };
-    $('plo').onclick = () => Fermat.library.openFolder('').then((problem) => problem && toast(Lib.cannotOpen('your books folder', FILES)));
+    $('plo').onclick = () =>
+      Fermat.library.openFolder('').then((problem) => ($('keptn').textContent = problem ? Lib.cannotOpen('your books folder', FILES) : ''));
     $('plc').onclick = async () => {
-      if (await Fermat.library.pickRoot()) list(await Fermat.library.start());
+      const now = await Fermat.library.pickRoot();
+      $('keptn').textContent = now?.unsafe ? UNSAFE : '';
+      if (now && !now.unsafe) list(await Fermat.library.start());
     };
     $('lux').onclick = () => ($('lu').hidden = true);
     $('lub').onclick = () => {
@@ -1016,15 +1046,31 @@ const Lib = (() => {
       if (b) go(showing, b.dataset.n);
     });
     $('lq').addEventListener('input', draw);
+    $('fold').onclick = () => {
+      const ids = folders.map((f) => f.id);
+      fold(
+        ids,
+        ids.some((id) => !closed.has(id)),
+      );
+    };
+    $('fl').onclick = (e) => {
+      const b = e.target.closest('button');
+      if (!b) return;
+      only = b.dataset.id ?? null;
+      $('lq').value = '';
+      naming = editing = null;
+      draw();
+      $('lib').scrollTop = Math.min($('lib').scrollTop, $('ll').offsetTop);
+      $('fl').querySelector('[aria-current=true]').focus();
+    };
     $('ls').addEventListener('change', draw);
     $('bl').addEventListener('click', (e) => {
       const act = e.target.closest('[data-f]');
-      if (act) return folderAction(act.dataset.f, folderOf(act), act);
+      if (act) return folderAction(act.dataset.f, folderOf(act));
       const b = e.target.closest('[data-a]');
       if (!b) return;
       e.preventDefault();
       const it = bookOf(b);
-      it.tone = folderOf(b).color;
       if (b.dataset.a === 'open') go(it);
       else if (b.dataset.a === 'notes') showNotes(it);
       else if (b.dataset.a === 'move') openPopup('move', { it, from: folderOf(b) });

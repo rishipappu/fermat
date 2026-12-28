@@ -10,18 +10,18 @@ const DEPTH = 6;
 const MOST = 2000;
 const NAME = 80;
 const CHUNK = 64 * 1024 * 1024;
-const COLORS = ['burgundy', 'copper', 'olive', 'forest', 'teal', 'blue', 'violet', 'graphite'];
 
 class Library {
   /* suggested: where the library goes unless the reader picks another place. crowded: folders that hold much more than
-     textbooks, so the library gets a folder of its own inside them. trash: moves a file or folder to the system's trash */
-  constructor(file, { suggested, crowded = [], trash }) {
+     textbooks, so the library gets a folder of its own inside them. program: where Fermat itself is installed, which is
+     emptied when it is updated or removed. trash: moves a file or folder to the system's trash */
+  constructor(file, { suggested, crowded = [], program = null, trash }) {
     this.file = file;
-    this.suggested = suggested;
+    this.program = program;
+    this.suggested = this.unsafe(suggested) ? `${suggested} textbooks` : suggested;
     this.crowded = crowded;
     this.trash = trash;
     this.root = null;
-    this.colors = {};
     this.old = null;
     this.chosen = null;
     this.offered = new Map();
@@ -35,7 +35,6 @@ class Library {
     try {
       const saved = JSON.parse(await fs.readFile(this.file, 'utf8'));
       if (typeof saved.root === 'string') this.root = saved.root;
-      if (saved.colors && typeof saved.colors === 'object') this.colors = saved.colors;
       /* version 0.4.1 and earlier listed one folder where it was, and books opened by themselves */
       const books = Array.isArray(saved.books) ? saved.books.filter((b) => typeof b === 'string') : [];
       const folder = typeof saved.folder === 'string' ? saved.folder : null;
@@ -46,7 +45,7 @@ class Library {
   }
 
   save() {
-    writeSafely(this.file, JSON.stringify({ root: this.root, colors: this.colors, ...this.old }, null, 2));
+    writeSafely(this.file, JSON.stringify({ root: this.root, ...this.old }, null, 2));
     return this.list();
   }
 
@@ -57,13 +56,19 @@ class Library {
     return { place: this.chosen || this.root || this.suggested, old: (await this.oldBooks()).length };
   }
 
-  choose(folder) {
+  async choose(folder) {
     const crowded = path.parse(folder).root === folder || this.crowded.includes(folder);
-    this.chosen = crowded ? path.join(folder, 'Fermat') : folder;
-    return this.setup();
+    const place = crowded ? path.join(folder, 'Fermat') : folder;
+    const unsafe = this.unsafe(place);
+    if (!unsafe) this.chosen = place;
+    return { ...(await this.setup()), unsafe };
   }
 
-  /* bring: copy the books that an older version listed */
+  unsafe(folder) {
+    return !!this.program && (folder === this.program || inside(this.program, folder));
+  }
+
+  /* bring: move the books that an older version listed */
   async start({ bring } = {}) {
     const root = this.chosen || this.root || this.suggested;
     await fs.mkdir(root, { recursive: true });
@@ -75,7 +80,8 @@ class Library {
       const to = from
         ? path.join(root, safeName(path.basename(from)), path.dirname(path.relative(from, file)))
         : path.join(root, 'My textbooks');
-      await copyInto(file, to);
+      await bringInto(file, to);
+      if (from) await this.tidy(from, path.dirname(file));
     }
     this.old = null;
     return this.save();
@@ -103,15 +109,18 @@ class Library {
 
   /* ---- adding ---- */
 
-  /* things dropped or chosen. Nothing is copied until the reader says so, and the page only gets a number for each */
+  /* things dropped or chosen. Nothing is moved until the reader says so, and the page only gets a number for each */
   async offer(paths) {
     const items = [];
     let skipped = 0;
     for (const from of paths) {
       const stat = await fs.stat(from).catch(() => null);
       const files = [];
-      if (stat?.isDirectory()) await collect(from, DEPTH, files).catch(() => {});
-      else if (stat?.size && /\.pdf$/i.test(from)) files.push(from);
+      if (stat?.isDirectory()) {
+        const all = [];
+        await collect(from, DEPTH, all).catch(() => {});
+        files.push(...all.filter((file) => !this.root || !inside(this.root, file)));
+      } else if (stat?.size && /\.pdf$/i.test(from)) files.push(from);
       if (!files.length) {
         skipped++;
         continue;
@@ -131,20 +140,32 @@ class Library {
     let into = null;
     for (const item of items) {
       if (item.folder) {
-        if (inside(this.root, item.from)) continue;
         last = await freePath(this.root, safeName(path.basename(item.from)));
         await fs.mkdir(last);
-        for (const file of item.files) await copyInto(file, path.join(last, path.dirname(path.relative(item.from, file))));
+        for (const file of item.files) {
+          await bringInto(file, path.join(last, path.dirname(path.relative(item.from, file))));
+          await this.tidy(item.from, path.dirname(file));
+        }
       } else {
         into ??= name === undefined ? this.dir(folder) : await this.make(name);
-        const [file] = item.files;
-        last = await (inside(this.root, file) ? moveInto(file, into) : copyInto(file, into));
+        last = await bringInto(item.files[0], into);
       }
     }
     this.offered.clear();
     const library = await this.save();
     const book = last && this.allowed.has(last) ? `${path.basename(last)}|${this.allowed.get(last)}` : null;
     return { folder: last ? this.sectionOf(last) : null, book, library };
+  }
+
+  /* folders that adding has emptied are removed, from the one a file was in up to the one that was added. Anything else in
+     them keeps them */
+  async tidy(top, dir) {
+    if (this.crowded.includes(dir) || (dir !== top && !inside(top, dir))) return;
+    const gone = await fs.rmdir(dir).then(
+      () => true,
+      () => false,
+    );
+    if (gone && dir !== top) await this.tidy(top, path.dirname(dir));
   }
 
   /* the section that a file or folder is in: the first folder on the way to it */
@@ -181,8 +202,6 @@ class Library {
     const to = wanted.toLowerCase() === id.toLowerCase() ? path.join(this.root, wanted) : await freePath(this.root, wanted);
     await fs.rename(from, to);
     const now = path.basename(to);
-    if (this.colors[id]) this.colors[now] = this.colors[id];
-    delete this.colors[id];
     return { folder: now, library: await this.save() };
   }
 
@@ -197,14 +216,6 @@ class Library {
   async removeFolder(id) {
     if (!id) throw new Error('The library itself cannot be removed.');
     await this.trash(this.dir(id));
-    delete this.colors[id];
-    return this.save();
-  }
-
-  colorFolder(id, color) {
-    this.dir(id);
-    if (COLORS.includes(color)) this.colors[id] = color;
-    else delete this.colors[id];
     return this.save();
   }
 
@@ -258,7 +269,7 @@ class Library {
         books.push({ path: file, name: path.basename(file), size: stat.size });
       }
       listed.set(id, books);
-      if (id || books.length) folders.push({ id, name: id || 'Not in a folder', color: this.colors[id] || '', books });
+      if (id || books.length) folders.push({ id, name: id || 'Not in a folder', books });
     };
     if (this.root) {
       try {
@@ -339,28 +350,40 @@ async function already(file, dir) {
   return b?.size === a.size ? there : null;
 }
 
-/* copied under a hidden name first, so a copy that is cut short is never listed */
-async function copyInto(file, dir) {
+/* for books from outside the library. One that is in the folder already is left where it was */
+async function bringInto(file, dir) {
   await fs.mkdir(dir, { recursive: true });
-  const same = await already(file, dir);
-  if (same) return same;
+  return (await already(file, dir)) || moveInto(file, dir);
+}
+
+/* moved and not copied, so no space is used twice */
+async function moveInto(file, dir) {
+  if (path.dirname(file) === dir) return file;
   const to = await freePath(dir, path.basename(file));
-  const part = path.join(dir, `.${path.basename(to)}.part`);
   try {
-    await fs.copyFile(file, part, constants.COPYFILE_FICLONE);
-    await fs.rename(part, to);
+    await fs.rename(file, to);
   } catch (error) {
-    await fs.rm(part, { force: true }).catch(() => {});
-    throw error;
+    if (error.code !== 'EXDEV') throw error;
+    await carry(file, to, dir);
   }
   return to;
 }
 
-async function moveInto(file, dir) {
-  if (path.dirname(file) === dir) return file;
-  const to = await freePath(dir, path.basename(file));
-  await fs.rename(file, to);
-  return to;
+/* to another drive. It gets there under a hidden name first, so a file that is cut short is never listed, and the one it
+   came from is deleted last */
+async function carry(file, to, dir) {
+  const part = path.join(dir, `.${path.basename(to)}.part`);
+  try {
+    await fs.copyFile(file, part, constants.COPYFILE_FICLONE);
+    const [a, b] = await Promise.all([fs.stat(file), fs.stat(part)]);
+    if (a.size !== b.size) throw new Error('The file was not carried over whole.');
+    await fs.rename(part, to);
+    await fs.unlink(file);
+  } catch (error) {
+    await fs.rm(part, { force: true }).catch(() => {});
+    if (await fs.stat(file).catch(() => null)) await fs.rm(to, { force: true }).catch(() => {});
+    throw error;
+  }
 }
 
 async function collect(dir, depth, files) {

@@ -22,7 +22,6 @@ contextBridge.exposeInMainWorld('Fermat', {
     renameFolder: (id, name) => ipcRenderer.invoke('library:renameFolder', id, name),
     contents: (id) => ipcRenderer.invoke('library:contents', id),
     removeFolder: (id) => ipcRenderer.invoke('library:removeFolder', id),
-    colorFolder: (id, color) => ipcRenderer.invoke('library:colorFolder', id, color),
     openFolder: (id) => ipcRenderer.invoke('library:open-folder', id),
     moveBook: (from, book, to) => ipcRenderer.invoke('library:moveBook', from, book, to),
     renameBook: (from, book, title) => ipcRenderer.invoke('library:renameBook', from, book, title),

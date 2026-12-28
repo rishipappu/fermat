@@ -20,7 +20,7 @@
       <div id="lt">
         <div>
           <h1><img class="ic" src="icon.svg" alt="" />Fermat</h1>
-          <p>Your textbooks, in folders of your own. Everything here is a real folder or PDF on your computer.</p>
+          <p>Your textbooks, in real folders on your computer.</p>
         </div>
         <div class="b">
           <button class="w" id="add">Add a folder or textbook</button>
@@ -44,33 +44,38 @@
         ><button class="net"><i></i></button>
       </div>
       <section id="ll" aria-label="Textbooks">
-        <div id="lh">
-          <h2 id="ln">Your textbooks</h2>
-          <label class="sr" for="lq">Filter textbooks</label><input id="lq" type="search" placeholder="Filter" autocomplete="off" /><label
-            class="sr"
-            for="ls"
-            >Sort by</label
-          ><select id="ls">
-            <option value="title">Sort by title</option>
-            <option value="author">Sort by author</option>
-            <option value="year">Newest first</option>
-          </select>
-          <div id="vw" role="group" aria-label="Show textbooks as">
-            <button data-v="list" aria-label="List view" title="List view">
-              <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 6h11M9 12h11M9 18h11M4 6h.010M4 12h.010M4 18h.010" /></svg>
-            </button>
-            <button data-v="grid" aria-label="Grid view" title="Grid view">
-              <svg viewBox="0 0 24 24" aria-hidden="true">
-                <rect x="4" y="4" width="6.500" height="6.500" rx="1" />
-                <rect x="13.500" y="4" width="6.500" height="6.500" rx="1" />
-                <rect x="4" y="13.500" width="6.500" height="6.500" rx="1" />
-                <rect x="13.500" y="13.500" width="6.500" height="6.500" rx="1" />
-              </svg>
-            </button>
+        <nav id="fl" aria-label="Folders"></nav>
+        <div id="lb">
+          <div id="lh">
+            <h2 class="sr">Your textbooks</h2>
+            <label class="sr" for="lq">Search textbooks and folders</label
+            ><input id="lq" type="search" placeholder="Search textbooks and folders" autocomplete="off" /><button
+              class="ghost"
+              id="fold"
+            ></button
+            ><label class="sr" for="ls">Sort by</label
+            ><select id="ls">
+              <option value="title">Sort by title</option>
+              <option value="author">Sort by author</option>
+              <option value="year">Newest first</option>
+            </select>
+            <div id="vw" role="group" aria-label="Show textbooks as">
+              <button data-v="list" aria-label="List view" title="List view">
+                <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 6h11M9 12h11M9 18h11M4 6h.010M4 12h.010M4 18h.010" /></svg>
+              </button>
+              <button data-v="grid" aria-label="Grid view" title="Grid view">
+                <svg viewBox="0 0 24 24" aria-hidden="true">
+                  <rect x="4" y="4" width="6.500" height="6.500" rx="1" />
+                  <rect x="13.500" y="4" width="6.500" height="6.500" rx="1" />
+                  <rect x="4" y="13.500" width="6.500" height="6.500" rx="1" />
+                  <rect x="13.500" y="13.500" width="6.500" height="6.500" rx="1" />
+                </svg>
+              </button>
+            </div>
           </div>
+          <div id="bl"></div>
+          <p id="lm" role="status"></p>
         </div>
-        <div id="bl"></div>
-        <p id="lm" role="status"></p>
         <div id="lu" hidden>
           <span role="status"></span><button class="ghost" id="lub">Undo</button
           ><button class="ghost" id="lux" aria-label="Dismiss" title="Dismiss">
@@ -325,7 +330,6 @@
         <div class="end"><button class="pri" id="heg">Use this folder</button></div>
       </form>
     </dialog>
-    <div id="pal" popover aria-label="Title color"></div>
     <dialog id="settings" aria-labelledby="sth">
       <form method="dialog" id="setf">
         <div class="top">
@@ -334,88 +338,108 @@
             <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18" /></svg>
           </button>
         </div>
-        <label for="look">Appearance</label
-        ><select id="look">
-          <option value="auto">Match this device</option>
-          <option value="light">Light</option>
-          <option value="dark">Dark</option>
-        </select>
-        <fieldset id="themes">
-          <legend>Themes</legend>
-          <p class="tip">Each preview shows the light version, then the dark one.</p>
-          <div></div>
-          <label class="check"
-            ><input type="checkbox" id="match" /><span
-              >Match the book’s folder<small>While you read, Fermat uses the title color of the folder the book is in.</small></span
-            ></label
-          >
-        </fieldset>
-        <h3 class="lab">Books folder</h3>
-        <div id="kept">
-          <span></span><button type="button" class="ghost" id="plo">Open</button
-          ><button type="button" class="ghost" id="plc">Change</button>
+        <nav aria-label="Settings">
+          <button type="button" data-part="looks">Appearance</button><button type="button" data-part="books">Books folder</button
+          ><button type="button" data-part="answers">Answers</button><button type="button" data-part="about">About</button>
+        </nav>
+        <div id="parts">
+          <section id="looks" aria-label="Appearance">
+            <label for="look">Appearance</label
+            ><select id="look">
+              <option value="auto">Match this device</option>
+              <option value="light">Light</option>
+              <option value="dark">Dark</option>
+            </select>
+            <fieldset id="themes">
+              <legend>Themes</legend>
+              <p class="tip">Each preview shows the light version, then the dark one.</p>
+              <div></div>
+            </fieldset>
+            <div class="pair">
+              <div>
+                <label for="hl">Highlight color</label
+                ><select id="hl">
+                  <button><selectedcontent></selectedcontent></button>
+                  <option value="yellow"><i data-hl="yellow" aria-hidden="true"></i><span>Yellow</span></option>
+                  <option value="green"><i data-hl="green" aria-hidden="true"></i><span>Green</span></option>
+                  <option value="blue"><i data-hl="blue" aria-hidden="true"></i><span>Blue</span></option>
+                  <option value="pink"><i data-hl="pink" aria-hidden="true"></i><span>Pink</span></option>
+                </select>
+              </div>
+              <div>
+                <label for="hlc">Colorblind-friendly highlight color</label
+                ><select id="hlc" aria-describedby="hlcn">
+                  <button><selectedcontent></selectedcontent></button>
+                  <option value=""><span>None</span></option>
+                  <option value="sky">
+                    <i data-hl="sky" aria-hidden="true"></i
+                    ><span>Blue, underlined <small>Protanopia, deuteranopia, tritanopia</small></span>
+                  </option>
+                  <option value="amber">
+                    <i data-hl="amber" aria-hidden="true"></i
+                    ><span>Orange, underlined <small>Protanopia, deuteranopia, tritanopia</small></span>
+                  </option>
+                  <option value="bold">
+                    <i data-hl="bold" aria-hidden="true"></i
+                    ><span>High-contrast yellow <small>Protanopia, deuteranopia, tritanopia</small></span>
+                  </option>
+                  <option value="inverted">
+                    <i data-hl="inverted" aria-hidden="true"></i
+                    ><span>White on black <small>Protanopia, deuteranopia, tritanopia, achromatopsia</small></span>
+                  </option>
+                </select>
+              </div>
+            </div>
+            <p class="tip" id="hlcn">This is used instead of the highlight color. Choose None to go back to it.</p>
+          </section>
+          <section id="books" aria-label="Books folder">
+            <h3 class="lab">Your books are kept in</h3>
+            <div id="kept">
+              <span></span><button type="button" class="ghost" id="plo">Open</button
+              ><button type="button" class="ghost" id="plc">Change</button>
+            </div>
+            <p id="keptn" role="status"></p>
+            <p class="tip">Each folder in Fermat is a folder in here. Your books stay on this computer if Fermat is updated or removed.</p>
+            <p class="tip">Change makes Fermat use another folder. It does not move the books that are in this one.</p>
+          </section>
+          <section id="answers" aria-label="Answers">
+            <label for="service">Answers come from</label
+            ><select id="service">
+              <option value="gemini">Gemini (free, with a Google account)</option>
+              <option value="claude">Claude (paid, with an Anthropic account)</option>
+            </select>
+            <label for="key" id="keylabel">API key</label>
+            <div id="keyrow">
+              <input id="key" type="password" autocomplete="off" spellcheck="false" /><button type="button" class="pri" id="keysave">
+                Save key
+              </button>
+            </div>
+            <p id="keynote" role="status"></p>
+            <p class="tip" data-for="gemini">
+              <button type="button" class="pl keyget">Get a free key from Google</button>. Google sets a daily limit on free questions. On
+              its free plan, Google can use what Fermat sends to improve its products, and people at Google may read it, so leave out
+              anything private. Google requires you to be 18 or older.
+            </p>
+            <p class="tip" data-for="claude">
+              <button type="button" class="pl keyget">Get a key from Anthropic</button>. Anthropic bills your account for what you use.
+            </p>
+            <label for="model">Model</label
+            ><select id="model"></select>
+            <p class="tip">
+              When you ask a question, Fermat sends it with the selected passage, nearby page text and page images to the service you chose.
+              Your key is stored encrypted. The only other thing Fermat does online is look for a new version on GitHub.
+            </p>
+            <button type="button" class="ghost" id="keydel">Remove key</button>
+          </section>
+          <section id="about" aria-label="About">
+            <div id="version">
+              <h3 id="ver">Fermat</h3>
+              <button type="button" class="ghost" id="upd">Check for updates</button>
+              <p id="updn" role="status"></p>
+            </div>
+          </section>
         </div>
-        <label for="hl">Highlight color</label
-        ><select id="hl">
-          <button><selectedcontent></selectedcontent></button>
-          <option value="yellow"><i data-hl="yellow" aria-hidden="true"></i><span>Yellow</span></option>
-          <option value="green"><i data-hl="green" aria-hidden="true"></i><span>Green</span></option>
-          <option value="blue"><i data-hl="blue" aria-hidden="true"></i><span>Blue</span></option>
-          <option value="pink"><i data-hl="pink" aria-hidden="true"></i><span>Pink</span></option>
-        </select>
-        <label for="hlc">Colorblind-friendly highlight color</label
-        ><select id="hlc" aria-describedby="hlcn">
-          <button><selectedcontent></selectedcontent></button>
-          <option value=""><span>None</span></option>
-          <option value="sky">
-            <i data-hl="sky" aria-hidden="true"></i><span>Blue, underlined <small>Protanopia, deuteranopia, tritanopia</small></span>
-          </option>
-          <option value="amber">
-            <i data-hl="amber" aria-hidden="true"></i><span>Orange, underlined <small>Protanopia, deuteranopia, tritanopia</small></span>
-          </option>
-          <option value="bold">
-            <i data-hl="bold" aria-hidden="true"></i><span>High-contrast yellow <small>Protanopia, deuteranopia, tritanopia</small></span>
-          </option>
-          <option value="inverted">
-            <i data-hl="inverted" aria-hidden="true"></i
-            ><span>White on black <small>Protanopia, deuteranopia, tritanopia, achromatopsia</small></span>
-          </option>
-        </select>
-        <p class="tip" id="hlcn">This is used instead of the color above. Choose None to go back to it.</p>
-        <label for="service">Answers come from</label
-        ><select id="service">
-          <option value="gemini">Gemini (free, with a Google account)</option>
-          <option value="claude">Claude (paid, with an Anthropic account)</option>
-        </select>
-        <label for="key" id="keylabel">API key</label>
-        <div id="keyrow">
-          <input id="key" type="password" autocomplete="off" spellcheck="false" /><button type="button" class="pri" id="keysave">
-            Save key
-          </button>
-        </div>
-        <p id="keynote" role="status"></p>
-        <p class="tip" data-for="gemini">
-          <button type="button" class="pl keyget">Get a free key from Google</button>. Google sets a daily limit on free questions. On its
-          free plan, Google can use what Fermat sends to improve its products, and people at Google may read it, so leave out anything
-          private. Google requires you to be 18 or older.
-        </p>
-        <p class="tip" data-for="claude">
-          <button type="button" class="pl keyget">Get a key from Anthropic</button>. Anthropic bills your account for what you use.
-        </p>
-        <label for="model">Model</label
-        ><select id="model"></select>
-        <p class="tip">
-          When you ask a question, Fermat sends it with the selected passage, nearby page text and page images to the service you chose.
-          Your key is stored encrypted. The only other thing Fermat does online is look for a new version on GitHub.
-        </p>
-        <section id="about" aria-labelledby="ver">
-          <h3 id="ver">Fermat</h3>
-          <button type="button" class="ghost" id="upd">Check for updates</button>
-          <p id="updn" role="status"></p>
-        </section>
-        <div class="end">
-          <button type="button" class="ghost" id="keydel">Remove key</button><button class="ghost" value="ok">Done</button>
-        </div>
+        <div class="end"><button class="pri" value="ok">Done</button></div>
       </form>
     </dialog>
     <script type="module" src="boot.mjs"></script>

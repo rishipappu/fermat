@@ -63,6 +63,7 @@ async function start() {
   library = new Library(path.join(data, 'textbooks.json'), {
     suggested: path.join(!app.isPackaged && process.env.FERMAT_DATA ? data : places[1], 'Fermat'),
     crowded: places,
+    program: programFolder(),
     trash: (file) => shell.trashItem(file),
   });
   answers = new Answers(data, { baseURL });
@@ -74,6 +75,12 @@ async function start() {
   Menu.setApplicationMenu(menu());
   createWindow();
   updates.start();
+}
+
+/* what is replaced by an update and deleted when Fermat is removed */
+function programFolder() {
+  const exe = app.getPath('exe');
+  return process.platform === 'darwin' ? path.resolve(exe, '../../..') : path.dirname(exe);
 }
 
 /* the page's own files, and nothing outside its folder */
@@ -136,17 +143,7 @@ function connect() {
   );
   /* the paths come from files dropped on the window, through the preload script */
   handle('library:drop', (paths) => library.offer(paths));
-  for (const name of [
-    'add',
-    'createFolder',
-    'renameFolder',
-    'contents',
-    'removeFolder',
-    'colorFolder',
-    'moveBook',
-    'renameBook',
-    'removeBook',
-  ])
+  for (const name of ['add', 'createFolder', 'renameFolder', 'contents', 'removeFolder', 'moveBook', 'renameBook', 'removeBook'])
     handle(`library:${name}`, (...args) => library[name](...args));
   /* answers with what went wrong, or nothing when the folder opened */
   handle('library:open-folder', (id) => shell.openPath(library.dir(id)));

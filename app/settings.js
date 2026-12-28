@@ -12,7 +12,6 @@ const Settings = (() => {
     const s = AI.current();
     $('look').value = Theme.choice();
     $('themes').querySelector(`[value=${Colors.choice()}]`).checked = true;
-    $('match').checked = Colors.match();
     drawHighlight();
     $('service').value = s.id;
     $('keylabel').textContent = `${s.name} API key`;
@@ -43,8 +42,18 @@ const Settings = (() => {
     draw();
     note('');
     if (!$('settings').open) $('settings').showModal();
-    if ($('bar').querySelector('.set.new')) $('upd').focus();
-    else $(AI.current().ready ? 'look' : 'key').focus({ preventScroll: true });
+    const part = $('bar').querySelector('.set.new') ? 'about' : AI.current().ready ? 'looks' : 'answers';
+    show(part);
+    $({ about: 'upd', looks: 'look', answers: 'key' }[part]).focus();
+  }
+
+  /* one part of the settings at a time */
+  function show(part) {
+    for (const b of $('settings').querySelectorAll('[data-part]')) {
+      b.setAttribute('aria-current', b.dataset.part === part);
+      $(b.dataset.part).hidden = b.dataset.part !== part;
+    }
+    $('parts').scrollTop = 0;
   }
 
   /* why a key was not saved */
@@ -78,6 +87,7 @@ const Settings = (() => {
     );
   }
 
+  $('settings').querySelector('nav').onclick = (e) => e.target.dataset.part && show(e.target.dataset.part);
   $('look').addEventListener('change', () => Theme.set($('look').value));
   /* a small picture of the app in each theme, in light and in dark */
   const picture = (name, mode) =>
@@ -88,10 +98,7 @@ const Settings = (() => {
         `<label class="theme"><input type="radio" name="theme" value="${id}"><span class="minis" aria-hidden="true">${picture(id, 'light')}${picture(id, 'dark')}</span><span>${name}</span></label>`,
     )
     .join('');
-  $('themes').addEventListener('change', (e) => {
-    if (e.target.id === 'match') Colors.setMatch(e.target.checked);
-    else Colors.set(e.target.value);
-  });
+  $('themes').addEventListener('change', (e) => Colors.set(e.target.value));
   /* only one color is in use, so choosing in either list replaces what the other one chose */
   for (const id of ['hl', 'hlc'])
     $(id).addEventListener('change', () => {

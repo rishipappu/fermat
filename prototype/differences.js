@@ -11,7 +11,7 @@
 
   const pretend = document.createElement('p');
   pretend.className = 'tip';
-  pretend.textContent = 'Prototype: this folder is only acted out. Nothing on your computer is copied, renamed or deleted.';
+  pretend.textContent = 'Prototype: this folder is only acted out. Nothing on your computer is moved, renamed or deleted.';
   document.getElementById('hee').before(pretend);
   document.getElementById('kept').after(pretend.cloneNode(true));
   const again = document.createElement('button');
@@ -30,12 +30,13 @@
     'This is the prototype. Claude answers your questions here, so you don’t need a key. The settings below work in the desktop app.';
   document.querySelector('label[for=service]').before(note);
   for (const id of ['service', 'key', 'keysave', 'model']) document.getElementById(id).disabled = true;
-  document.getElementById('about').hidden = true;
+  document.querySelector('[data-part=about]').hidden = true;
   const open = Settings.open;
   Settings.open = async () => {
     await open();
     document.getElementById('key').placeholder = 'Paste your key';
     document.getElementById('keydel').hidden = true;
+    document.querySelector('[data-part=looks]').click();
     document.getElementById('look').focus();
   };
 }
