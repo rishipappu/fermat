@@ -1779,6 +1779,7 @@ button.bt:hover {
   #fl {
     position: static;
     display: flex;
+    align-items: flex-start;
     gap: 4px;
     padding: 10px 0 8px;
     border-right: 0;
