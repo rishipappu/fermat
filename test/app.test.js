@@ -60,7 +60,8 @@ test('lists the textbooks in a folder, with their details', async () => {
   await page.waitForSelector('text=Ben Example');
   await page.waitForFunction(() => document.querySelector('#lm').dataset.done);
   assert.equal(await rows().count(), 2);
-  assert.match(await rows().first().innerText(), /Groups for Beginners[\s\S]*12 pages[\s\S]*Ada Example/);
+  /* textContent, because a row has no innerText until it is first drawn */
+  assert.match(await rows().first().textContent(), /Groups for Beginners[\s\S]*12 pages[\s\S]*Ada Example/);
   assert.equal(await page.locator('.bk .cv img').count(), 2);
 });
 
@@ -185,7 +186,7 @@ test('moves, renames and removes a textbook and its file', async () => {
   await page.click('.bk.ed .pri');
   await page.waitForFunction((w) => ![...document.querySelectorAll('.bk')].some((b) => b.dataset.id === w), was);
   assert.match(await id(), /^Sets - A Start\.pdf\|/);
-  assert.match(await inFolder('Empty').innerText(), /Sets: A Start[\s\S]*Ed Example/);
+  assert.match(await inFolder('Empty').textContent(), /Sets: A Start[\s\S]*Ed Example/);
   assert.ok((await onDisk()).includes('Empty/Sets - A Start.pdf'));
   /* it still opens, though its file has another name */
   await inFolder('Empty').locator('.bt').click();
