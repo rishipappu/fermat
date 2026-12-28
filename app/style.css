@@ -1521,7 +1521,7 @@ select:is(#adf, #look, #hl, #hlc, #model, #service) {
 #themes legend {
   margin: 0;
 }
-#themes .tip {
+#settings #themes .tip {
   margin: 2px 0 8px;
 }
 #themes > div {
