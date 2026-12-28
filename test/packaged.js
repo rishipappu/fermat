@@ -21,10 +21,31 @@ async function main(program) {
     await app.evaluate(({ dialog }, folder) => {
       dialog.showOpenDialog = async () => ({ canceled: false, filePaths: [folder] });
     }, books);
-    await page.click('#bf');
+    await page.waitForSelector('#hello[open]');
+    await page.click('#hec');
+    await page.waitForFunction((folder) => document.querySelector('#hep').textContent.includes(folder), books);
+    await page.click('#heg');
     await page.locator('.bt', { hasText: 'Groups First' }).click();
     await page.waitForSelector('.page.ready canvas');
+    const offered = await page.evaluate(() => AI.refresh().then((s) => s.services.map((one) => one.id)));
+    assert.deepEqual(offered, ['gemini', 'claude']);
     console.log(`Fermat ${version} starts and opens a textbook.`);
+    if (process.platform === 'win32') {
+      await page.click('#lbar');
+      await page.locator('.bk', { hasText: 'Groups First' }).locator('.mo').click();
+      await page.locator('#opts button', { hasText: 'Move to the Recycle Bin' }).click();
+      await page.click('#suo');
+      await page.waitForFunction(() => !document.querySelector('.bk'));
+      assert.deepEqual(
+        (await fs.readdir(books, { recursive: true })).filter((f) => f.endsWith('.pdf')),
+        [],
+      );
+      const bin = path.join(path.parse(books).root, '$Recycle.Bin');
+      const users = await fs.readdir(bin);
+      const thrown = await Promise.all(users.map((user) => fs.readdir(path.join(bin, user)).catch(() => [])));
+      assert.ok(thrown.flat().some((f) => /^\$R.*\.pdf$/.test(f)));
+      console.log('It moves a textbook to the Recycle Bin.');
+    }
   } finally {
     await app.close();
     await fs.rm(books, { recursive: true, force: true });

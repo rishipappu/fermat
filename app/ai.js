@@ -1,4 +1,4 @@
-/* Asks Gemini or Claude through the main process, which holds the API keys and makes the request.
+/* Asks the model on this computer, Gemini or Claude through the main process, which holds the API keys and makes the request.
    Tools run here, because the book's text is here. */
 const AI = (() => {
   const open = new Map();
@@ -8,9 +8,11 @@ const AI = (() => {
   let status = { service: 'gemini', services: [] };
 
   const NAMES = {
+    local: { name: 'Fermat', company: 'Fermat' },
     gemini: { name: 'Gemini', company: 'Google' },
     claude: { name: 'Claude', company: 'Anthropic' },
   };
+  const offers = (id) => status.services.some((s) => s.id === id);
   /* the service that answers now, with its names, key and model */
   const current = () => ({ ...NAMES[status.service], ...status.services.find((s) => s.id === status.service) });
 
@@ -19,6 +21,7 @@ const AI = (() => {
     if (!call) return;
     call.alive();
     if (event.type === 'text') return call.onText?.(event.text);
+    if (event.type === 'busy' && event.status) return call.onStatus?.(event.status);
     if (event.type !== 'tool') return;
     const tool = call.tools.find((t) => t.name === event.name);
     let result;
@@ -32,7 +35,7 @@ const AI = (() => {
   });
 
   /* messages: a prompt, or turns ending with the reader's. Resolves { text, truncated } or throws { code, message }. */
-  async function ask(messages, { signal, images = [], tools = [], onText, effort } = {}) {
+  async function ask(messages, { signal, images = [], tools = [], onText, onStatus, effort } = {}) {
     if (signal?.aborted) throw { code: 'cancelled' };
     const id = nextId++;
     let timer, giveUp;
@@ -44,7 +47,7 @@ const AI = (() => {
         Fermat.ai.cancel(id);
       }, PATIENCE);
     };
-    open.set(id, { onText, tools, alive });
+    open.set(id, { onText, onStatus, tools, alive });
     const stop = () => Fermat.ai.cancel(id);
     signal?.addEventListener('abort', stop, { once: true });
     try {
@@ -69,8 +72,22 @@ const AI = (() => {
   function explain(error) {
     const { name, company } = current();
     switch (error?.code) {
-      case 'no_key':
-        return [`Add your ${name} API key to ask questions.`, true];
+      case 'not_ready':
+        return [status.service === 'local' ? 'Download the model to ask questions.' : `Add your ${name} API key to ask questions.`, true];
+      case 'no_start':
+        return [
+          'The model could not start on this computer. It may need more free memory. You can choose the smaller one in settings.',
+          true,
+        ];
+      case 'no_runtime':
+        return [
+          'The model needs Microsoft’s Visual C++ Redistributable, which this computer does not have. It is free: open aka.ms/vs/17/release/vc_redist.x64.exe in your browser, install it, then ask again.',
+          false,
+        ];
+      case 'stopped':
+        return ['The model stopped before it finished. Your computer may be low on memory. Close other apps, then ask again.', false];
+      case 'too_long':
+        return ['This conversation is too long for the model on this computer. Start a new one to ask more.', false];
       case 'bad_key':
         return [`${company} did not accept your API key. Check it in settings.`, true];
       case 'billing':
@@ -108,7 +125,11 @@ const AI = (() => {
     ask,
     explain,
     current,
+    offers,
     ready: () => !!current().ready,
+    /* whether questions can be answered without the internet */
+    offline: () => status.service === 'local' && !!current().ready,
     refresh: async () => (status = await Fermat.ai.status()),
+    update: (now) => (status = now),
   };
 })();

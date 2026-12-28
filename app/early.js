@@ -47,3 +47,24 @@ const Highlight = {
   },
 };
 Highlight.apply();
+
+/* the color theme */
+const Colors = {
+  NAMES: {
+    burgundy: 'Burgundy',
+    copper: 'Copper',
+    olive: 'Olive',
+    forest: 'Forest',
+    teal: 'Teal',
+    blue: 'Blue',
+    violet: 'Violet',
+    graphite: 'Graphite',
+  },
+  choice: () => (Object.hasOwn(Colors.NAMES, store.get('colors')) ? store.get('colors') : 'burgundy'),
+  apply: () => (document.documentElement.dataset.colors = Colors.choice()),
+  set(name) {
+    store.set('colors', name);
+    Colors.apply();
+  },
+};
+Colors.apply();

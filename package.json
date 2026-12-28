@@ -1,7 +1,7 @@
 {
   "name": "fermat",
   "productName": "Fermat",
-  "version": "0.4.1",
+  "version": "0.5.0",
   "description": "A desktop reader for math textbooks, with an assistant beside the page",
   "homepage": "https://github.com/rishipappu/fermat",
   "desktopName": "fermat.desktop",

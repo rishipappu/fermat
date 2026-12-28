@@ -1,10 +1,11 @@
-/* Questions to Gemini or Claude. API keys stay in this process and are stored encrypted by the system. */
+/* Questions to the model on this computer, or to Gemini or Claude with the reader's own key. API keys stay in this
+   process and are stored encrypted by the system. */
 const fs = require('node:fs');
 const path = require('node:path');
 const { safeStorage } = require('electron');
 const { writeSafely } = require('./store');
 
-const SERVICES = [require('./gemini'), require('./claude')];
+const ONLINE = [require('./gemini'), require('./claude')];
 const ROUNDS = 8;
 const IMAGE_TYPES = ['image/png', 'image/jpeg', 'image/webp', 'image/gif'];
 
@@ -17,13 +18,16 @@ const readJSON = (file) => {
 };
 
 class Answers {
-  constructor(folder, { baseURL } = {}) {
+  /* local: the model on this computer, or null where Fermat does not offer it */
+  constructor(folder, local, { baseURL } = {}) {
+    this.local = local;
+    this.services = [...(local?.supported ? [local] : []), ...ONLINE];
     this.file = path.join(folder, 'answers.json');
     this.oldFile = path.join(folder, 'claude.json');
     this.baseURL = baseURL;
-    this.service = SERVICES[0].id;
+    this.service = this.services[0].id;
     this.keys = {};
-    this.models = Object.fromEntries(SERVICES.map((s) => [s.id, s.models[0].id]));
+    this.models = Object.fromEntries(this.services.map((s) => [s.id, s.preferred || s.models[0].id]));
     this.calls = new Map();
     this.toolWaits = new Map();
     this.nextCall = 1;
@@ -36,8 +40,7 @@ class Answers {
     const old = saved ? null : readJSON(this.oldFile);
     const { service, keys, models } =
       saved || (old?.key ? { service: 'claude', keys: { claude: old.key }, models: { claude: old.model } } : {});
-    if (SERVICES.some((s) => s.id === service)) this.service = service;
-    for (const s of SERVICES) {
+    for (const s of this.services) {
       if (s.models.some((m) => m.id === models?.[s.id])) this.models[s.id] = models[s.id];
       if (!keys?.[s.id] || !safeStorage.isEncryptionAvailable()) continue;
       try {
@@ -46,6 +49,10 @@ class Answers {
         console.error('A saved API key could not be read, so it has to be added again.');
       }
     }
+    /* someone who never added a key does not have to choose the one that needs none */
+    if (this.keys[service]) this.service = service;
+    /* a service this version does not offer is replaced by one with a saved key */
+    else if (service && !this.services.some((s) => s.id === service)) this.service = Object.keys(this.keys)[0] || this.service;
     if (old && this.keys.claude) this.save();
   }
 
@@ -60,7 +67,7 @@ class Answers {
   }
 
   find(id) {
-    const service = SERVICES.find((s) => s.id === id);
+    const service = this.services.find((s) => s.id === id);
     if (!service) throw new Error('There is no service with that name');
     return service;
   }
@@ -68,10 +75,9 @@ class Answers {
   status() {
     return {
       service: this.service,
-      services: SERVICES.map(({ id, models }) => ({
+      services: this.services.map(({ id, models }) => ({
         id,
-        ready: !!this.keys[id],
-        ending: this.keys[id]?.slice(-4),
+        ...(id === 'local' ? this.local.status(this.models.local) : { ready: !!this.keys[id], ending: this.keys[id]?.slice(-4) }),
         model: this.models[id],
         models,
       })),
@@ -85,6 +91,7 @@ class Answers {
 
   async setKey(id, key) {
     const service = this.find(id);
+    if (service === this.local) return { error: 'bad_format' };
     if (typeof key !== 'string' || !/^[\x21-\x7e]{8,400}$/.test(key)) return { error: 'bad_format' };
     try {
       await service.check(key, this.baseURL);
@@ -126,7 +133,7 @@ class Answers {
   async ask(id, { messages, images, tools, effort }, emit) {
     const service = this.find(this.service);
     const key = this.keys[service.id];
-    if (!key) return { error: { code: 'no_key' } };
+    if (service === this.local ? !this.local.status(this.models.local).ready : !key) return { error: { code: 'not_ready' } };
     const abort = new AbortController();
     const { signal } = abort;
     this.calls.set(id, abort);
@@ -142,7 +149,7 @@ class Answers {
         rounds: ROUNDS,
         onText: (text) => emit({ type: 'text', text }),
         /* lets the page tell slow thinking from a lost connection */
-        onBusy: () => emit({ type: 'busy' }),
+        onBusy: (status) => emit({ type: 'busy', ...(typeof status === 'string' ? { status } : {}) }),
         runTool: (name, input) => this.runTool(name, input, emit, signal),
         signal,
       });

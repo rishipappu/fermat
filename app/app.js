@@ -9,7 +9,8 @@
     '<svg viewBox="0 0 10 10" aria-hidden="true"><path d="M3 1l4 4-4 4" fill="none" stroke="currentColor" stroke-width="1.8"/></svg>';
   let st = { notes: [], at: {}, z: 1, cols: { toc: true, book: true, ask: true }, w: {}, draft: null, prev: null, loose: {} };
   let byHand = false;
-  const online = () => navigator.onLine && !byHand;
+  /* the model on this computer answers without the internet */
+  const online = () => (navigator.onLine || AI.offline()) && !byHand;
   const topY = (n) => n.rects[0]?.[1] ?? 0,
     asked = (n) => n.msgs.some((m) => m.role === 'user');
   const autoName = (n) => {
@@ -555,7 +556,7 @@
       const dr = n === st.draft,
         rs = n.page === p ? n.rects : (n.more || {})[p];
       if (!rs?.length) return;
-      const on = (n.kind ? ' box' : '') + (dr ? ' dr' : n.id === active ? ' on' : '');
+      const on = (n.kind ? ' unit' : '') + (dr ? ' dr' : n.id === active ? ' on' : '');
       const boxes = rs
         .map(
           (r) =>
@@ -1090,14 +1091,92 @@
     help.focus();
     show();
   }
+  /* The lines of a page are placed one by one with nothing between them, so the browser cannot tell which text is
+     nearest to a pointer that is beside or between lines, and selects the rest of the page. This finds it instead. */
+  function caret(x, y) {
+    const gap = (v, a, b) => Math.max(a - v, 0, v - b);
+    let el = null,
+      far = 1e9;
+    for (const pg of view.querySelectorAll('.page.ready')) {
+      const r = pg.getBoundingClientRect(),
+        d = gap(y, r.top, r.bottom);
+      if (d < far && pg.querySelector('.tl span')) {
+        far = d;
+        el = pg;
+      }
+    }
+    let line = null,
+      at = null,
+      best = [1e9, 1e9];
+    for (const sp of el?.querySelectorAll('.tl span') || []) {
+      const r = sp.getBoundingClientRect(),
+        d = [gap(y, r.top, r.bottom), gap(x, r.left, r.right)];
+      if (d[0] < best[0] || (d[0] === best[0] && d[1] < best[1])) {
+        best = d;
+        line = sp.firstChild;
+        at = r;
+      }
+    }
+    if (!line) return null;
+    if (x <= at.left) return [line, 0];
+    if (x >= at.right) return [line, line.length];
+    const q = document.createRange(),
+      end = (k) => {
+        q.setStart(line, 0);
+        q.setEnd(line, k);
+        return q.getBoundingClientRect().right;
+      };
+    let a = 0,
+      b = line.length;
+    while (b - a > 1) {
+      const m = (a + b) >> 1;
+      end(m) <= x ? (a = m) : (b = m);
+    }
+    return [line, x - (a ? end(a) : at.left) < end(b) - x ? a : b];
+  }
+  const onText = (x, y) => !!document.elementFromPoint(x, y)?.closest('.tl span');
   let down = false,
+    drag = null,
     tm;
+  /* keep both ends of a selection being dragged on the text nearest to where the pointer went down and is now */
+  function mend() {
+    if (!drag?.on || !book) return;
+    const s = getSelection(),
+      over = onText(drag.x, drag.y),
+      /* a double click selects by word, and the browser moves the start to keep the first word whole */
+      a = drag.from && !(over && drag.words) ? drag.from : [s.anchorNode, s.anchorOffset],
+      b = over ? [s.focusNode, s.focusOffset] : caret(drag.x, drag.y);
+    if (!a[0] || !b?.[0] || !view.contains(a[0])) return;
+    if (a[0] !== s.anchorNode || a[1] !== s.anchorOffset || b[0] !== s.focusNode || b[1] !== s.focusOffset) s.setBaseAndExtent(...a, ...b);
+  }
   view.addEventListener('pointerdown', (e) => {
     if (e.target.closest('.fig,.tab')) return;
     down = true;
     view.classList.add('busy');
+    const { clientX: x, clientY: y } = e;
+    drag =
+      e.button || e.pointerType === 'touch'
+        ? null
+        : { x, y, x0: x, y0: y, on: e.shiftKey, from: e.shiftKey || e.target.closest('.tl span') ? null : caret(x, y) };
   });
+  view.addEventListener('mousedown', (e) => {
+    if (drag) drag.words = e.detail > 1;
+  });
+  addEventListener('mousemove', (e) => {
+    if (!drag) return;
+    drag.x = e.clientX;
+    drag.y = e.clientY;
+    /* where the browser started, read before it can move */
+    const s = getSelection();
+    if (!drag.from && s.anchorNode?.nodeType === 3) drag.from = [s.anchorNode, s.anchorOffset];
+    drag.on ||= Math.hypot(drag.x - drag.x0, drag.y - drag.y0) > 3;
+    /* after the browser has moved the selection, and before it is drawn */
+    if (drag.on) requestAnimationFrame(mend);
+  });
+  document.addEventListener('selectionchange', mend);
   addEventListener('pointerup', () => {
+    mend();
+    drag = null;
     view.classList.remove('busy');
     if (down) {
       down = false;
@@ -1106,6 +1185,7 @@
   });
   addEventListener('pointercancel', () => {
     down = false;
+    drag = null;
     view.classList.remove('busy');
   });
   document.addEventListener('selectionchange', () => {
@@ -1179,7 +1259,9 @@
             caution +
             (AI.ready()
               ? ''
-              : `<div class="setup"><p>To ask questions, add your ${AI.current().name} API key first.${AI.current().id === 'gemini' ? ' It is free with a Google account.' : ''}</p><button class="pri" data-set>Add your API key</button></div>`)) +
+              : AI.current().id === 'local'
+                ? '<div class="setup" data-local></div><p class="tip"><button class="pl" data-set>Use a Gemini or Claude key instead</button></p>'
+                : `<div class="setup"><p>To ask questions, add your ${AI.current().name} API key first.${AI.current().id === 'gemini' ? ' It is free with a Google account.' : ''}</p><button class="pri" data-set>Add your API key</button></div>`)) +
         (l.length
           ? l
               .map(
@@ -1188,6 +1270,7 @@
               )
               .join('')
           : '');
+      Local.draw();
       Prompt.set(st.loose[book.id] || '');
       $('send').disabled = false;
       return;
@@ -1294,7 +1377,7 @@
   $('mb').addEventListener('click', (e) => {
     const b = e.target.closest('button');
     if (!b) return;
-    if ('set' in b.dataset) Settings.open();
+    if ('set' in b.dataset) Settings.open('answers');
     else if ('again' in b.dataset) {
       const n = note(),
         q = n.msgs.findLastIndex((m) => m.role === 'user'),
@@ -1506,8 +1589,8 @@
       await texts.get(n.id);
       await Promise.all([n.page - 1, n.page].map((p) => (p > 0 ? bk.lines(p).catch(() => []) : [])));
       const plan = bk.toc
-        .filter((t) => t[0] < 3)
-        .slice(0, 170)
+        .filter((t) => t[0] < (AI.current().id === 'local' ? 2 : 3))
+        .slice(0, AI.current().id === 'local' ? 70 : 170)
         .map((t) => '  '.repeat(t[0]) + t[1] + ' (page ' + bk.label(t[2]) + ')')
         .join('\n');
       const intro = `You are the study companion inside Fermat, a math textbook reader. The reader is studying "${book.title}"${book.author ? ` by ${book.author}` : ''} and ${whole ? 'is asking about the book as a whole, with no passage selected' : n.kind ? `selected ${n.kind === 'area' ? (wide ? `an area running from page ${bk.label(n.page)} to page ${bk.label(pagesOf(n).at(-1))}` : 'an area of the page') : n.label} as a whole` : 'highlighted a passage'}. ${whole ? 'Answer from this textbook.' : 'Help them understand it.'}
@@ -1524,6 +1607,7 @@ Open section: ${t ? t[1] : ''}. Open page: ${label(n.page)}.
         signal: ac.signal,
         images,
         tools: tools(bk, (t) => tell(t)),
+        onStatus: (t) => tell(t),
         onText: (text) => {
           m.content = text;
           if (performance.now() - last > 120 && active === n.id) {
@@ -2008,13 +2092,17 @@ Open section: ${t ? t[1] : ''}. Open page: ${label(n.page)}.
     document.documentElement.classList.toggle('offline', !on);
     document.querySelectorAll('.net').forEach((b) => {
       b.title = on
-        ? 'Online\nClick to switch to the offline view'
-        : real
+        ? `${real ? 'Online' : 'No internet connection, but Fermat can still answer'}\nClick to switch to the offline view`
+        : real || AI.offline()
           ? 'Offline\nClick to go back online'
           : 'Offline\nNo internet connection';
       b.setAttribute(
         'aria-label',
-        on ? 'Online. Switch to the offline view' : real ? 'Offline. Go back online' : 'Offline. No internet connection',
+        on
+          ? `${real ? 'Online' : 'No internet connection, but Fermat can still answer'}. Switch to the offline view`
+          : real || AI.offline()
+            ? 'Offline. Go back online'
+            : 'Offline. No internet connection',
       );
     });
     $('cols').querySelector('[data-c=ask] span').textContent = on ? 'Ask' : 'Notes';
@@ -2027,7 +2115,7 @@ Open section: ${t ? t[1] : ''}. Open page: ${label(n.page)}.
   }
   document.querySelectorAll('.net').forEach((b) => {
     b.onclick = () => {
-      if (!navigator.onLine) return;
+      if (!navigator.onLine && !AI.offline()) return;
       byHand = !byHand;
       net();
     };
@@ -2037,8 +2125,20 @@ Open section: ${t ? t[1] : ''}. Open page: ${label(n.page)}.
   $('lbtn').onclick = $('lbar').onclick = showLib;
   net();
   later(() => libs().then(() => Lib.refresh()));
+  /* a book's file has a new name, so what was saved for it goes along */
+  function renamed(was, now) {
+    for (const n of every()) if (n.book === was) n.book = now;
+    for (const all of [st.at, st.loose, outs()])
+      if (was in all) {
+        all[now] = all[was];
+        delete all[was];
+      }
+    store.set('outlines', outs());
+    save();
+  }
   Lib.start({
     named,
+    renamed,
     openBook,
     esc,
     md,
@@ -2049,17 +2149,14 @@ Open section: ${t ? t[1] : ''}. Open page: ${label(n.page)}.
   document.querySelectorAll('.set').forEach((b) => {
     b.onclick = () => Settings.open();
   });
-  Settings.onchange = () => {
-    if (book) drawMargin();
-  };
+  Settings.onchange = net;
   /* menu commands from the main process */
   Fermat.onCommand((c) => {
     if (c === 'settings') Settings.open();
-    else if (c === 'folder') {
+    else if (c === 'add') {
       if (!app.hidden) showLib();
-      Lib.pickFolder();
-    } else if (c === 'book') Lib.pickBook();
-    else if (c === 'library') {
+      Lib.add();
+    } else if (c === 'library') {
       if (!app.hidden) showLib();
     } else if (book && c === 'zoom-in') zoom(st.z + 0.1);
     else if (book && c === 'zoom-out') zoom(st.z - 0.1);

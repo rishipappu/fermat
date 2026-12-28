@@ -69,7 +69,14 @@ function Update($oldVersion) {
   $process.Refresh()
   $window = $process.MainWindowHandle
   [Win]::Command($window, 1)
+  $text = WaitFor $process 'Where should your books go?'
+  $books = "$([Environment]::GetFolderPath('MyDocuments'))\Fermat"
+  Check 'it suggests a books folder outside the program' $text.Contains($books)
+  [Win]::Command($window, 1)
   $text = WaitFor $process 'Fermat is ready'
+  Check 'the last page names the books folder' $text.Contains("Your books folder is $books.")
+  $answer = [IO.File]::ReadAllText("$env:APPDATA\Fermat\books-folder.txt", [Text.Encoding]::Unicode)
+  Check 'the books folder is kept for the app' ($answer -eq $books)
   Check 'the last page says the old version is gone' $text.Contains("Version $oldVersion is gone")
   [Win]::Command($window, 2)
   Check 'the installer closes' $process.WaitForExit(20000)

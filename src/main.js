@@ -1,9 +1,10 @@
-const { app, BrowserWindow, Menu, dialog, ipcMain, protocol, session, shell, nativeTheme } = require('electron');
+const { app, BrowserWindow, Menu, dialog, ipcMain, net, protocol, session, shell, nativeTheme } = require('electron');
 const fs = require('node:fs/promises');
 const path = require('node:path');
 const { Store, writeSafely } = require('./store');
 const { Library } = require('./library');
 const { Answers } = require('./ai');
+const { Local } = require('./local');
 const { Updates, findUpdater } = require('./updates');
 
 const PAGE = path.join(__dirname, '..', 'app');
@@ -21,6 +22,9 @@ const TYPES = {
 /* tests and development use their own data folder and server */
 if (!app.isPackaged && process.env.FERMAT_DATA) app.setPath('userData', process.env.FERMAT_DATA);
 const baseURL = (!app.isPackaged && process.env.FERMAT_API_URL) || undefined;
+/* Answers from a model on this computer are not in this version, because they are still too slow. The tests keep them
+   working. To offer them, use './local-files' when this is not set. */
+const localFiles = !app.isPackaged && process.env.FERMAT_LOCAL_FILES;
 
 protocol.registerSchemesAsPrivileged([
   { scheme: 'fermat', privileges: { standard: true, secure: true, supportFetchAPI: true, codeCache: true } },
@@ -54,21 +58,46 @@ function matchTheme() {
   nativeTheme.themeSource = ['light', 'dark'].includes(choice) ? choice : 'system';
 }
 app.on('before-quit', () => store?.flush());
+app.on('will-quit', () => answers?.local?.stop());
+
+/* The model is gigabytes, so on Windows it stays out of the folder that some networks copy between computers.
+   Uninstalling leaves it there, and Settings can delete it. */
+const localFolder = (data) =>
+  process.platform === 'win32' && app.isPackaged ? path.join(process.env.LOCALAPPDATA, 'fermat-model') : path.join(data, 'model');
 
 async function start() {
   const data = app.getPath('userData');
   store = new Store(path.join(data, 'library'));
   matchTheme();
-  library = new Library(path.join(data, 'textbooks.json'));
-  answers = new Answers(data, { baseURL });
+  const places = ['home', 'documents', 'desktop', 'downloads'].map((name) => app.getPath(name));
+  library = new Library(path.join(data, 'textbooks.json'), {
+    suggested: path.join(!app.isPackaged && process.env.FERMAT_DATA ? data : places[1], 'Fermat'),
+    crowded: places,
+    program: programFolder(),
+    trash: (file) => shell.trashItem(file),
+  });
+  const local = localFiles
+    ? new Local(localFolder(data), require(localFiles), {
+        get: (url, options) => net.fetch(url, options),
+        onChange: () => win?.webContents.send('ai:status', answers.status()),
+      })
+    : null;
+  answers = new Answers(data, local, { baseURL });
   updates = new Updates(data, app.getVersion(), findUpdater(), (status) => win?.webContents.send('updates:status', status));
   await library.load();
+  await library.installed(path.join(data, 'books-folder.txt'));
   protocol.handle('fermat', servePage);
   session.defaultSession.setPermissionRequestHandler((_contents, permission, done) => done(permission === 'clipboard-sanitized-write'));
   connect();
   Menu.setApplicationMenu(menu());
   createWindow();
   updates.start();
+}
+
+/* what is replaced by an update and deleted when Fermat is removed */
+function programFolder() {
+  const exe = app.getPath('exe');
+  return process.platform === 'darwin' ? path.resolve(exe, '../../..') : path.dirname(exe);
 }
 
 /* the page's own files, and nothing outside its folder */
@@ -103,20 +132,46 @@ function connect() {
 
   handle('library:list', () => library.list());
   handle('library:read', (file, from, to) => library.read(file, from, to));
-  handle('library:pick-folder', async () => {
-    const { canceled, filePaths } = await dialog.showOpenDialog(win, {
-      title: 'Choose your folder of textbooks',
-      properties: ['openDirectory'],
+  const ask = async (options) => {
+    const { canceled, filePaths } = await dialog.showOpenDialog(win, options);
+    return canceled ? [] : filePaths;
+  };
+  handle('library:setup', () => library.setup());
+  handle('library:pick-root', async () => {
+    const [folder] = await ask({
+      title: 'Choose where Fermat keeps your books',
+      defaultPath: library.root || app.getPath('documents'),
+      properties: ['openDirectory', 'createDirectory'],
     });
-    return canceled ? null : library.setFolder(filePaths[0]);
+    return folder ? library.choose(folder) : null;
   });
-  handle('library:pick-book', async () => {
-    const { canceled, filePaths } = await dialog.showOpenDialog(win, {
-      title: 'Open a textbook',
-      properties: ['openFile'],
-      filters: [{ name: 'PDF textbooks', extensions: ['pdf'] }],
-    });
-    return canceled ? null : library.addBook(filePaths[0]);
+  handle('library:start', (options) => library.start(options));
+  handle('library:pick-folder', async () =>
+    library.offer(await ask({ title: 'Add a folder of textbooks', properties: ['openDirectory'] })),
+  );
+  handle('library:pick-books', async () =>
+    library.offer(
+      await ask({
+        title: 'Add textbooks',
+        properties: ['openFile', 'multiSelections'],
+        filters: [{ name: 'PDF textbooks', extensions: ['pdf'] }],
+      }),
+    ),
+  );
+  /* the paths come from files dropped on the window, through the preload script */
+  handle('library:drop', (paths) => library.offer(paths));
+  for (const name of ['add', 'createFolder', 'renameFolder', 'contents', 'removeFolder', 'moveBook', 'renameBook', 'removeBook'])
+    handle(`library:${name}`, (...args) => library[name](...args));
+  /* answers with what went wrong, or nothing when the folder opened */
+  handle('library:open-folder', (id) => shell.openPath(library.dir(id)));
+  handle('library:show-book', async (from, book) => {
+    const { path: file } = library.find(from, book);
+    const problem = await fs.access(file).then(
+      () => '',
+      (error) => error.message,
+    );
+    if (!problem) shell.showItemInFolder(file);
+    return problem;
   });
 
   handle('ai:status', () => answers.status());
@@ -130,6 +185,9 @@ function connect() {
       if (!event.sender.isDestroyed()) event.sender.send('ai:event', { id, ...message });
     });
   });
+  on('ai:download', () => answers.local?.download(answers.models.local));
+  on('ai:pause', () => answers.local?.pause());
+  handle('ai:remove', () => answers.local?.remove(answers.models.local));
   on('ai:cancel', (id) => answers.cancel(id));
   on('ai:tool-result', (callId, result) => answers.toolResult(callId, result));
   handle('updates:status', () => updates.status());
@@ -200,8 +258,7 @@ function menu() {
     {
       label: '&File',
       submenu: [
-        command('Open a textbook…', 'book', 'CmdOrCtrl+O'),
-        command('Choose a folder…', 'folder', 'CmdOrCtrl+Shift+O'),
+        command('Add a folder or textbook…', 'add', 'CmdOrCtrl+O'),
         command('Back to the library', 'library', 'CmdOrCtrl+L'),
         ...(mac ? [] : [{ type: 'separator' }, settings]),
         { type: 'separator' },

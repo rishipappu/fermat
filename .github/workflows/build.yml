@@ -29,6 +29,9 @@ jobs:
           if ($LASTEXITCODE) { exit $LASTEXITCODE }
           $version = (Get-Content package.json | ConvertFrom-Json).version
           ./test/installer.ps1 "$PWD/dist-old/Fermat-Setup.exe" "$PWD/dist/Fermat-Setup.exe" $version
+      - name: Test the installed app
+        run: node test/packaged.js "$env:LOCALAPPDATA\Programs\Fermat\Fermat.exe"
+        shell: pwsh
       - name: Test an older version updating itself
         shell: pwsh
         run: |

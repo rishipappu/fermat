@@ -11,7 +11,7 @@
     timer;
 
   function show(el) {
-    if (!el.isConnected || !el.title) return;
+    if (!el.isConnected || !el.title || document.querySelector('[role=menu]:popover-open')) return;
     hide();
     on = el;
     text = el.title;
@@ -57,7 +57,8 @@
   document.documentElement.addEventListener('pointerleave', hide);
   addEventListener('focusin', (e) => {
     const el = over(e);
-    if (el?.matches(':focus-visible')) show(el);
+    /* a closing menu gives the focus back while the next one opens, so wait for where it ends up */
+    if (el?.matches(':focus-visible')) setTimeout(() => el === document.activeElement && show(el));
     else if (on && !on.contains(e.target)) hide();
   });
   addEventListener('focusout', hide);

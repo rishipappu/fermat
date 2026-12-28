@@ -103,6 +103,12 @@ Var page
   ShowWindow $0 ${SW_HIDE}
 !macroend
 
+; every new page shows these buttons again, so they are also moved out of the window, where no click can reach them
+!macro HideButton ID
+  !insertmacro HideItem ${ID}
+  System::Call 'user32::SetWindowPos(p r0, p 0, i -2000, i -2000, i 0, i 0, i 0x15)'
+!macroend
+
 Function ${UN}fermatWindow
   System::Call 'user32::GetDC(p 0) p .r1'
   System::Call 'gdi32::GetDeviceCaps(p r1, i 88) i .s'
@@ -141,9 +147,9 @@ Function ${UN}fermatWindow
   CreateFont $buttonFont "Fermat Button" 11
 
   ; hide the standard frame: buttons, header, lines and branding text. Enter and Escape still work.
-  !insertmacro HideItem 1
-  !insertmacro HideItem 2
-  !insertmacro HideItem 3
+  !insertmacro HideButton 1
+  !insertmacro HideButton 2
+  !insertmacro HideButton 3
   !insertmacro HideItem 1028
   !insertmacro HideItem 1034
   !insertmacro HideItem 1035
@@ -236,6 +242,9 @@ FunctionEnd
   Var heading
   Var details
   Var action
+  Var asksBooks
+  Var booksDir
+  Var booksNote
 
   !macro customInit
     ReadRegStr $oldForEveryone HKLM "${UNINSTALL_REGISTRY_KEY}" UninstallString
@@ -248,6 +257,34 @@ FunctionEnd
 
   !macro customPageAfterChangeDir
     Var folderText
+    Var booksText
+
+    ; Fermat remembers its books folder, so only someone who has not chosen one yet is asked
+    Function findBooks
+      StrCpy $asksBooks "1"
+      ClearErrors
+      FileOpen $1 "$APPDATA\${PRODUCT_FILENAME}\textbooks.json" r
+      ${IfNot} ${Errors}
+        FileRead $1 $2
+        FileRead $1 $2
+        FileClose $1
+        StrCpy $2 $2 11
+        ${If} $2 == '  "root": "'
+          StrCpy $asksBooks "0"
+        ${EndIf}
+      ${EndIf}
+      ClearErrors
+    FunctionEnd
+
+    ; leaves 1 in $1 when the books would be in the program's own folder, which updating and removing Fermat empties
+    Function booksInProgram
+      StrLen $2 "$INSTDIR\"
+      StrCpy $3 "$booksDir\" $2
+      StrCpy $1 "0"
+      ${If} $3 == "$INSTDIR\"
+        StrCpy $1 "1"
+      ${EndIf}
+    FunctionEnd
 
     Function startPage
       ${If} ${isUpdated}
@@ -287,7 +324,12 @@ FunctionEnd
         ${Add} Link 31 242 180 22 $textFont "${ACCENT}" "Choose another folder"
         ${NSD_OnClick} $0 chooseFolder
       ${EndIf}
-      ${MainButton} "$action" nextPage
+      Call findBooks
+      ${If} $asksBooks == "1"
+        ${MainButton} "Next" nextPage
+      ${Else}
+        ${MainButton} "$action" nextPage
+      ${EndIf}
       nsDialogs::Show
     FunctionEnd
 
@@ -312,6 +354,71 @@ FunctionEnd
       ${NSD_SetText} $folderText "$INSTDIR"
     FunctionEnd
 
+    Function booksPage
+      ${If} ${isUpdated}
+      ${OrIf} $asksBooks != "1"
+        Abort
+      ${EndIf}
+      ${If} $booksDir == ""
+        StrCpy $booksDir "$DOCUMENTS\Fermat"
+      ${EndIf}
+      Call booksInProgram
+      ${If} $1 == "1"
+        StrCpy $booksDir "$DOCUMENTS\Fermat textbooks"
+      ${EndIf}
+
+      !insertmacro NewPage
+      ${Add} Label 32 72 380 40 $titleFont "${INK}" "Where should your books go?"
+      ${Add} Label 32 118 368 70 $textFont "${SOFT}" "Your textbooks live in one folder. Each folder you make in Fermat is a real folder inside it."
+      ${Add} Label 32 196 368 20 $textFont "${SOFT}" "They will be kept in"
+      ${Add} Label 32 216 368 22 $textFont "${INK}" "$booksDir"
+      StrCpy $booksText $0
+      ${NSD_AddStyle} $0 0x8000 ; shortens a long path in the middle
+      ${Add} Link 31 242 180 22 $textFont "${ACCENT}" "Choose another folder"
+      ${NSD_OnClick} $0 chooseBooks
+      ${Add} Link 200 336 80 22 $textFont "${ACCENT}" "Back"
+      ${NSD_OnClick} $0 previousPage
+      ${MainButton} "$action" nextPage
+      nsDialogs::Show
+    FunctionEnd
+
+    Function previousPage
+      Pop $0
+      SendMessage $HWNDPARENT 0x408 -1 0
+    FunctionEnd
+
+    Function chooseBooks
+      Pop $0
+      nsDialogs::SelectFolderDialog "Choose where Fermat keeps your books" "$DOCUMENTS"
+      Pop $0
+      ${If} $0 == error
+        Return
+      ${EndIf}
+      Push $booksDir
+      StrCpy $booksDir $0
+      ; a folder that holds much more than textbooks gets a folder for them, as in src/library.js
+      StrLen $1 $0
+      ${If} $1 <= 3
+        StrCpy $1 $0 1 -1
+        ${If} $1 == "\"
+          StrCpy $0 $0 -1
+        ${EndIf}
+        StrCpy $booksDir "$0\Fermat"
+      ${ElseIf} $0 == $DOCUMENTS
+      ${OrIf} $0 == $DESKTOP
+      ${OrIf} $0 == $PROFILE
+      ${OrIf} $0 == "$PROFILE\Downloads"
+        StrCpy $booksDir "$0\Fermat"
+      ${EndIf}
+      Call booksInProgram
+      Pop $0
+      ${If} $1 == "1"
+        StrCpy $booksDir $0
+        MessageBox MB_OK|MB_ICONEXCLAMATION "Fermat itself is installed in that folder, and it is emptied when Fermat is updated or removed. Choose another one for your books."
+      ${EndIf}
+      ${NSD_SetText} $booksText "$booksDir"
+    FunctionEnd
+
     Function dressProgress
       ${If} $oldVersion == ""
         !insertmacro DressProgress "Installing Fermat" "This usually takes less than a minute."
@@ -321,12 +428,34 @@ FunctionEnd
     FunctionEnd
 
     Page custom startPage
+    Page custom booksPage
     !define MUI_PAGE_CUSTOMFUNCTION_SHOW dressProgress
   !macroend
 
   ; The installer already replaces a version installed for this person, wherever it is. This also removes one
   ; that was installed for everyone, so that two copies are never left.
   !macro customInstall
+    ; Fermat reads this when it starts, and only uses it while it has no books folder
+    ${If} $asksBooks == "1"
+    ${AndIf} $booksDir != ""
+      Push $R0
+      ClearErrors
+      CreateDirectory "$APPDATA\${PRODUCT_FILENAME}"
+      FileOpen $R0 "$APPDATA\${PRODUCT_FILENAME}\books-folder.txt" w
+      ${IfNot} ${Errors}
+        ; FileWriteUTF16LE writes nothing in the NSIS that electron-builder uses
+        StrLen $1 $booksDir
+        IntOp $1 $1 * 2
+        System::Call 'kernel32::WriteFile(p R0, w "$booksDir", i r1, *i .r2, p 0)'
+        FileClose $R0
+        ${If} $1 == $2
+          StrCpy $booksNote " Your books folder is $booksDir."
+        ${EndIf}
+      ${EndIf}
+      ClearErrors
+      Pop $R0
+    ${EndIf}
+
     ${If} $installMode != "all"
     ${AndIf} $oldForEveryone != ""
       Push $R0
@@ -364,11 +493,11 @@ FunctionEnd
       ${If} $oldRemains == "1"
         ${Add} Label 32 158 368 110 $textFont "${SOFT}" "The older version installed for everyone is still here, because it was not given permission to be removed. You can remove it in Windows Settings, under Apps."
       ${ElseIf} $oldVersion == ""
-        ${Add} Label 32 158 368 70 $textFont "${SOFT}" "You can open it from the Start menu or the desktop."
+        ${Add} Label 32 158 368 150 $textFont "${SOFT}" "You can open it from the Start menu or the desktop.$booksNote"
       ${ElseIf} $oldVersion == "${VERSION}"
-        ${Add} Label 32 158 368 70 $textFont "${SOFT}" "Version ${VERSION} is installed again, with your notes and settings as they were."
+        ${Add} Label 32 158 368 150 $textFont "${SOFT}" "Version ${VERSION} is installed again, with your notes and settings as they were.$booksNote"
       ${Else}
-        ${Add} Label 32 158 368 70 $textFont "${SOFT}" "Version $oldVersion is gone and version ${VERSION} is in its place, with your notes and settings as they were."
+        ${Add} Label 32 158 368 150 $textFont "${SOFT}" "Version $oldVersion is gone and version ${VERSION} is in its place, with your notes and settings as they were.$booksNote"
       ${EndIf}
       ${Add} Link 200 336 80 22 $textFont "${ACCENT}" "Close"
       ${NSD_OnClick} $0 nextPage

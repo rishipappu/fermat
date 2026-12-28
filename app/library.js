@@ -10,9 +10,16 @@ const Lib = (() => {
     api,
     showing = null,
     items = [],
-    editing = null,
-    run = 0,
-    folder = '';
+    folders = [],
+    editing = null /* the book whose details are being changed, as 'folder id|book id' */,
+    naming = null /* the folder being renamed */,
+    only = null /* the one folder that is shown, or null for all of them */,
+    closed = new Set(store.get('closed') || []) /* folders whose textbooks are folded away */,
+    popup = { mode: 'add', items: [] } /* what the pop-up is open for: 'add', 'move' or 'new' */,
+    root = '',
+    trouble = '' /* why the library cannot be listed */,
+    back = null /* takes back the last move */,
+    run = 0;
   pdfjsLib.GlobalWorkerOptions.workerSrc = 'vendor/pdfjs/pdf.worker.min.mjs';
   let edits = store.get(KEY) || {};
 
@@ -428,8 +435,39 @@ const Lib = (() => {
       : it.done
         ? '<span class="nf">Not found</span>'
         : '<span class="sr">Loading</span><span class="sk tx" aria-hidden="true"></span>';
-  function row(it) {
-    if (editing === it.id)
+  /* what the computer calls its own file browser */
+  const on = (system) => navigator.userAgent.includes(system),
+    FILES = on('Windows') ? 'File Explorer' : on('Mac') ? 'Finder' : 'your file manager',
+    BIN = on('Windows') ? 'Recycle Bin' : on('Mac') ? 'Trash' : 'trash',
+    NEW = '/new';
+  const DOTS = 'M5 12h.010M12 12h.010M19 12h.010',
+    MOVE = 'M3 19V5h6.500l2 2.500H21V19zM8 13.300h7.500M12.500 10.300l3 3-3 3',
+    PENCIL = 'M4 20l1-5L16.500 3.500l4 4L9 19z M14 6l4 4',
+    TRASH = 'M4 7h16M9 7V4h6v3M6.500 7l1 13h9l1-13M10 11v5.500M14 11v5.500',
+    OPEN = 'M3.500 18.500v-13h6l2 2.500h7.500v3M3.500 18.500l3-7.500h15l-3 7.500z',
+    svg = (d) => `<svg viewBox="0 0 24 24" aria-hidden="true"><path d="${d}"/></svg>`;
+  const HEAD = `<div class="bh" aria-hidden="true">${['Cover', 'Title', 'Author', 'Published', 'Edition', 'Notes', ''].map((t) => `<span>${t}</span>`).join('')}</div>`;
+  const count = (n) => (n === 1 ? '1 textbook' : n + ' textbooks');
+  function section(f, books, q, folds) {
+    const open = !folds || !closed.has(f.id);
+    const title =
+      naming === f.id
+        ? `<form class="fn"><label class="sr" for="fname">Folder name</label><input id="fname" value="${esc(f.name)}" maxlength="80" autocomplete="off"><button class="pri">Save</button><button type="button" class="ghost" data-f="cancel">Cancel</button></form>`
+        : `<h3>${folds ? `<button data-f="fold" class="fb" aria-expanded="${open}">${svg('M9 6l6 6-6 6')}${esc(f.name)}</button>` : esc(f.name)}</h3><button data-f="menu" aria-haspopup="menu" aria-label="Options for ${esc(f.name)}" title="Folder options">${svg(DOTS)}</button><small>${q ? `${books.length} of ${count(f.ids.length)}` : count(f.ids.length)}</small>`;
+    return `<section class="fo" data-id="${esc(f.id)}" aria-label="${esc(f.name)}"><div class="fh">${title}</div>${
+      !open
+        ? ''
+        : books.length
+          ? `<div class="bks">${books.map((it) => row(it, f)).join('')}</div>`
+          : f.ids.length
+            ? ''
+            : '<p class="nf">There are no textbooks in this folder.</p>'
+    }</section>`;
+  }
+  const folderOf = (el) => folders.find((f) => f.id === el.closest('.fo').dataset.id);
+  const bookOf = (el) => items.find((i) => i.id === el.closest('.bk').dataset.id);
+  function row(it, f) {
+    if (editing === f.id + '|' + it.id)
       return `<div class="bk ed" data-id="${esc(it.id)}"><form>${[
         ['title', 'Title'],
         ['author', 'Author'],
@@ -439,15 +477,15 @@ const Lib = (() => {
         .map(([k, l]) => `<div><label for="e-${k}">${l}</label><input id="e-${k}" value="${esc(it[k] || '')}" autocomplete="off"></div>`)
         .join(
           '',
-        )}<div><button class="pri">Save details</button> <button type="button" class="ghost" data-a="cancel">Cancel</button></div></form></div>`;
+        )}<div><small>A new title also renames the PDF.</small><button class="pri">Save details</button> <button type="button" class="ghost" data-a="cancel">Cancel</button></div></form></div>`;
     const o = it.bad ? 'disabled' : '',
       c = api.notes(it.id).length;
-    return `<div class="bk" data-id="${esc(it.id)}"><button class="cv${it.cover || it.done ? '' : ' sk'}" data-a="open" ${o} tabindex="-1" aria-hidden="true">${it.cover ? `<img src="${esc(it.cover)}" alt="" loading="lazy" decoding="async">` : ''}</button><div><div class="tt"><a class="bt" ${it.bad ? '' : 'href="#" data-a="open"'}>${esc(it.title)}</a>&nbsp;<button class="ed1" data-a="edit" aria-label="Edit details of ${esc(it.title)}" title="Edit details"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 20l1-5L16.500 3.500l4 4L9 19z M14 6l4 4"/></svg></button></div><small>${esc(it.bad || it.note || (it.count ? it.count + ' pages' : 'Loading…'))}</small></div><span data-k="By">${val(it.author, it)}</span><span data-k="Published">${val(it.year, it)}</span><span data-k="Edition">${val(it.edition, it)}</span><span data-k="Notes">${c ? `<button class="ghost nb" data-a="notes" ${o} aria-label="View ${c === 1 ? '1 note' : c + ' notes'}">${c === 1 ? '1 note' : c + ' notes'}</button>` : '<span class="nf">None</span>'}</span><div class="bx"><button class="pri" data-a="open" ${o}>Read</button></div></div>`;
+    return `<div class="bk" data-id="${esc(it.id)}"><button class="cv${it.cover || it.done ? '' : ' sk'}" data-a="open" ${o} tabindex="-1" aria-hidden="true">${it.cover ? `<img alt="" loading="lazy" decoding="async">` : ''}</button><div><div class="tt"><a class="bt" ${it.bad ? '' : 'href="#" data-a="open"'}>${esc(it.title)}</a></div><small${it.bad || it.note || !it.count ? '' : ' class="pc"'}>${esc(it.bad || it.note || (it.count ? it.count + ' pages' : 'Loading…'))}</small></div><span data-k="By">${val(it.author, it)}</span><span data-k="Published">${val(it.year, it)}</span><span data-k="Edition">${val(it.edition, it)}</span><span data-k="Notes">${c ? `<button class="ghost nb" data-a="notes" ${o} aria-label="View ${c === 1 ? '1 note' : c + ' notes'}">${c === 1 ? '1 note' : c + ' notes'}</button>` : '<span class="nf">None</span>'}</span><button class="mo" data-a="menu" aria-haspopup="menu" aria-label="Options for ${esc(it.title)}" title="Options">${svg(DOTS)}</button></div>`;
   }
   /* remember details and covers, so the list is complete as soon as the app opens */
   function remember() {
     const small = async (i) => {
-      if (!i.cover?.startsWith('data:')) return i.cover || '';
+      if (i.small || !i.cover?.startsWith('data:')) return i.cover || '';
       const m = new Image();
       m.src = i.cover;
       await m.decode();
@@ -455,9 +493,10 @@ const Lib = (() => {
       c.width = Math.min(COVER, m.width);
       c.height = Math.round((c.width * m.height) / m.width);
       c.getContext('2d').drawImage(m, 0, 0, c.width, c.height);
-      return c.toDataURL('image/jpeg', 0.7);
+      i.small = true;
+      return (i.cover = c.toDataURL('image/jpeg', 0.7));
     };
-    const l = items.filter((i) => !i.bad && i.count).slice(0, 500);
+    const l = items.filter((i) => !i.bad && i.count).slice(0, 1000);
     Promise.all(
       l.map(async (i) => ({
         id: i.id,
@@ -559,18 +598,49 @@ const Lib = (() => {
     const q = $('lq').value.trim().toLowerCase(),
       k = $('ls').value,
       last = (s) => (s || '\uffff').split(',')[0].split(' ').at(-1);
-    const l = items
-      .filter((i) => !q || [i.title, i.author, i.year, i.edition].join(' ').toLowerCase().includes(q))
-      .sort((a, b) =>
-        k === 'year'
-          ? (+b.year || 0) - (+a.year || 0)
-          : k === 'author'
-            ? last(a.author).localeCompare(last(b.author))
-            : a.title.replace(/^(a|an|the)\s/i, '').localeCompare(b.title.replace(/^(a|an|the)\s/i, '')),
-      );
-    $('ln').textContent = folder || 'Your textbooks';
+    const words = q.split(/\s+/).filter(Boolean),
+      has = (text) => words.every((w) => text.toLowerCase().includes(w));
+    const l = [...items].sort((a, b) =>
+      k === 'year'
+        ? (+b.year || 0) - (+a.year || 0)
+        : k === 'author'
+          ? last(a.author).localeCompare(last(b.author))
+          : a.title.replace(/^(a|an|the)\s/i, '').localeCompare(b.title.replace(/^(a|an|the)\s/i, ''), undefined, { numeric: true }),
+    );
     $('bl').innerHTML =
-      l.map(row).join('') || `<p class="nf">${items.length ? 'No textbooks match.' : 'Your textbooks will be listed here.'}</p>`;
+      folders
+        /* a search looks in every folder, and finds folders by name with all that is in them */
+        .filter((f) => q || only === null || f.id === only)
+        .map((f) => {
+          const ids = new Set(f.ids);
+          return [f, l.filter((i) => ids.has(i.id) && (!q || has([f.name, i.title, i.author, i.year, i.edition].join(' '))))];
+        })
+        .filter(([f, books]) => !q || books.length || has(f.name) || naming === f.id)
+        .map(([f, books]) => section(f, books, q, !q && only === null))
+        .join('') ||
+      `<p class="nf">${esc(trouble || (folders.length ? 'No textbooks or folders match.' : 'Your textbooks will be listed here.'))}</p>`;
+    if ($('bl').querySelector('.bks')) $('bl').insertAdjacentHTML('afterbegin', HEAD);
+    paint($('bl'));
+    drawFolders(q);
+  }
+  /* covers are long, so they are handed over as they are and not written into the page's text */
+  function paint(el) {
+    const covers = new Map(items.map((i) => [i.id, i.cover]));
+    for (const img of el.querySelectorAll('.cv img:not([src])')) img.src = covers.get(img.closest('.bk').dataset.id) || '';
+  }
+  /* the list of folders beside the textbooks */
+  function drawFolders(q) {
+    const entry = (id, name, n) =>
+      `<button ${id === null ? '' : `data-id="${esc(id)}"`} aria-current="${!q && only === id}"><span>${esc(name)}</span><small>${n}</small></button>`;
+    $('fl').hidden = !folders.length;
+    $('fl').innerHTML = entry(null, 'All textbooks', items.length) + folders.map((f) => entry(f.id, f.name, f.ids.length)).join('');
+    $('fold').hidden = !!q || only !== null || folders.length < 2;
+    $('fold').textContent = folders.some((f) => !closed.has(f.id)) ? 'Collapse all' : 'Expand all';
+  }
+  function fold(ids, shut) {
+    for (const id of ids) closed[shut ? 'add' : 'delete'](id);
+    store.set('closed', [...closed]);
+    draw();
   }
   const msg = (t) => {
     $('lm').textContent = t;
@@ -582,15 +652,25 @@ const Lib = (() => {
     const was = recall(),
       now = new Map(items.map((i) => [i.id, i])),
       seen = new Set();
-    folder = found.folder;
+    folders = found.folders.map((f) => ({
+      id: f.id,
+      name: f.name,
+      ids: [...new Set(f.books.map((b) => make(b).id))],
+    }));
+    root = found.root;
+    trouble = found.problem;
+    $('kept').querySelector('span').textContent = root || '';
+    if (!root) hello();
     delete $('lm').dataset.done;
-    items = found.books
+    items = found.folders
+      .flatMap((f) => f.books)
       .map(make)
       .filter((i) => !seen.has(i.id) && seen.add(i.id))
       .map((i) => {
         const same = now.get(i.id);
         if (same && same.done && !same.bad) {
-          same.file = i.file;
+          /* the open book reads from this object, so a file that moved is still found */
+          Object.assign(same.file, i.file);
           return same;
         }
         const w = was.get(i.id);
@@ -598,24 +678,31 @@ const Lib = (() => {
           for (const k of ['title', 'author', 'year', 'edition', 'cover', 'count']) i[k] = w[k];
           Object.assign(i, edits[i.id] || {});
           /* covers saved by older versions are too small for the grid, so those books are read again */
-          i.done = w.wide === COVER;
+          i.done = i.small = w.wide === COVER;
         }
         return i;
       });
-    if (editing && !seen.has(editing)) editing = null;
+    if (editing && !folders.some((f) => f.ids.some((id) => editing === f.id + '|' + id))) editing = null;
+    if (!folders.some((f) => f.id === naming)) naming = null;
+    if (!folders.some((f) => f.id === only)) only = null;
     draw();
     const me = ++run,
       todo = items.filter((i) => !i.done);
     if (!todo.length) {
-      msg(found.problem || '');
+      msg('');
       $('lm').dataset.done = 1;
       return;
     }
     let k = 0,
       n = 0;
     const step = (it) => {
-        const el = me === run && [...$('bl').children].find((e) => e.dataset.id === it.id);
-        if (el && editing !== it.id) el.outerHTML = row(it);
+        if (me !== run) return;
+        for (const el of $('bl').querySelectorAll('.bk:not(.ed)'))
+          if (el.dataset.id === it.id) {
+            const at = el.parentElement;
+            el.outerHTML = row(it, folderOf(el));
+            paint(at);
+          }
       },
       say = () => {
         $('lm').innerHTML = `<span class="spin"></span>Reading details, ${n} of ${todo.length}`;
@@ -630,27 +717,276 @@ const Lib = (() => {
         step(it);
         if (n < todo.length) say();
         else {
-          msg(found.problem || '');
+          msg('');
           $('lm').dataset.done = 1;
           remember();
-          if (!editing) draw();
+          if (!editing && !naming) draw();
         }
       }
     };
     await Promise.all([next(), next()]);
   }
-  async function pickFolder() {
-    const f = await Fermat.library.pickFolder();
-    if (!f) return;
+  /* show what was just added, even when a filter was hiding it */
+  function reveal(added) {
     $('lq').value = '';
-    await list(f);
+    $('lu').hidden = true;
+    if (only !== added.folder) only = null;
+    if (closed.delete(added.folder)) store.set('closed', [...closed]);
+    list(added.library);
+    const f = sectionOf(added.folder),
+      el = [...(f?.querySelectorAll('.bk') || [])].find((e) => e.dataset.id === added.book);
+    (el || f)?.scrollIntoView({ block: el ? 'nearest' : 'start' });
   }
-  async function pickBook() {
-    const f = await Fermat.library.pickBook();
-    if (!f) return;
-    list(f.library);
-    const it = items.find((i) => i.file.path === f.path) || items.find((i) => i.id === f.id);
-    if (it) onOpen(it);
+  const sectionOf = (id) => [...$('bl').querySelectorAll('.fo')].find((e) => e.dataset.id === id);
+  const focusFolder = (id) => sectionOf(id)?.querySelector('[data-f=menu]')?.focus();
+
+  /* the pop-up that adds, moves and makes folders */
+  const WORDS = {
+    add: ['Add a folder or textbook', 'Move to library'],
+    move: ['Move to a folder', 'Move textbook'],
+    new: ['Make an empty folder', 'Make folder'],
+  };
+  function openPopup(mode, move = null) {
+    popup = { mode, move, items: popup.mode === 'add' && mode === 'add' && $('adding').open ? popup.items : [] };
+    [$('adh').textContent, $('ado').textContent] = WORDS[mode];
+    $('adb').textContent = move ? move.it.title : '';
+    $('adf').innerHTML = '';
+    for (const f of folders) if (f.id && f !== move?.from) $('adf').add(new Option(f.name, f.id));
+    if (move?.from.id !== '') $('adf').add(new Option('No folder', ''));
+    $('adf').add(new Option('New folder', NEW));
+    $('adt').value = $('ade').textContent = '';
+    drawPopup();
+    if (!$('adding').open) $('adding').showModal();
+    $({ add: 'bf', move: 'adf', new: 'adt' }[mode]).focus();
+  }
+  const UNSAFE = 'That folder is part of Fermat, and is emptied when Fermat is updated or removed. Choose another one.';
+  const pdfs = (n) => (n === 1 ? '1 PDF' : `${n} PDFs`);
+  function drawPopup() {
+    const { mode, items } = popup,
+      loose = items.filter((i) => !i.folder).length,
+      asks = mode === 'move' || loose > 0,
+      fresh = mode === 'new' || (asks && $('adf').value === NEW);
+    $('adb').hidden = mode !== 'move';
+    $('adz').hidden = $('adl').hidden = $('adx').hidden = mode !== 'add';
+    $('adz').classList.toggle('small', items.length > 0);
+    $('adl').innerHTML = items
+      .map(
+        (i) =>
+          `<li>${svg(i.folder ? 'M3 19V5h6.500l2 2.500H21V19z' : 'M5.500 18.500V6A2.500 2.500 0 0 1 8 3.500h10.500V16H8a2.500 2.500 0 0 0 0 5h10.500v-5')}<span>${esc(i.name)}${i.folder ? `<small>A new folder with ${pdfs(i.count)}</small>` : ''}</span><button type="button" class="ghost" data-k="${esc(i.key)}" aria-label="Take ${esc(i.name)} off the list" title="Take off the list">${svg('M7 7l10 10M17 7L7 17')}</button></li>`,
+      )
+      .join('');
+    $('adw').hidden = !asks;
+    $('adq').textContent = mode === 'move' ? 'Folder' : loose === 1 ? 'Folder for the PDF' : `Folder for the ${loose} PDFs`;
+    $('adn').hidden = !fresh;
+    $('adt').required = fresh;
+    $('adk').textContent =
+      mode === 'add'
+        ? `Fermat moves the PDFs into ${root}, so they are no longer where they are now. Nothing is copied, and any other files stay where they are.`
+        : mode === 'new'
+          ? `The folder is made in ${root}.`
+          : '';
+    $('ado').disabled = mode === 'add' && !items.length;
+  }
+  async function offer(asked) {
+    const { items, skipped } = await asked;
+    if (popup.mode !== 'add' || !$('adding').open) openPopup('add');
+    popup.items.push(...items);
+    $('ade').textContent = skipped ? 'Only PDFs, and folders with PDFs in them, can be added.' : '';
+    drawPopup();
+    if (items.length) $('ado').focus();
+  }
+  async function popupDone() {
+    const { mode, move, items } = popup,
+      name = $('adt').value,
+      to = $('adf').value === NEW ? { name } : { folder: $('adf').value };
+    $('ado').disabled = true;
+    if (mode === 'add') $('ado').textContent = 'Moving…';
+    try {
+      if (mode === 'move') await moveBook(move.it, move.from, to);
+      else
+        reveal(await (mode === 'new' ? Fermat.library.createFolder(name) : Fermat.library.add({ keys: items.map((i) => i.key), ...to })));
+      $('adding').close();
+    } catch (error) {
+      console.warn(error);
+      $('ade').textContent = 'That did not work. Check that there is enough space, and that no other program is using the file.';
+      Fermat.library.list().then(list);
+    }
+    $('ado').textContent = WORDS[mode][1];
+    $('ado').disabled = false;
+  }
+
+  /* changes to books. A file can get another name on the way, and what was saved for it follows */
+  function follow(it, now) {
+    const was = it.id;
+    if (was === now) return;
+    const copies = folders.filter((f) => f.ids.includes(was)).length > 1;
+    if (edits[was]) edits[now] = edits[was];
+    if (!copies) {
+      delete edits[was];
+      it.id = now;
+      if (hot.has(was)) hot.set(now, hot.get(was));
+      hot.delete(was);
+      api.renamed(was, now);
+    }
+    store.set(KEY, edits);
+  }
+  async function moveBook(it, from, to) {
+    const { now, folder, library } = await Fermat.library.moveBook(from.id, it.id, to);
+    follow(it, now);
+    list(library);
+    remember();
+    toast(`Moved ${it.title} to ${folders.find((f) => f.id === folder)?.name}.`, async () => {
+      const undone = await Fermat.library.moveBook(folder, now, { folder: from.id });
+      follow(it, undone.now);
+      list(undone.library);
+      remember();
+    });
+  }
+  async function renameBook(it, f, title) {
+    const { now, library } = await Fermat.library.renameBook(f.id, it.id, title);
+    follow(it, now);
+    list(library);
+    remember();
+  }
+  /* nothing is deleted for good: it goes to the system's trash, after a question */
+  function ask(title, text, then) {
+    $('suh').textContent = title;
+    $('sub').textContent = text;
+    $('suo').textContent = `Move to the ${BIN}`;
+    $('sure').returnValue = '';
+    $('sure').onsubmit = () => attempt(then);
+    $('sure').showModal();
+  }
+  async function attempt(change, name = 'that') {
+    try {
+      await change();
+    } catch (error) {
+      console.warn(error);
+      list(await Fermat.library.list());
+      toast(`Fermat could not change ${name}. Close any program that is using it, then try again.`);
+    }
+  }
+  function toast(text, undo = null) {
+    back = undo;
+    $('lu').hidden = false;
+    $('lub').hidden = !undo;
+    $('lu').querySelector('span').textContent = text;
+    if (undo) $('lub').focus();
+  }
+  const removeBook = (it, f) =>
+    ask(`Remove ${it.title}?`, `The PDF moves to the ${BIN}, so you can still get it back from there. Fermat keeps your notes.`, async () =>
+      list(await Fermat.library.removeBook(f.id, it.id)),
+    );
+
+  /* changes to folders */
+  async function folderAction(what, f) {
+    naming = what === 'rename' ? f.id : null;
+    if (what === 'fold') {
+      fold([f.id], !closed.has(f.id));
+      sectionOf(f.id).querySelector('[data-f=fold]').focus();
+    } else if (what === 'open') {
+      const problem = await Fermat.library.openFolder(f.id);
+      if (problem) toast(Lib.cannotOpen(f.name, FILES));
+    } else if (what === 'remove') {
+      const { books, others } = await Fermat.library.contents(f.id);
+      ask(
+        `Remove ${f.name}?`,
+        books + others
+          ? `The folder moves to the ${BIN} with everything in it: ${[books && pdfs(books), others && (others === 1 ? '1 other file' : `${others} other files`)].filter(Boolean).join(' and ')}. You can still get it back from there. Fermat keeps your notes.`
+          : `The empty folder moves to the ${BIN}.`,
+        async () => list(await Fermat.library.removeFolder(f.id)),
+      );
+    } else {
+      draw();
+      if (naming) $('fname').select();
+      else focusFolder(f.id);
+    }
+  }
+  function rename(f) {
+    const name = $('fname').value;
+    naming = null;
+    $('lu').hidden = true;
+    return attempt(async () => {
+      const now = name.trim() ? await Fermat.library.renameFolder(f.id, name) : { folder: f.id, library: await Fermat.library.list() };
+      if (only === f.id) only = now.folder;
+      if (closed.delete(f.id)) {
+        closed.add(now.folder);
+        store.set('closed', [...closed]);
+      }
+      list(now.library);
+      focusFolder(now.folder);
+    }, f.name);
+  }
+  /* the options of a textbook or a folder, in one menu beside its button */
+  function openMenu(by, entries) {
+    $('opts').innerHTML = entries
+      .map(([, name, d], i) => `<button role="menuitem" tabindex="-1" data-i="${i}">${svg(d)}${esc(name)}</button>`)
+      .join('');
+    $('opts').setAttribute('aria-label', by.getAttribute('aria-label'));
+    $('opts').onclick = (e) => {
+      const b = e.target.closest('button');
+      if (!b) return;
+      $('opts').hidePopover();
+      entries[b.dataset.i][0]();
+    };
+    $('opts').onbeforetoggle = (e) => by.setAttribute('aria-expanded', e.newState === 'open');
+    $('opts').showPopover({ source: by });
+    const at = by.getBoundingClientRect(),
+      box = $('opts').getBoundingClientRect();
+    $('opts').style.left = Math.max(8, Math.min(innerWidth - box.width - 8, by.dataset.f ? at.left : at.right - box.width)) + 'px';
+    $('opts').style.top = (at.bottom + box.height + 12 < innerHeight ? at.bottom + 4 : Math.max(8, at.top - box.height - 4)) + 'px';
+    $('opts').firstElementChild.focus();
+    /* the event of a scroll that ended just before the click comes after it, and must not close the menu */
+    $('lib').onscroll = () => Math.abs(by.getBoundingClientRect().top - at.top) > 2 && $('opts').hidePopover();
+  }
+  const folderMenu = (f) =>
+    [
+      f.id && [() => folderAction('rename', f), 'Rename folder', PENCIL],
+      [() => folderAction('open', f), `Open in ${FILES}`, OPEN],
+      f.id && [() => folderAction('remove', f), `Move to the ${BIN}`, TRASH],
+    ].filter(Boolean);
+  const bookMenu = (it, f) => [
+    [() => edit(it, f), 'Edit details', PENCIL],
+    [() => openPopup('move', { it, from: f }), 'Move to another folder', MOVE],
+    [() => showFile(it, f), `Show in ${FILES}`, OPEN],
+    [() => removeBook(it, f), `Move to the ${BIN}`, TRASH],
+  ];
+  function edit(it, f) {
+    editing = f.id + '|' + it.id;
+    draw();
+    $('e-title').focus();
+  }
+  async function showFile(it, f) {
+    const problem = await Fermat.library.showBook(f.id, it.id);
+    if (problem) toast(Lib.cannotOpen(it.title, FILES));
+  }
+
+  /* the first start: where the books go, and what to do with those an older version listed */
+  function drawHello({ place, old }) {
+    $('hep').querySelector('span').textContent = place;
+    $('heo').hidden = !old;
+    $('heo').querySelector('span').textContent =
+      `Move the ${count(old)} already in Fermat into it. Nothing is copied, so the PDFs are no longer where they are now.`;
+  }
+  async function hello() {
+    if ($('hello').open) return;
+    $('hello').showModal();
+    drawHello(await Fermat.library.setup());
+    $('heg').focus();
+  }
+  async function begin() {
+    $('heg').disabled = true;
+    $('heg').textContent = 'Getting ready…';
+    try {
+      const found = await Fermat.library.start({ bring: $('heb').checked && !$('heo').hidden });
+      $('hello').close();
+      list(found);
+    } catch (error) {
+      console.warn(error);
+      $('hee').textContent = 'Fermat could not use that folder. Choose another one, or check that there is enough space.';
+    }
+    $('heg').textContent = 'Use this folder';
+    $('heg').disabled = false;
   }
   function start(o) {
     esc = o.esc;
@@ -671,12 +1007,75 @@ const Lib = (() => {
       const f = await Fermat.library.list();
       if (f.changed) list(f);
     });
-    $('bf').onclick = pickFolder;
-    $('b1').onclick = pickBook;
+    $('add').onclick = () => openPopup('add');
+    $('bf').onclick = () => offer(Fermat.library.pickFolder());
+    $('b1').onclick = () => offer(Fermat.library.pickBooks());
+    $('adx').onclick = () => openPopup('new');
+    $('adl').onclick = (e) => {
+      const b = e.target.closest('[data-k]');
+      if (!b) return;
+      popup.items = popup.items.filter((i) => i.key !== b.dataset.k);
+      drawPopup();
+    };
+    /* files can be dropped anywhere on the library, not only on the pop-up */
+    const files = (e) => !$('lib').hidden && root && e.dataTransfer?.types.includes('Files');
+    addEventListener('dragover', (e) => {
+      if (!e.dataTransfer?.types.includes('Files')) return;
+      e.preventDefault();
+      if (!files(e)) return void (e.dataTransfer.dropEffect = 'none');
+      e.dataTransfer.dropEffect = 'copy';
+      if (!$('adding').open) openPopup('add');
+      $('adz').classList.add('over');
+    });
+    addEventListener('dragleave', (e) => {
+      if (!e.relatedTarget) $('adz').classList.remove('over');
+    });
+    addEventListener('drop', (e) => {
+      if (!e.dataTransfer?.types.includes('Files')) return;
+      e.preventDefault();
+      $('adz').classList.remove('over');
+      if (files(e)) offer(Fermat.library.drop([...e.dataTransfer.files]));
+    });
+    $('adf').addEventListener('change', () => {
+      drawPopup();
+      /* the list takes the focus back as it closes */
+      if ($('adf').value === NEW) setTimeout(() => $('adt').focus());
+    });
+    $('adding').addEventListener('submit', (e) => {
+      e.preventDefault();
+      popupDone();
+    });
+    $('adc').onclick = $('adding').querySelector('.x').onclick = () => $('adding').close();
+    $('suc').onclick = () => $('sure').close();
+    $('hello').addEventListener('cancel', (e) => e.preventDefault());
+    $('hello').addEventListener('submit', (e) => {
+      e.preventDefault();
+      begin();
+    });
+    $('hec').onclick = async () => {
+      const now = await Fermat.library.pickRoot();
+      $('hee').textContent = now?.unsafe ? UNSAFE : '';
+      if (now) drawHello(now);
+    };
+    $('plo').onclick = () =>
+      Fermat.library.openFolder('').then((problem) => ($('keptn').textContent = problem ? Lib.cannotOpen('your books folder', FILES) : ''));
+    $('plc').onclick = async () => {
+      const now = await Fermat.library.pickRoot();
+      $('keptn').textContent = now?.unsafe ? UNSAFE : '';
+      if (now && !now.unsafe) list(await Fermat.library.start());
+    };
+    $('lux').onclick = () => ($('lu').hidden = true);
+    $('lub').onclick = () => {
+      $('lu').hidden = true;
+      attempt(back);
+    };
+    $('bl').addEventListener('keydown', (e) => {
+      if (naming && e.key === 'Escape') folderAction('cancel', folderOf(e.target));
+    });
     for (const ev of ['pointerover', 'focusin'])
       $('bl').addEventListener(ev, (e) => {
         const b = e.target.closest('[data-a=open]');
-        if (b) warm(items.find((i) => i.id === b.closest('.bk').dataset.id));
+        if (b) warm(bookOf(b));
       });
     rest().then(() => engine('read'));
     $('nbk').onclick = closeNotes;
@@ -687,23 +1086,75 @@ const Lib = (() => {
       if (b) go(showing, b.dataset.n);
     });
     $('lq').addEventListener('input', draw);
+    $('opts').onkeydown = (e) => {
+      const all = [...$('opts').children],
+        now = all.indexOf(document.activeElement),
+        to = { ArrowDown: now + 1, ArrowUp: now - 1 + all.length, Home: 0, End: all.length - 1 }[e.key];
+      if (e.key === 'Tab') $('opts').hidePopover();
+      if (to === undefined) return;
+      e.preventDefault();
+      all[to % all.length].focus();
+    };
+    /* a click beside an open menu, or on its own button, only closes it */
+    let shut = null;
+    addEventListener(
+      'pointerdown',
+      () => {
+        shut = $('opts').matches(':popover-open') && $('bl').querySelector('[aria-haspopup][aria-expanded=true]');
+      },
+      true,
+    );
+    $('bl').addEventListener(
+      'click',
+      (e) => {
+        const by = e.target.closest('[aria-haspopup]');
+        if (!shut || !e.detail || (by && by !== shut)) return;
+        e.preventDefault();
+        e.stopPropagation();
+        $('opts').matches(':popover-open') && $('opts').hidePopover();
+      },
+      true,
+    );
+    $('fold').onclick = () => {
+      const ids = folders.map((f) => f.id);
+      fold(
+        ids,
+        ids.some((id) => !closed.has(id)),
+      );
+    };
+    $('fl').onclick = (e) => {
+      const b = e.target.closest('button');
+      if (!b) return;
+      only = b.dataset.id ?? null;
+      $('lq').value = '';
+      naming = editing = null;
+      draw();
+      $('lib').scrollTop = Math.min($('lib').scrollTop, $('ll').offsetTop);
+      $('fl').querySelector('[aria-current=true]').focus();
+    };
     $('ls').addEventListener('change', draw);
     $('bl').addEventListener('click', (e) => {
+      const act = e.target.closest('[data-f]');
+      if (act?.dataset.f === 'menu') return openMenu(act, folderMenu(folderOf(act)));
+      if (act) return folderAction(act.dataset.f, folderOf(act));
       const b = e.target.closest('[data-a]');
       if (!b) return;
       e.preventDefault();
-      const it = items.find((i) => i.id === b.closest('.bk').dataset.id);
+      const it = bookOf(b);
       if (b.dataset.a === 'open') go(it);
       else if (b.dataset.a === 'notes') showNotes(it);
+      else if (b.dataset.a === 'menu') openMenu(b, bookMenu(it, folderOf(b)));
       else {
-        editing = b.dataset.a === 'edit' ? it.id : null;
+        editing = null;
         draw();
-        if (editing) $('e-title').focus();
       }
     });
     $('bl').addEventListener('submit', (e) => {
       e.preventDefault();
-      const it = items.find((i) => i.id === editing),
+      if (e.target.matches('.fn')) return rename(folderOf(e.target));
+      const it = bookOf(e.target),
+        f = folderOf(e.target),
+        title = it.title,
         v = {};
       for (const k of ['title', 'author', 'year', 'edition']) v[k] = $('e-' + k).value.trim();
       v.title ||= it.title;
@@ -712,14 +1163,15 @@ const Lib = (() => {
       remember();
       editing = null;
       draw();
+      if (v.title !== title) attempt(() => renameBook(it, f, v.title), title);
     });
   }
   return {
     start,
     open: openPdf,
-    pickFolder,
-    pickBook,
+    add: () => openPopup('add'),
     say: (t) => msg(t),
+    cannotOpen: (name) => `Fermat could not open ${name}. It may have been moved, renamed or disconnected.`,
     refresh: () => {
       if (showing) drawNotes();
       else draw();
