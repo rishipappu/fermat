@@ -2213,13 +2213,13 @@ button.bt:hover {
 .busy .fig {
   pointer-events: none;
 }
-.hl.box {
+.hl.unit {
   background: none;
   box-shadow: none;
   border: 2.5px solid var(--hledge);
   border-radius: 5px;
 }
-.hl.box:is(.on, .dr) {
+.hl.unit:is(.on, .dr) {
   background: rgb(var(--hl) / 0.16);
 }
 #view.area {

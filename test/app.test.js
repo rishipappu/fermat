@@ -541,6 +541,54 @@ test('switches to Claude with its own key', async () => {
   await page.click('#settings [value=ok]');
 });
 
+const goTo = async (n) => {
+  const { page } = run;
+  await page.fill('#pno', String(n));
+  await page.press('#pno', 'Enter');
+  await page.waitForSelector(`.page[data-p="${n}"].ready`);
+  await page.waitForTimeout(400);
+};
+
+test('highlights only the lines dragged over, also past their ends', async () => {
+  const { page } = run;
+  await goTo(5);
+  const span = (n) => page.locator('.page[data-p="5"] .tl span').nth(n).boundingBox();
+  const [a, b] = [await span(4), await span(5)];
+  const drag = async (from, to) => {
+    await page.mouse.move(...from);
+    await page.mouse.down();
+    await page.mouse.move(from[0] + 60, from[1], { steps: 3 });
+    await page.mouse.move(...to, { steps: 4 });
+    const text = await page.evaluate(() => getSelection().toString());
+    await page.mouse.up();
+    await page.waitForSelector('.hl.dr, .hl.on');
+    return text;
+  };
+  const middle = a.y + a.height / 2;
+  /* beside the line, and in the space between it and the next */
+  assert.equal(await drag([a.x + 1, middle], [a.x + a.width + 30, middle]), 'This is line 5 of page 5, about groups.');
+  assert.equal(await page.locator('.hl').count(), 1);
+  assert.equal(await drag([a.x + 1, middle], [a.x + a.width + 30, a.y + a.height + 1]), 'This is line 5 of page 5, about groups.');
+  /* from the margin, to the middle of the next line */
+  assert.match(
+    await drag([a.x - 20, middle], [b.x + b.width / 2, b.y + b.height / 2]),
+    /^This is line 5 of page 5, about groups\.\s*This is line 6/,
+  );
+  await page.waitForFunction(() => document.querySelectorAll('.hl').length === 2);
+});
+
+test('selects a figure without covering it', async () => {
+  const { page } = run;
+  await goTo(12);
+  await page.click('.fig[title="Figure 12"]');
+  await page.waitForSelector('.shot >> text=Figure 12');
+  const [r, g, b, alpha] = await page.evaluate(() => {
+    const { backgroundColor } = getComputedStyle(document.querySelector('.hl'));
+    return backgroundColor.match(/[\d.]+/g).map(Number);
+  });
+  assert.ok(alpha < 0.3, `the figure is behind rgba(${[r, g, b, alpha]})`);
+});
+
 test('selects an area over two pages and sends both parts', async () => {
   const { page } = run;
   await page.fill('#pno', '4');
