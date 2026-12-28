@@ -589,6 +589,27 @@ test('selects a figure without covering it', async () => {
   assert.ok(alpha < 0.3, `the figure is behind rgba(${[r, g, b, alpha]})`);
 });
 
+test('selects an example by its heading, and leaves its text free to highlight', async () => {
+  const { page } = run;
+  await goTo(12);
+  const box = await page.locator('.fig[title="Example 12"]').boundingBox();
+  const line = (words) => page.locator('.page[data-p="12"] .tl span', { hasText: words }).boundingBox();
+  const [first, answer, after] = [await line('Example 12'), await line('Any three theorems'), await line('That was the last')];
+  assert.ok(box.y <= first.y + 1 && box.y + box.height >= answer.y + answer.height - 1, 'the example is cut off');
+  assert.ok(box.y + box.height <= after.y + 1, 'the example runs into the next paragraph');
+  await page.click('.fig[title="Example 12"] i');
+  await page.waitForSelector('.shot >> text=Example 12');
+  /* a drag that starts on the heading highlights the line */
+  const y = first.y + first.height / 2;
+  await page.click('#del');
+  await page.mouse.move(first.x + 4, y);
+  await page.mouse.down();
+  await page.mouse.move(first.x + first.width + 20, y, { steps: 5 });
+  assert.match(await page.evaluate(() => getSelection().toString()), /xample 12\. ?Name three facts/);
+  await page.mouse.up();
+  await page.waitForSelector('.hl:not(.unit)');
+});
+
 test('selects an area over two pages and sends both parts', async () => {
   const { page } = run;
   await page.fill('#pno', '4');
