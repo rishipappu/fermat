@@ -1,4 +1,4 @@
-/* The settings window: which service answers, its API key and its model. */
+/* The settings window: what answers, its model, and its API key or download. */
 const Settings = (() => {
   const $ = (id) => document.getElementById(id);
   const api = { open, onchange: null };
@@ -13,11 +13,16 @@ const Settings = (() => {
     $('look').value = Theme.choice();
     drawHighlight();
     $('service').value = s.id;
+    const local = s.id === 'local';
+    for (const id of ['keylabel', 'keyrow']) $(id).hidden = local;
+    $('localbox').hidden = !local;
+    Local.draw();
     $('keylabel').textContent = `${s.name} API key`;
     $('key').value = '';
     $('key').placeholder = s.ready ? 'Saved key ending in ' + s.ending : 'Paste your key';
-    $('keydel').hidden = !s.ready;
-    for (const tip of document.querySelectorAll('#settings [data-for]')) tip.hidden = tip.dataset.for !== s.id;
+    $('keydel').hidden = local ? !s.done || s.state === 'checking' : !s.ready;
+    $('keydel').textContent = local ? 'Delete the download' : 'Remove key';
+    for (const tip of document.querySelectorAll('#settings [data-for]')) tip.hidden = !tip.dataset.for.split(' ').includes(s.id);
     $('model').innerHTML = '';
     for (const m of s.models) $('model').add(new Option(m.name, m.id, false, m.id === s.model));
   }
@@ -42,7 +47,8 @@ const Settings = (() => {
     note('');
     if (!$('settings').open) $('settings').showModal();
     if ($('bar').querySelector('.set.new')) $('upd').focus();
-    else $(AI.current().ready ? 'look' : 'key').focus({ preventScroll: true });
+    else if (AI.current().ready) $('look').focus({ preventScroll: true });
+    else (AI.current().id === 'local' ? $('localbox').querySelector('button') : $('key')).focus();
   }
 
   /* why a key was not saved */
@@ -109,12 +115,35 @@ const Settings = (() => {
     saveKey();
   });
   $('keydel').onclick = async () => {
+    if (AI.current().id === 'local') {
+      $('keydel').disabled = true;
+      await Fermat.ai.remove();
+      $('keydel').disabled = false;
+      await refresh();
+      return note('The download was deleted from this computer.');
+    }
     await Fermat.ai.clearKey(AI.current().id);
     await refresh();
     note('Your key was removed from this computer.');
   };
   for (const b of document.querySelectorAll('#settings .keyget')) b.onclick = () => Fermat.openKeyPage(AI.current().id);
-  $('model').addEventListener('change', () => Fermat.ai.setModel(AI.current().id, $('model').value).then(AI.refresh));
+  $('model').addEventListener('change', async () => {
+    await Fermat.ai.setModel(AI.current().id, $('model').value);
+    note('');
+    await refresh();
+  });
+
+  /* news about the download; everything else is only redrawn when the state changes, so nothing jumps while someone types */
+  Fermat.ai.onStatus((status) => {
+    const before = AI.current();
+    AI.update(status);
+    const now = AI.current();
+    if (now.id !== 'local') return;
+    Local.draw();
+    if (now.state === before.state) return;
+    if ($('settings').open) draw();
+    api.onchange?.();
+  });
 
   /* the version, and what is happening with updates */
   const UPDATE = {

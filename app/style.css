@@ -2486,6 +2486,9 @@ kbd {
   display: flex;
   gap: 8px;
 }
+#keyrow[hidden] {
+  display: none;
+}
 #key,
 #look,
 #hl,
@@ -2601,6 +2604,34 @@ kbd {
 }
 .setup p {
   margin: 0 0 10px;
+}
+.setup p.bad {
+  color: var(--bad);
+}
+.setup [hidden],
+.setup[hidden] {
+  display: none;
+}
+.setup > :last-child,
+.setup p:has(+ [hidden] + [hidden]) {
+  margin-bottom: 0;
+}
+.setup progress {
+  display: block;
+  width: 100%;
+  height: 8px;
+  margin: 0 0 12px;
+  appearance: none;
+  border: 0;
+  border-radius: 4px;
+  overflow: hidden;
+  background: var(--line);
+}
+.setup progress::-webkit-progress-bar {
+  background: none;
+}
+.setup progress::-webkit-progress-value {
+  background: var(--btn);
 }
 .err .pl {
   display: block;

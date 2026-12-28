@@ -24,6 +24,11 @@ contextBridge.exposeInMainWorld('Fermat', {
     cancel: (id) => ipcRenderer.send('ai:cancel', id),
     toolResult: (callId, result) => ipcRenderer.send('ai:tool-result', callId, result),
     onEvent: listen('ai:event'),
+    /* the model on this computer */
+    download: () => ipcRenderer.send('ai:download'),
+    pause: () => ipcRenderer.send('ai:pause'),
+    remove: () => ipcRenderer.invoke('ai:remove'),
+    onStatus: listen('ai:status'),
   },
   updates: {
     status: () => ipcRenderer.invoke('updates:status'),

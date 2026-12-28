@@ -2,9 +2,9 @@ const { after, before, test } = require('node:test');
 const assert = require('node:assert/strict');
 const fs = require('node:fs/promises');
 const path = require('node:path');
-const { fakeServer, launch, makeBook, tempDir } = require('./helpers');
+const { fakeModel, fakeServer, launch, makeBook, tempDir } = require('./helpers');
 
-let dir, data, books, server, run;
+let dir, data, books, server, files, run;
 const replies = [];
 
 before(async () => {
@@ -15,7 +15,8 @@ before(async () => {
   await makeBook(path.join(books, 'groups.pdf'), { title: 'Groups for Beginners', author: 'Ada Example', topic: 'Groups' });
   await makeBook(path.join(books, 'more', 'rings.pdf'), { title: 'Rings in Depth', author: 'Ben Example', topic: 'Rings' });
   server = await fakeServer(replies);
-  run = await launch({ data, url: server.url });
+  files = await fakeModel(dir, server);
+  run = await launch({ data, url: server.url, files });
 });
 
 after(async () => {
@@ -72,10 +73,131 @@ const useService = async (name) => {
 };
 const lastAnswer = () => run.page.locator('#mb [data-m]').last();
 
-test('asks for a free Gemini key before the first question, and rejects a wrong one', async () => {
+test('offers the model on this computer, without a key', async () => {
   const { page } = run;
-  await page.waitForSelector('text=add your Gemini API key first');
   await page.waitForSelector('#care >> text=Fermat is AI and can make mistakes');
+  await page.waitForSelector('#mb [data-local] >> text=It is free and private, and needs no account.');
+  await ask('What is a group?');
+  await page.waitForSelector('#settings[open]');
+  assert.equal(await page.inputValue('#service'), 'local');
+  assert.equal(await page.isVisible('#key'), false);
+  assert.equal(await page.isVisible('#keydel'), false);
+  assert.equal(server.downloads.asked.length, 0);
+  await page.click('#settings [value=ok]');
+});
+
+const chat = (selector) => run.page.locator(`#mb [data-local] ${selector}`);
+const state = (name) => run.page.waitForFunction((s) => AI.current().state === s, name);
+
+test('downloads the model, and carries on after a pause', async () => {
+  const { page } = run;
+  server.downloads.stopAt = 100_000;
+  await chat('button').click();
+  await state('downloading');
+  await page.waitForFunction(() => AI.current().done === 100_000);
+  assert.equal(await chat('progress').isVisible(), true);
+  await chat('button').click();
+  await state('paused');
+  assert.equal(await chat('button').innerText(), 'Continue');
+
+  server.downloads.stopAt = Infinity;
+  /* a file that is not what it should be is thrown away */
+  const good = server.files.get('big.gguf');
+  server.files.set('big.gguf', Buffer.alloc(good.length, 'bad'));
+  await chat('button').click();
+  await state('failed');
+  assert.match(await chat('p').innerText(), /arrived damaged/);
+  assert.equal(await page.evaluate(() => AI.current().done), 0);
+
+  server.files.set('big.gguf', good);
+  server.downloads.stopAt = 200_000;
+  server.downloads.asked.length = 0;
+  await chat('button').click();
+  await page.waitForFunction(() => AI.current().done === 200_000);
+  server.downloads.stopAt = Infinity;
+  await state('ready');
+  assert.deepEqual(
+    server.downloads.asked
+      .filter(([name]) => name === 'big.gguf')
+      .map(([, from]) => from)
+      .filter((from, i, all) => from !== all[i - 1]),
+    [0, 200_000],
+  );
+  assert.equal(await chat('p').count(), 0);
+  assert.deepEqual((await fs.readdir(path.join(data, 'model'))).sort(), ['big', 'llama-test']);
+});
+
+test('answers on this computer without the internet, letting the model search the book', async () => {
+  const { page } = run;
+  const net = (offline) => page.context().setOffline(offline);
+  await net(true);
+  await page.waitForFunction(() => !navigator.onLine);
+  await page.waitForSelector('#bar .net[aria-label^="No internet connection, but Fermat can still answer"]');
+  replies.push(
+    { text: 'Let me look.', tool: { name: 'search_book', input: { query: 'Theorem 5' } } },
+    { text: 'It is $x^2$, see page 5.' },
+  );
+  await page.click('#send');
+  await page.waitForSelector('.ans .pl >> text=page 5');
+  await net(false);
+  await page.waitForFunction(() => navigator.onLine);
+  const [first, second] = server.calls;
+  assert.match(first.file, /big.model\.gguf$/);
+  assert.deepEqual(
+    first.messages.at(-1).content.map((c) => c.type),
+    ['image_url', 'text'],
+  );
+  assert.equal(first.chat_template_kwargs.enable_thinking, true);
+  assert.deepEqual(
+    first.tools.map((t) => t.function.name),
+    ['search_book', 'read_pages'],
+  );
+  const [call, result] = second.messages.slice(-2);
+  assert.equal(call.tool_calls[0].function.arguments, '{"query":"Theorem 5"}');
+  assert.equal(result.tool_call_id, 'call_1');
+  assert.match(result.content, /Theorem 5\. Every groups on page 5/);
+});
+
+test('explains what went wrong with the model, and starts it again', async () => {
+  const { page } = run;
+  replies.push({ status: 400, type: 'exceed_context_size_error', message: 'Too long' });
+  await ask('Again?');
+  await page.waitForSelector('.err >> text=too long for the model');
+  await ask('Crash now');
+  await page.waitForSelector('.err >> text=The model stopped before it finished');
+  run.errors.length = 0;
+  replies.push({ text: 'Back again.' });
+  await ask('Are you there?');
+  await page.waitForSelector('.ans >> text=Back again.');
+});
+
+const openSettings = () => run.page.click('#bar .set');
+
+test('keeps a second model beside the first, and deletes what is not wanted', async () => {
+  const { page } = run;
+  await openSettings();
+  await page.selectOption('#model', 'small');
+  await state('absent');
+  await page.click('#localbox button');
+  await state('ready');
+  await page.click('#keydel');
+  await page.waitForSelector('text=The download was deleted');
+  assert.deepEqual((await fs.readdir(path.join(data, 'model'))).sort(), ['big', 'llama-test']);
+  await page.selectOption('#model', 'big');
+  await state('ready');
+  await page.click('#keydel');
+  await state('absent');
+  await assert.rejects(fs.access(path.join(data, 'model')));
+  await page.click('#settings [value=ok]');
+});
+
+test('can use a Gemini key instead, and rejects a wrong one', async () => {
+  const { page } = run;
+  await page.click('#del');
+  await page.click('#mb >> text=Use a Gemini or Claude key instead');
+  await page.selectOption('#service', 'gemini');
+  await page.click('#settings [value=ok]');
+  await page.waitForSelector('text=add your Gemini API key first');
   await ask('What is a group?');
   await page.waitForSelector('#settings[open]');
   assert.equal(await page.inputValue('#service'), 'gemini');
@@ -94,6 +216,7 @@ test('answers a question with Gemini, letting it search the book', async () => {
     { text: 'Let me look.', tool: { name: 'search_book', input: { query: 'Theorem 5' } } },
     { text: 'It is $x^2$, see page 5.' },
   );
+  server.calls.length = 0;
   await page.click('#send');
   await page.waitForSelector('.ans .pl >> text=page 5');
   assert.equal(await page.locator('.ans .katex').count(), 1);

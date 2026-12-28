@@ -1,4 +1,6 @@
-/* Starts Fermat with its own data folder, a made-up textbook, and stand-ins for the Gemini and Claude APIs. */
+/* Starts Fermat with its own data folder, a made-up textbook, and stand-ins for the model and the Gemini and Claude APIs. */
+const { execFileSync } = require('node:child_process');
+const { createHash } = require('node:crypto');
 const fs = require('node:fs/promises');
 const http = require('node:http');
 const os = require('node:os');
@@ -29,11 +31,37 @@ async function makeBook(file, { title, author, topic, pages = 12 }) {
 /* replies is a list of replies, used in order; every request is kept in calls */
 async function fakeServer(replies) {
   const calls = [];
+  /* what can be downloaded: name -> contents. Once stopAt bytes of a file are sent, the connection is cut. */
+  const files = new Map();
+  const downloads = { stopAt: Infinity, asked: [] };
   const server = http.createServer((req, res) => {
     let body = '';
     req.on('data', (d) => (body += d));
-    req.on('end', () => (req.url.startsWith('/v1beta/') ? gemini : claude)(req, res, body));
+    req.on('end', () => {
+      const answer = [
+        ['/files/', file],
+        ['/local', local],
+        ['/v1beta/', gemini],
+        ['/', claude],
+      ].find(([start]) => req.url.startsWith(start))[1];
+      answer(req, res, body);
+    });
   });
+  function file(req, res) {
+    const name = req.url.slice('/files/'.length);
+    const all = files.get(name);
+    if (!all) return send(res, 404, {});
+    const from = Number(req.headers.range?.match(/bytes=(\d+)-/)[1] || 0);
+    downloads.asked.push([name, from]);
+    res.writeHead(from ? 206 : 200, { 'content-length': all.length - from });
+    if (all.length <= downloads.stopAt) return res.end(all.subarray(from));
+    res.write(all.subarray(from, Math.max(from, downloads.stopAt)), () => setTimeout(() => res.destroy(), 100));
+  }
+  function local(req, res, body) {
+    const reply = next(body);
+    if (reply.status) return send(res, reply.status, { error: { code: reply.status, type: reply.type, message: reply.message || '' } });
+    streamLocal(res, reply);
+  }
 
   function next(body) {
     calls.push(JSON.parse(body));
@@ -59,7 +87,7 @@ async function fakeServer(replies) {
   }
 
   await new Promise((ok) => server.listen(0, '127.0.0.1', ok));
-  return { calls, replies, url: `http://127.0.0.1:${server.address().port}`, close: () => server.close() };
+  return { calls, replies, files, downloads, url: `http://127.0.0.1:${server.address().port}`, close: () => server.close() };
 }
 
 function send(res, status, value) {
@@ -101,6 +129,58 @@ function streamClaude(res, { text, tool, stop, hang }) {
   res.end();
 }
 
+function streamLocal(res, { text, tool, stop, cut }) {
+  res.writeHead(200, { 'content-type': 'text/event-stream' });
+  const event = (value) => res.write(`data: ${JSON.stringify(value)}\n\n`);
+  const delta = (delta, finish_reason = null) => event({ choices: [{ index: 0, delta, finish_reason }] });
+  event({ choices: [], prompt_progress: { total: 100, cache: 0, processed: 40, time_ms: 5 } });
+  delta({ role: 'assistant', content: null });
+  delta({ reasoning_content: 'Let me think.' });
+  for (const part of text?.match(/.{1,12}/gs) || []) delta({ content: part });
+  if (cut) return res.destroy();
+  if (tool) {
+    const json = JSON.stringify(tool.input);
+    delta({ tool_calls: [{ index: 0, id: 'call_1', type: 'function', function: { name: tool.name, arguments: json.slice(0, 8) } }] });
+    delta({ tool_calls: [{ index: 0, function: { arguments: json.slice(8) } }] });
+  }
+  delta({}, stop || (tool ? 'tool_calls' : 'stop'));
+  res.write('data: [DONE]\n\n');
+  res.end();
+}
+
+/* a small model to download, run by test/model.js instead of llama.cpp. Returns the list of files for FERMAT_LOCAL_FILES. */
+async function fakeModel(dir, server) {
+  const add = (name, contents, as) => {
+    server.files.set(name, contents);
+    return { url: `${server.url}/files/${name}`, as, size: contents.length, sha256: createHash('sha256').update(contents).digest('hex') };
+  };
+  await fs.writeFile(path.join(dir, 'llama-server'), 'a program');
+  execFileSync('tar', ['-czf', 'engine.tar.gz', 'llama-server'], { cwd: dir });
+  const engine = add('engine.tar.gz', await fs.readFile(path.join(dir, 'engine.tar.gz')));
+  const model = (id) => ({
+    id,
+    name: `Test model ${id}`,
+    memory: 0,
+    files: [
+      add(`${id}.gguf`, Buffer.alloc(300_000, id), 'model.gguf'),
+      add(`${id}-pictures.gguf`, Buffer.alloc(2000, id), 'pictures.gguf'),
+    ],
+  });
+  const list = path.join(dir, 'local-files.json');
+  await fs.writeFile(
+    list,
+    JSON.stringify({
+      engine: {
+        version: 'test',
+        command: [process.execPath, path.join(__dirname, 'model.js')],
+        files: { [`${process.platform}-${process.arch}`]: engine },
+      },
+      models: [model('big'), model('small')],
+    }),
+  );
+  return list;
+}
+
 /* error ends the stream with an error; cut closes it before the answer is complete */
 function streamGemini(res, { text, tool, status, error, cut }) {
   res.writeHead(200, { 'content-type': 'text/event-stream' });
@@ -131,10 +211,10 @@ function streamGemini(res, { text, tool, status, error, cut }) {
   res.end();
 }
 
-async function launch({ data, url }) {
+async function launch({ data, url, files }) {
   const app = await _electron.launch({
     args: [path.join(__dirname, '..'), ...(process.platform === 'linux' ? ['--no-sandbox', '--password-store=basic'] : [])],
-    env: { ...process.env, FERMAT_DATA: data, FERMAT_API_URL: url },
+    env: { ...process.env, FERMAT_DATA: data, FERMAT_API_URL: url, ...(files ? { FERMAT_LOCAL_FILES: files } : {}) },
   });
   const page = await app.firstWindow();
   page.setDefaultTimeout(15000);
@@ -151,4 +231,4 @@ async function launch({ data, url }) {
 
 const tempDir = () => fs.mkdtemp(path.join(os.tmpdir(), 'fermat-test-'));
 
-module.exports = { fakeServer, launch, makeBook, tempDir };
+module.exports = { fakeModel, fakeServer, launch, makeBook, tempDir };

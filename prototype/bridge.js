@@ -195,6 +195,10 @@
       onEvent: (handler) => {
         tell = handler;
       },
+      download: () => {},
+      pause: () => {},
+      remove: async () => {},
+      onStatus: () => {},
     },
     updates: { status: async () => ({ version: '', state: 'unsupported' }), check: () => {}, install: () => {}, onStatus: () => {} },
     openKeyPage: () => {},
