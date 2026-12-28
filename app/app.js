@@ -1833,6 +1833,7 @@ Open section: ${t ? t[1] : ''}. Open page: ${label(n.page)}.
   }
   async function openBook(it, noteId) {
     const tk = ++opening;
+    Colors.reading(it.tone);
     shell(it);
     let b;
     try {
@@ -1968,6 +1969,7 @@ Open section: ${t ? t[1] : ''}. Open page: ${label(n.page)}.
   }
   function showLib() {
     opening++;
+    Colors.reading();
     still(false);
     save();
     closeBook();
@@ -2037,8 +2039,20 @@ Open section: ${t ? t[1] : ''}. Open page: ${label(n.page)}.
   $('lbtn').onclick = $('lbar').onclick = showLib;
   net();
   later(() => libs().then(() => Lib.refresh()));
+  /* a book's file has a new name, so what was saved for it goes along */
+  function renamed(was, now) {
+    for (const n of every()) if (n.book === was) n.book = now;
+    for (const all of [st.at, st.loose, outs()])
+      if (was in all) {
+        all[now] = all[was];
+        delete all[was];
+      }
+    store.set('outlines', outs());
+    save();
+  }
   Lib.start({
     named,
+    renamed,
     openBook,
     esc,
     md,
@@ -2055,10 +2069,9 @@ Open section: ${t ? t[1] : ''}. Open page: ${label(n.page)}.
   /* menu commands from the main process */
   Fermat.onCommand((c) => {
     if (c === 'settings') Settings.open();
-    else if (c === 'folder' || c === 'book') {
+    else if (c === 'add') {
       if (!app.hidden) showLib();
-      if (c === 'folder') Lib.pickFolder();
-      else Lib.pickBook();
+      Lib.add();
     } else if (c === 'library') {
       if (!app.hidden) showLib();
     } else if (book && c === 'zoom-in') zoom(st.z + 0.1);

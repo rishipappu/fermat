@@ -1,5 +1,5 @@
 /* The only things the page can ask the main process to do. */
-const { contextBridge, ipcRenderer } = require('electron');
+const { contextBridge, ipcRenderer, webUtils } = require('electron');
 
 const listen = (channel) => (handler) => ipcRenderer.on(channel, (_event, value) => handler(value));
 
@@ -10,15 +10,23 @@ contextBridge.exposeInMainWorld('Fermat', {
   },
   library: {
     list: () => ipcRenderer.invoke('library:list'),
+    setup: () => ipcRenderer.invoke('library:setup'),
+    pickRoot: () => ipcRenderer.invoke('library:pick-root'),
+    start: (options) => ipcRenderer.invoke('library:start', options),
     pickFolder: () => ipcRenderer.invoke('library:pick-folder'),
-    pickBook: () => ipcRenderer.invoke('library:pick-book'),
-    addBook: (to) => ipcRenderer.invoke('library:add-book', to),
-    renameFolder: (id, name) => ipcRenderer.invoke('library:rename-folder', id, name),
+    pickBooks: () => ipcRenderer.invoke('library:pick-books'),
+    /* only real dropped files have a path, so the page cannot make one up */
+    drop: (files) => ipcRenderer.invoke('library:drop', files.map((file) => webUtils.getPathForFile(file)).filter(Boolean)),
+    add: (what) => ipcRenderer.invoke('library:add', what),
+    createFolder: (name) => ipcRenderer.invoke('library:createFolder', name),
+    renameFolder: (id, name) => ipcRenderer.invoke('library:renameFolder', id, name),
+    contents: (id) => ipcRenderer.invoke('library:contents', id),
+    removeFolder: (id) => ipcRenderer.invoke('library:removeFolder', id),
+    colorFolder: (id, color) => ipcRenderer.invoke('library:colorFolder', id, color),
     openFolder: (id) => ipcRenderer.invoke('library:open-folder', id),
-    removeFolder: (id) => ipcRenderer.invoke('library:remove-folder', id),
-    removeBook: (from, book) => ipcRenderer.invoke('library:remove-book', from, book),
-    moveBook: (from, book, to) => ipcRenderer.invoke('library:move-book', from, book, to),
-    undo: () => ipcRenderer.invoke('library:undo'),
+    moveBook: (from, book, to) => ipcRenderer.invoke('library:moveBook', from, book, to),
+    renameBook: (from, book, title) => ipcRenderer.invoke('library:renameBook', from, book, title),
+    removeBook: (from, book) => ipcRenderer.invoke('library:removeBook', from, book),
   },
   read: (path, from, to) => ipcRenderer.invoke('library:read', path, from, to),
   ai: {

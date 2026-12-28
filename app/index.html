@@ -12,6 +12,7 @@
     <link rel="stylesheet" href="vendor/fonts.css" />
     <link rel="stylesheet" href="vendor/katex/katex.min.css" />
     <script src="early.js"></script>
+    <link rel="stylesheet" href="themes.css" />
     <link rel="stylesheet" href="style.css" />
   </head>
   <body>
@@ -19,24 +20,10 @@
       <div id="lt">
         <div>
           <h1><img class="ic" src="icon.svg" alt="" />Fermat</h1>
-          <p>Add a folder to list every PDF textbook in it, or add one textbook at a time and keep them in folders of your own.</p>
+          <p>Your textbooks, in folders of your own. Everything here is a real folder or PDF on your computer.</p>
         </div>
         <div class="b">
-          <button class="w" id="add" popovertarget="addm" aria-haspopup="true">
-            Add a folder or textbook
-            <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 9l6 6 6-6" /></svg>
-          </button>
-          <div id="addm" popover>
-            <button id="bf">
-              <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3.500 18.500v-13h6l2 2.500h9v10.500z" /></svg>
-              <span>Folder <small>Every PDF in it, as a new section</small></span></button
-            ><button id="b1">
-              <svg viewBox="0 0 24 24" aria-hidden="true">
-                <path d="M5.500 18.500V6A2.500 2.500 0 0 1 8 3.500h10.500V16H8a2.500 2.500 0 0 0 0 5h10.500v-5" />
-              </svg>
-              <span>Textbook <small>One PDF, in a folder you pick</small></span>
-            </button>
-          </div>
+          <button class="w" id="add">Add a folder or textbook</button>
         </div>
         <button class="th">
           <svg viewBox="0 0 24 24" aria-hidden="true">
@@ -287,23 +274,58 @@
       ></div>
       <div id="shade"></div>
     </div>
-    <dialog id="adding" aria-labelledby="adh">
+    <dialog id="adding" class="box" aria-labelledby="adh">
       <form method="dialog">
         <div class="top">
-          <h2 id="adh">Add to a folder</h2>
+          <h2 id="adh">Add a folder or textbook</h2>
           <button type="button" class="x" aria-label="Close" title="Close">
             <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18" /></svg>
           </button>
         </div>
         <p id="adb"></p>
-        <label for="adf">Folder</label
-        ><select id="adf"></select>
+        <div id="adz">
+          <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 19V5h6.500l2 2.500H21V19zM12 16.500v-6M9 13l3-3 3 3" /></svg>
+          <b>Drop a folder or PDFs here</b>
+          <span
+            ><button type="button" class="ghost" id="bf">Choose a folder</button
+            ><button type="button" class="ghost" id="b1">Choose PDFs</button></span
+          >
+        </div>
+        <ul id="adl"></ul>
+        <div id="adw">
+          <label for="adf" id="adq">Folder</label
+          ><select id="adf"></select>
+        </div>
         <div id="adn"><label for="adt">New folder name</label><input id="adt" maxlength="80" autocomplete="off" /></div>
+        <p class="tip" id="adk"></p>
+        <p id="ade" role="alert"></p>
         <div class="end">
-          <button type="button" class="ghost" id="adc">Cancel</button><button class="pri" id="ado">Add textbook</button>
+          <button type="button" class="ghost" id="adc">Cancel</button
+          ><button type="button" class="ghost" id="adx">Make an empty folder</button><button class="pri" id="ado">Add</button>
         </div>
       </form>
     </dialog>
+    <dialog id="sure" class="box" aria-labelledby="suh">
+      <form method="dialog">
+        <h2 id="suh"></h2>
+        <p id="sub"></p>
+        <div class="end"><button type="button" class="ghost" id="suc">Cancel</button><button class="pri" id="suo"></button></div>
+      </form>
+    </dialog>
+    <dialog id="hello" class="box" aria-labelledby="heh">
+      <form method="dialog">
+        <h2 id="heh">Where should Fermat keep your books?</h2>
+        <p>
+          Your textbooks live in one folder on your computer. Each folder you make in Fermat is a real folder inside it, so you can also
+          open and back up your books without Fermat.
+        </p>
+        <div id="hep"><span></span><button type="button" class="ghost" id="hec">Choose another folder</button></div>
+        <label id="heo"><input type="checkbox" id="heb" checked /><span></span></label>
+        <p id="hee" role="alert"></p>
+        <div class="end"><button class="pri" id="heg">Use this folder</button></div>
+      </form>
+    </dialog>
+    <div id="pal" popover aria-label="Title color"></div>
     <dialog id="settings" aria-labelledby="sth">
       <form method="dialog" id="setf">
         <div class="top">
@@ -318,6 +340,21 @@
           <option value="light">Light</option>
           <option value="dark">Dark</option>
         </select>
+        <fieldset id="themes">
+          <legend>Themes</legend>
+          <p class="tip">Each preview shows the light version, then the dark one.</p>
+          <div></div>
+          <label class="check"
+            ><input type="checkbox" id="match" /><span
+              >Match the book’s folder<small>While you read, Fermat uses the title color of the folder the book is in.</small></span
+            ></label
+          >
+        </fieldset>
+        <h3 class="lab">Books folder</h3>
+        <div id="kept">
+          <span></span><button type="button" class="ghost" id="plo">Open</button
+          ><button type="button" class="ghost" id="plc">Change</button>
+        </div>
         <label for="hl">Highlight color</label
         ><select id="hl">
           <button><selectedcontent></selectedcontent></button>

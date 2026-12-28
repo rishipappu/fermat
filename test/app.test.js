@@ -5,7 +5,7 @@ const path = require('node:path');
 const { fakeServer, launch, makeBook, tempDir } = require('./helpers');
 const { Library } = require('../src/library');
 
-let dir, data, books, server, run;
+let dir, data, books, library, server, run;
 const replies = [];
 
 before(async () => {
@@ -40,8 +40,17 @@ test('lists the textbooks in a folder, with their details', async () => {
   const { page, choose } = run;
   await page.waitForSelector('text=Your textbooks will be listed here.');
   await choose(books);
+  /* the first start asks where to keep books */
+  await page.waitForSelector('#hello[open]');
+  assert.equal(await page.isVisible('#heo'), false);
+  library = path.join(data, 'Fermat');
+  await page.waitForFunction((place) => document.querySelector('#hep span').textContent === place, library);
+  await page.click('#heg');
   await page.click('#add');
+  assert.equal(await page.isDisabled('#ado'), true);
   await page.click('#bf');
+  await page.waitForSelector('#adl >> text=A new folder with 2 PDFs');
+  await page.click('#ado');
   await page.waitForSelector('text=Ben Example');
   await page.waitForFunction(() => document.querySelector('#lm').dataset.done);
   assert.equal(await rows().count(), 2);
@@ -49,96 +58,168 @@ test('lists the textbooks in a folder, with their details', async () => {
   assert.equal(await page.locator('.bk .cv img').count(), 2);
 });
 
-test('keeps textbooks in folders, which can be renamed, removed and brought back', async () => {
+const names = () => run.page.locator('.fo h3').allInnerTexts();
+const inFolder = (name, book) =>
+  run.page
+    .locator('.fo', { has: run.page.getByRole('heading', { name, exact: true }) })
+    .locator('.bk')
+    .filter({ hasText: book || '' });
+const onDisk = async () => (await fs.readdir(library, { recursive: true })).map((f) => f.replaceAll('\\', '/')).sort();
+const folderNamed = (name) => run.page.waitForFunction((n) => [...document.querySelectorAll('h3')].some((h) => h.textContent === n), name);
+
+test('makes, renames and colors folders, on the disk too', async () => {
   const { page, choose } = run;
-  const names = () => page.locator('.fo h3').allInnerTexts();
-  const inFolder = (name) => page.locator('.fo', { hasText: name }).locator('.bk');
-  const addBook = async () => {
-    await page.click('#add');
-    await page.click('#b1');
-    await page.waitForSelector('#adding[open]');
-  };
-  assert.deepEqual(await names(), ['Maths books']);
+  assert.deepEqual(await onDisk(), ['Maths books', 'Maths books/groups.pdf', 'Maths books/more', 'Maths books/more/rings.pdf']);
+  await fs.access(path.join(books, 'groups.pdf'));
   const alone = path.join(dir, 'graphs.pdf');
   await makeBook(alone, { title: 'Graphs Alone', author: 'Di Example', topic: 'Graphs' });
   await choose(alone);
-  await addBook();
-  assert.equal(await page.isVisible('#adt'), false);
-  assert.deepEqual(await page.locator('#adf option').allInnerTexts(), ['Maths books', 'New folder']);
-  await page.selectOption('#adf', '');
-  await page.click('#adding .pri');
+  await page.click('#add');
+  await page.click('#b1');
+  await page.waitForSelector('#adl >> text=graphs.pdf');
+  assert.deepEqual(await page.locator('#adf option').allInnerTexts(), ['Maths books', 'No folder', 'New folder']);
+  await page.selectOption('#adf', '/new');
+  await page.click('#ado');
   assert.equal(await page.isVisible('#adding'), true);
   await page.fill('#adt', 'maths books');
   await page.press('#adt', 'Enter');
-  await page.waitForSelector('.fo >> text=Di Example');
-  assert.deepEqual(await names(), ['Maths books', 'maths books (2)']);
+  await folderNamed('maths books (2)');
+  await fs.access(path.join(library, 'maths books (2)', 'graphs.pdf'));
 
   await page.locator('[data-f=rename]').last().click();
-  await page.fill('#fname', 'Homework');
+  await page.fill('#fname', 'Math 184: Homework');
   await page.press('#fname', 'Enter');
-  await page.waitForSelector('h3 >> text=Homework');
-  assert.equal(await inFolder('Homework').count(), 1);
+  await folderNamed('Math 184 - Homework');
+  await fs.access(path.join(library, 'Math 184 - Homework', 'graphs.pdf'));
 
-  /* only a folder that is on this computer can be opened there */
+  await page.getByRole('button', { name: 'Title color of Maths books' }).click();
+  await page.click('#pal [data-tone=teal]');
+  await page.waitForSelector('.fo[data-tone=teal]');
+
+  await page.click('#add');
+  await page.click('#adx');
+  await page.fill('#adt', 'Empty');
+  await page.click('#ado');
+  await folderNamed('Empty');
+  assert.ok((await onDisk()).includes('Empty'));
+
+  /* made outside Fermat */
+  await fs.mkdir(path.join(library, 'By hand'));
+  await page.evaluate(() => dispatchEvent(new Event('focus')));
+  await folderNamed('By hand');
+
   await run.app.evaluate(({ shell }) => {
     shell.openPath = async (opened) => ((globalThis.opened = opened), '');
   });
-  assert.equal(await page.locator('[data-f=open]').count(), 1);
-  await page.click('[data-f=open]');
+  await page.locator('[data-f=open]').last().click();
   await page.waitForTimeout(100);
-  assert.equal(await run.app.evaluate(() => globalThis.opened), books);
-  await run.app.evaluate(({ shell }) => {
-    shell.openPath = async () => 'Failed to open path';
+  assert.equal(await run.app.evaluate(() => globalThis.opened), path.join(library, 'Maths books'));
+});
+
+test('takes dropped folders and PDFs, and says what it cannot add', async () => {
+  const { page } = run;
+  const extra = path.join(dir, 'dropped.pdf');
+  await makeBook(extra, { title: 'Dropped In', author: 'Ed Example', topic: 'Sets', pages: 1 });
+  const text = path.join(dir, 'notes.txt');
+  await fs.writeFile(text, 'hello');
+  await page.evaluate(() => {
+    const i = Object.assign(document.createElement('input'), { type: 'file', multiple: true, id: 'files' });
+    document.body.append(i);
   });
-  await page.click('[data-f=open]');
-  await page.waitForSelector('#lu >> text=could not open Maths books');
-  assert.equal(await page.isVisible('#lub'), false);
-
-  /* the same book can be in two folders */
-  await addBook();
-  await page.click('#adding .pri');
-  await page.waitForFunction(() => document.querySelectorAll('.bk').length === 4);
-  assert.equal(await inFolder('Maths books').count(), 3);
-
-  await page.locator('[data-f=remove]').first().click();
-  await page.waitForSelector('#lu >> text=Removed Maths books');
-  assert.deepEqual(await names(), ['Homework']);
-  await fs.access(path.join(books, 'groups.pdf'));
-  await page.click('#lub');
-  await page.waitForFunction(() => document.querySelectorAll('.bk').length === 4);
-  assert.deepEqual(await names(), ['Maths books', 'Homework']);
-  assert.equal(JSON.parse(await fs.readFile(path.join(data, 'textbooks.json'), 'utf8')).folders[1].name, 'Homework');
-
-  /* a book moved out of a folder, or removed, stays out even though its file is still there */
-  const inBook = (folder, title) => inFolder(folder).filter({ hasText: title });
-  const look = () => page.evaluate(() => Fermat.library.list().then((l) => l.folders.map((f) => f.books.map((b) => b.name))));
-  await inBook('Maths books', 'Groups for').locator('[data-a=move]').click();
-  assert.deepEqual(await page.locator('#adf option').allInnerTexts(), ['Homework', 'New folder']);
+  await page.setInputFiles('#files', [extra, text]);
+  await page.evaluate(() => {
+    const dataTransfer = new DataTransfer();
+    for (const f of document.getElementById('files').files) dataTransfer.items.add(f);
+    document.getElementById('files').remove();
+    for (const type of ['dragover', 'drop'])
+      document.getElementById('lib').dispatchEvent(new DragEvent(type, { dataTransfer, bubbles: true, cancelable: true }));
+  });
+  await page.waitForSelector('#adl >> text=dropped.pdf');
+  assert.match(await page.innerText('#ade'), /Only PDFs/);
+  await page.selectOption('#adf', '');
   await page.click('#ado');
-  await page.waitForSelector('#lu >> text=Moved Groups for Beginners to Homework');
-  assert.deepEqual(await look(), [
-    ['graphs.pdf', 'rings.pdf'],
-    ['graphs.pdf', 'groups.pdf'],
-  ]);
-  await page.click('#lub');
-  await page.waitForFunction(() => document.querySelectorAll('.fo:first-child .bk').length === 3);
-  await inBook('Maths books', 'Rings in').locator('[data-a=remove]').click();
-  await page.waitForSelector('#lu >> text=Removed Rings in Depth from Maths books');
-  assert.deepEqual(await look(), [['graphs.pdf', 'groups.pdf'], ['graphs.pdf']]);
-  await fs.access(path.join(books, 'more', 'rings.pdf'));
-  /* choosing the same folder again brings it back */
-  await choose(books);
-  await page.click('#add');
-  await page.click('#bf');
-  await page.waitForFunction(() => document.querySelectorAll('.fo:first-child .bk').length === 3);
-  assert.equal((await names()).length, 2);
+  await page.waitForSelector('text=Ed Example');
+  assert.equal(await inFolder('Not in a folder').count(), 1);
+  assert.ok((await onDisk()).includes('dropped.pdf'));
+});
 
-  /* leave only the first two books for the tests below */
-  await page.locator('[data-f=remove]').last().click();
-  await page.waitForFunction(() => document.querySelectorAll('.fo').length === 1);
-  await fs.rm(alone);
-  await page.evaluate(() => dispatchEvent(new Event('focus')));
-  await page.waitForFunction(() => document.querySelectorAll('.bk').length === 2);
+test('moves, renames and removes a textbook and its file', async () => {
+  const { page } = run;
+  const id = () => inFolder('Empty').getAttribute('data-id');
+  await inFolder('Not in a folder').locator('[data-a=move]').click();
+  await page.selectOption('#adf', 'Empty');
+  await page.click('#ado');
+  await page.waitForSelector('#lu >> text=Moved Dropped In to Empty');
+  assert.ok((await onDisk()).includes('Empty/dropped.pdf'));
+  await page.click('#lub');
+  await page.waitForFunction(() => [...document.querySelectorAll('h3')].some((h) => h.textContent === 'Not in a folder'));
+  assert.ok((await onDisk()).includes('dropped.pdf'));
+  await inFolder('Not in a folder').locator('[data-a=move]').click();
+  await page.selectOption('#adf', 'Empty');
+  await page.click('#ado');
+  await page.waitForSelector('#lu >> text=Moved Dropped In to Empty');
+
+  await inFolder('Empty').locator('.pri').click();
+  await page.waitForSelector('.page.ready canvas');
+  await page.click('#lbar');
+  const was = await id();
+  await inFolder('Empty').locator('[data-a=edit]').click();
+  await page.fill('#e-title', 'Sets: A Start');
+  await page.click('.bk.ed .pri');
+  await page.waitForFunction((w) => ![...document.querySelectorAll('.bk')].some((b) => b.dataset.id === w), was);
+  assert.match(await id(), /^Sets - A Start\.pdf\|/);
+  assert.match(await inFolder('Empty').innerText(), /Sets: A Start[\s\S]*Ed Example/);
+  assert.ok((await onDisk()).includes('Empty/Sets - A Start.pdf'));
+  /* it still opens, though its file has another name */
+  await inFolder('Empty').locator('.pri').click();
+  await page.waitForSelector('.page.ready canvas');
+  await page.click('#lbar');
+
+  const trash = path.join(dir, 'trash');
+  await fs.mkdir(trash);
+  await run.app.evaluate(({ shell }, to) => {
+    const { rename } = process.getBuiltinModule('node:fs/promises');
+    shell.trashItem = (file) => rename(file, `${to}/${file.split(/[\\/]/).at(-1)}`);
+  }, trash);
+  await inFolder('Empty').locator('[data-a=remove]').click();
+  await page.click('#suc');
+  assert.equal(await inFolder('Empty').count(), 1);
+  await inFolder('Empty').locator('[data-a=remove]').click();
+  await page.click('#suo');
+  await page.waitForFunction(() => ![...document.querySelectorAll('.bk')].some((b) => b.dataset.id.startsWith('Sets')));
+  assert.deepEqual(await fs.readdir(trash), ['Sets - A Start.pdf']);
+
+  /* leave only the first folder for the tests below */
+  await fs.writeFile(path.join(library, 'Math 184 - Homework', 'answers.docx'), 'x');
+  for (const [name, words] of [
+    ['Math 184 - Homework', /1 PDF and 1 other file/],
+    ['Empty', /The empty folder/],
+    ['By hand', /The empty folder/],
+  ]) {
+    await page.getByRole('button', { name: `Move ${name} to the` }).click();
+    assert.match(await page.innerText('#sub'), words);
+    await page.click('#suo');
+    await page.waitForFunction((n) => ![...document.querySelectorAll('h3')].some((h) => h.textContent === n), name);
+  }
+  assert.deepEqual(await names(), ['Maths books']);
+  books = path.join(library, 'Maths books');
+});
+
+test('changes the theme, and can match the folder of the open book', async () => {
+  const { page } = run;
+  const colors = () => page.evaluate(() => document.documentElement.dataset.colors);
+  await page.click('#lt .set');
+  assert.equal(await page.innerText('#kept span'), library);
+  assert.equal(await page.locator('.theme').count(), 8);
+  await page.check('.theme [value=blue]', { force: true });
+  assert.equal(await colors(), 'blue');
+  await page.check('#match');
+  await page.click('#settings .x');
+  assert.equal(await colors(), 'blue');
+  await openGroups();
+  assert.equal(await colors(), 'teal');
+  await page.click('#lbar');
+  assert.equal(await colors(), 'blue');
 });
 
 test('opens a book, builds its contents and searches it', async () => {
@@ -389,6 +470,23 @@ test('remembers dark mode and the grid after a restart', async () => {
   await openGroups();
 });
 
+test('keeps the notes of a book whose title changes', async () => {
+  const { page } = run;
+  await page.click('#lbar');
+  for (const [was, title] of [
+    ['Groups for Beginners', 'Groups, Again'],
+    ['Groups, Again', 'Groups for Beginners'],
+  ]) {
+    await rows().filter({ hasText: was }).locator('[data-a=edit]').click();
+    await page.fill('#e-title', title);
+    await page.click('.bk.ed .pri');
+    await page.waitForFunction((t) => [...document.querySelectorAll('.bk')].some((b) => b.dataset.id.startsWith(t + '.pdf|')), title);
+    assert.match(await rows().filter({ hasText: title }).innerText(), /1 note/);
+  }
+  await openGroups();
+  await page.locator('.item', { hasText: 'Two pages of groups' }).waitFor();
+});
+
 test('says when a new version is ready, and offers to restart', async () => {
   const { app, page } = run;
   const tell = (state) =>
@@ -457,23 +555,36 @@ test('keeps the Claude key and model that version 0.1 saved', async (t) => {
   await assert.rejects(fs.access(path.join(data, 'claude.json')));
 });
 
-test('puts the one folder and single books of version 0.4.1 into folders', async () => {
+test('brings the books of version 0.4.1 into the books folder', async () => {
   const old = await tempDir();
   const folder = path.join(old, 'Algebra');
-  await fs.mkdir(folder);
-  for (const file of [path.join(folder, 'a.pdf'), path.join(old, 'b.pdf')])
+  await fs.mkdir(path.join(folder, 'more'), { recursive: true });
+  for (const file of [path.join(folder, 'a.pdf'), path.join(folder, 'more', 'c.pdf'), path.join(old, 'b.pdf')])
     await makeBook(file, { title: 'T', author: 'A', topic: 'Sets', pages: 1 });
   const file = path.join(old, 'textbooks.json');
   await fs.writeFile(file, JSON.stringify({ folder, books: [path.join(old, 'b.pdf'), path.join(folder, 'a.pdf')] }));
-  const library = new Library(file);
-  await library.load();
-  const { folders } = await library.list();
-  assert.deepEqual(
-    folders.map((f) => [f.name, f.books.map((b) => b.name)]),
-    [
-      ['Algebra', ['a.pdf']],
-      ['My textbooks', ['b.pdf']],
-    ],
-  );
+  const open = async () => {
+    const one = new Library(file, { suggested: path.join(old, 'Fermat'), crowded: [old], trash: () => {} });
+    await one.load();
+    return one;
+  };
+  const listing = ({ folders }) => folders.map((f) => [f.id, f.books.map((b) => b.name).sort()]);
+  let one = await open();
+  assert.deepEqual(await one.setup(), { place: path.join(old, 'Fermat'), old: 3 });
+  assert.equal((await one.list()).root, null);
+  const wanted = [
+    ['Algebra', ['a.pdf', 'c.pdf']],
+    ['My textbooks', ['b.pdf']],
+  ];
+  assert.deepEqual(listing(await one.start({ bring: true })), wanted);
+  await fs.access(path.join(folder, 'a.pdf'));
+  one = await open();
+  assert.deepEqual(listing(await one.list()), wanted);
+  /* a crowded place gets a folder for books */
+  assert.equal((await one.choose(old)).place, path.join(old, 'Fermat'));
+  assert.equal((await one.choose(folder)).place, folder);
+  /* the page cannot reach outside the library */
+  await assert.rejects(one.renameFolder('../Algebra', 'x'));
+  await assert.rejects(async () => one.removeFolder('..'));
   await fs.rm(old, { recursive: true, force: true });
 });

@@ -47,3 +47,36 @@ const Highlight = {
   },
 };
 Highlight.apply();
+
+/* the color theme. A folder's title color has the same name as the theme that goes with it */
+const Colors = {
+  NAMES: {
+    burgundy: 'Burgundy',
+    copper: 'Copper',
+    olive: 'Olive',
+    forest: 'Forest',
+    teal: 'Teal',
+    blue: 'Blue',
+    violet: 'Violet',
+    graphite: 'Graphite',
+  },
+  /* the title color of the folder that the open book is in */
+  folder: '',
+  choice: () => (Object.hasOwn(Colors.NAMES, store.get('colors')) ? store.get('colors') : 'burgundy'),
+  match: () => store.get('matchfolder') === true,
+  apply: () => (document.documentElement.dataset.colors = (Colors.match() && Colors.folder) || Colors.choice()),
+  set(name) {
+    store.set('colors', name);
+    Colors.apply();
+  },
+  setMatch(on) {
+    store.set('matchfolder', on);
+    Colors.apply();
+  },
+  /* called when a book opens, and with nothing when it closes */
+  reading(folder = '') {
+    Colors.folder = folder;
+    Colors.apply();
+  },
+};
+Colors.apply();

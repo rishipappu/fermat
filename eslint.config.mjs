@@ -11,6 +11,7 @@ const page = {
   Settings: 'writable',
   Theme: 'writable',
   Highlight: 'writable',
+  Colors: 'writable',
   store: 'writable',
 };
 
@@ -23,7 +24,7 @@ export default [
       'no-control-regex': 'off',
       'no-unused-vars': [
         'error',
-        { caughtErrors: 'none', varsIgnorePattern: '^(AI|Figures|Highlight|Lib|Outline|Prompt|Settings|Theme|store)$' },
+        { caughtErrors: 'none', varsIgnorePattern: '^(AI|Colors|Figures|Highlight|Lib|Outline|Prompt|Settings|Theme|store)$' },
       ],
     },
   },

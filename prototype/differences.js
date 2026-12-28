@@ -9,6 +9,21 @@
 
   Lib.cannotOpen = (name, files) => `A web page can’t open folders on your computer. The desktop app opens ${name} in ${files}.`;
 
+  const pretend = document.createElement('p');
+  pretend.className = 'tip';
+  pretend.textContent = 'Prototype: this folder is only acted out. Nothing on your computer is copied, renamed or deleted.';
+  document.getElementById('hee').before(pretend);
+  document.getElementById('kept').after(pretend.cloneNode(true));
+  const again = document.createElement('button');
+  again.type = 'button';
+  again.className = 'pl';
+  again.textContent = 'See the first start again';
+  again.onclick = () => {
+    Fermat.library.forget();
+    location.reload();
+  };
+  document.getElementById('kept').nextSibling.append(' ', again);
+
   const note = document.createElement('p');
   note.className = 'setup';
   note.textContent =

@@ -11,6 +11,8 @@ const Settings = (() => {
   function draw() {
     const s = AI.current();
     $('look').value = Theme.choice();
+    $('themes').querySelector(`[value=${Colors.choice()}]`).checked = true;
+    $('match').checked = Colors.match();
     drawHighlight();
     $('service').value = s.id;
     $('keylabel').textContent = `${s.name} API key`;
@@ -77,6 +79,19 @@ const Settings = (() => {
   }
 
   $('look').addEventListener('change', () => Theme.set($('look').value));
+  /* a small picture of the app in each theme, in light and in dark */
+  const picture = (name, mode) =>
+    `<span class="mini" data-colors="${name}" data-mode="${mode}"><i class="r"></i><i class="p"></i><i class="a"></i></span>`;
+  $('themes').querySelector('div').innerHTML = Object.entries(Colors.NAMES)
+    .map(
+      ([id, name]) =>
+        `<label class="theme"><input type="radio" name="theme" value="${id}"><span class="minis" aria-hidden="true">${picture(id, 'light')}${picture(id, 'dark')}</span><span>${name}</span></label>`,
+    )
+    .join('');
+  $('themes').addEventListener('change', (e) => {
+    if (e.target.id === 'match') Colors.setMatch(e.target.checked);
+    else Colors.set(e.target.value);
+  });
   /* only one color is in use, so choosing in either list replaces what the other one chose */
   for (const id of ['hl', 'hlc'])
     $(id).addEventListener('change', () => {

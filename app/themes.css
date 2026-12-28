@@ -1,0 +1,460 @@
+/* Color themes. Each one is the same design in another hue, for light and for dark. An element with both attributes
+   shows that theme inside it, which is how Settings draws its previews. The names match the folder title colors. */
+:root,
+[data-colors='burgundy'] {
+  --desk: #e8dfe1;
+  --panel: #ffffff;
+  --ink: #26111a;
+  --soft: #6d5059;
+  --line: #dfcfd3;
+  --rail: #641329;
+  --railsoft: #f0c4cd;
+  --railtext: #fbe3e8;
+  --railon: #fde3e8;
+  --railonsoft: #7a3044;
+  --blue: #8c1a3a;
+  --btn: #8c1a3a;
+  --edge: #93727c;
+  --hover: #f8edef;
+  --focus: #c8325c;
+  --railfocus: #ffb9c8;
+  --sb: #8c1a3a;
+  --sbpast: #d79aab;
+  --railpast: #e58aa0;
+  --s1: #efe6e8;
+  --s2: #faf5f6;
+  --deep: #641329;
+  --night: #26111a;
+  --toast: #26111a;
+  --toastink: #ffffff;
+}
+[data-colors='burgundy'][data-mode='dark'] {
+  --desk: #170e11;
+  --panel: #24171b;
+  --ink: #f6eaed;
+  --soft: #c5a7af;
+  --line: #47303a;
+  --rail: #3f0b1a;
+  --railsoft: #f0c4cd;
+  --railtext: #fbe3e8;
+  --railon: #fde3e8;
+  --railonsoft: #7a3044;
+  --blue: #f5a6b8;
+  --btn: #a52a4c;
+  --edge: #977480;
+  --hover: #38242b;
+  --focus: #f08aa2;
+  --railfocus: #ffb9c8;
+  --sb: #f08aa2;
+  --sbpast: #83394e;
+  --railpast: #e58aa0;
+  --s1: #33222a;
+  --s2: #46313a;
+  --deep: #641329;
+  --night: #26111a;
+  --toast: #f6eaed;
+  --toastink: #26111a;
+}
+[data-colors='copper'] {
+  --desk: #e7e0dd;
+  --panel: #ffffff;
+  --ink: #25140d;
+  --soft: #6b534a;
+  --line: #ddd1cc;
+  --rail: #5c2400;
+  --railsoft: #ebc9ba;
+  --railtext: #f8e6de;
+  --railon: #fae6dd;
+  --railonsoft: #743b1f;
+  --blue: #7f3500;
+  --btn: #7f3500;
+  --edge: #90766b;
+  --hover: #f7eeeb;
+  --focus: #b95000;
+  --railfocus: #f7c2a9;
+  --sb: #7f3500;
+  --sbpast: #d2a18d;
+  --railpast: #dc9675;
+  --s1: #eee7e4;
+  --s2: #f9f6f4;
+  --deep: #5c2400;
+  --night: #25140d;
+  --toast: #25140d;
+  --toastink: #ffffff;
+}
+[data-colors='copper'][data-mode='dark'] {
+  --desk: #160f0c;
+  --panel: #231914;
+  --ink: #f5ebe7;
+  --soft: #c2aaa1;
+  --line: #46332c;
+  --rail: #3b1500;
+  --railsoft: #ebc9ba;
+  --railtext: #f8e6de;
+  --railon: #fae6dd;
+  --railonsoft: #743b1f;
+  --blue: #edb094;
+  --btn: #9a4100;
+  --edge: #95786d;
+  --hover: #372620;
+  --focus: #e69873;
+  --railfocus: #f7c2a9;
+  --sb: #e69873;
+  --sbpast: #7d4428;
+  --railpast: #dc9675;
+  --s1: #33241f;
+  --s2: #45332d;
+  --deep: #5c2400;
+  --night: #25140d;
+  --toast: #f5ebe7;
+  --toastink: #25140d;
+}
+[data-colors='olive'] {
+  --desk: #e2e2dc;
+  --panel: #ffffff;
+  --ink: #1b1a08;
+  --soft: #5b5b46;
+  --line: #d4d5ca;
+  --rail: #383a00;
+  --railsoft: #d3d4b6;
+  --railtext: #ebecdb;
+  --railon: #ebecdb;
+  --railonsoft: #50500e;
+  --blue: #505300;
+  --btn: #505300;
+  --edge: #7e7e66;
+  --hover: #f0f1ea;
+  --focus: #777a00;
+  --railfocus: #d2d4a1;
+  --sb: #505300;
+  --sbpast: #b1b185;
+  --railpast: #adae6a;
+  --s1: #e9e9e3;
+  --s2: #f7f7f3;
+  --deep: #383a00;
+  --night: #1b1a08;
+  --toast: #1b1a08;
+  --toastink: #ffffff;
+}
+[data-colors='olive'][data-mode='dark'] {
+  --desk: #12110b;
+  --panel: #1c1c12;
+  --ink: #eeeee6;
+  --soft: #b2b29d;
+  --line: #3a3927;
+  --rail: #232400;
+  --railsoft: #d3d4b6;
+  --railtext: #ebecdb;
+  --railon: #ebecdb;
+  --railonsoft: #50500e;
+  --blue: #c3c58b;
+  --btn: #626500;
+  --edge: #828167;
+  --hover: #2c2c1d;
+  --focus: #b1b365;
+  --railfocus: #d2d4a1;
+  --sb: #b1b365;
+  --sbpast: #59591a;
+  --railpast: #adae6a;
+  --s1: #2a291b;
+  --s2: #3a3929;
+  --deep: #383a00;
+  --night: #1b1a08;
+  --toast: #eeeee6;
+  --toastink: #1b1a08;
+}
+[data-colors='forest'] {
+  --desk: #dee3df;
+  --panel: #ffffff;
+  --ink: #101c10;
+  --soft: #4e5f4f;
+  --line: #ced7ce;
+  --rail: #00441d;
+  --railsoft: #bfd9c3;
+  --railtext: #e1eee2;
+  --railon: #e0efe2;
+  --railonsoft: #265933;
+  --blue: #005f2d;
+  --btn: #005f2d;
+  --edge: #6f8271;
+  --hover: #ecf2ed;
+  --focus: #008c44;
+  --railfocus: #b1dcb8;
+  --sb: #005f2d;
+  --sbpast: #94b998;
+  --railpast: #80ba8a;
+  --s1: #e5eae6;
+  --s2: #f5f7f5;
+  --deep: #00441d;
+  --night: #101c10;
+  --toast: #101c10;
+  --toastink: #ffffff;
+}
+[data-colors='forest'][data-mode='dark'] {
+  --desk: #0d130e;
+  --panel: #161e17;
+  --ink: #e9f0e9;
+  --soft: #a4b6a6;
+  --line: #2f3c2e;
+  --rail: #022a10;
+  --railsoft: #bfd9c3;
+  --railtext: #e1eee2;
+  --railon: #e0efe2;
+  --railonsoft: #265933;
+  --blue: #9dcea6;
+  --btn: #067338;
+  --edge: #718672;
+  --hover: #222e23;
+  --focus: #7ec08b;
+  --railfocus: #b1dcb8;
+  --sb: #7ec08b;
+  --sbpast: #30623b;
+  --railpast: #80ba8a;
+  --s1: #212b21;
+  --s2: #303c2f;
+  --deep: #00441d;
+  --night: #101c10;
+  --toast: #e9f0e9;
+  --toastink: #101c10;
+}
+[data-colors='teal'] {
+  --desk: #dce3e3;
+  --panel: #ffffff;
+  --ink: #071d1b;
+  --soft: #465f5d;
+  --line: #cad7d6;
+  --rail: #004040;
+  --railsoft: #b5dad8;
+  --railtext: #dcefed;
+  --railon: #dbf0ee;
+  --railonsoft: #005958;
+  --blue: #035a5a;
+  --btn: #035a5a;
+  --edge: #678381;
+  --hover: #eaf2f2;
+  --focus: #008585;
+  --railfocus: #a0ddda;
+  --sb: #035a5a;
+  --sbpast: #83bab6;
+  --railpast: #62bab7;
+  --s1: #e3eaea;
+  --s2: #f4f7f7;
+  --deep: #004040;
+  --night: #071d1b;
+  --toast: #071d1b;
+  --toastink: #ffffff;
+}
+[data-colors='teal'][data-mode='dark'] {
+  --desk: #0b1312;
+  --panel: #121e1d;
+  --ink: #e6f0ef;
+  --soft: #9db6b4;
+  --line: #273d3a;
+  --rail: #002828;
+  --railsoft: #b5dad8;
+  --railtext: #dcefed;
+  --railon: #dbf0ee;
+  --railonsoft: #005958;
+  --blue: #88cfcc;
+  --btn: #006e6e;
+  --edge: #688684;
+  --hover: #1c2f2d;
+  --focus: #5bc1be;
+  --railfocus: #a0ddda;
+  --sb: #5bc1be;
+  --sbpast: #046260;
+  --railpast: #62bab7;
+  --s1: #1b2b29;
+  --s2: #293c3a;
+  --deep: #004040;
+  --night: #071d1b;
+  --toast: #e6f0ef;
+  --toastink: #071d1b;
+}
+[data-colors='blue'] {
+  --desk: #dde2e8;
+  --panel: #ffffff;
+  --ink: #091a29;
+  --soft: #485b70;
+  --line: #cbd5e0;
+  --rail: #003570;
+  --railsoft: #bad4f3;
+  --railtext: #deecfc;
+  --railon: #ddecfe;
+  --railonsoft: #1c4e84;
+  --blue: #004c98;
+  --btn: #004c98;
+  --edge: #697f96;
+  --hover: #ebf1f8;
+  --focus: #0172da;
+  --railfocus: #aed3ff;
+  --sb: #004c98;
+  --sbpast: #8ab2dd;
+  --railpast: #74adef;
+  --s1: #e4e9ef;
+  --s2: #f4f7fa;
+  --deep: #003570;
+  --night: #091a29;
+  --toast: #091a29;
+  --toastink: #ffffff;
+}
+[data-colors='blue'][data-mode='dark'] {
+  --desk: #0b1218;
+  --panel: #131c25;
+  --ink: #e7eef7;
+  --soft: #9fb2c7;
+  --line: #283a4a;
+  --rail: #002146;
+  --railsoft: #bad4f3;
+  --railtext: #deecfc;
+  --railon: #ddecfe;
+  --railonsoft: #1c4e84;
+  --blue: #93c4fc;
+  --btn: #005eb5;
+  --edge: #6a829b;
+  --hover: #1e2c3a;
+  --focus: #71b1fb;
+  --railfocus: #aed3ff;
+  --sb: #71b1fb;
+  --sbpast: #24578d;
+  --railpast: #74adef;
+  --s1: #1c2936;
+  --s2: #2a3a49;
+  --deep: #003570;
+  --night: #091a29;
+  --toast: #e7eef7;
+  --toastink: #091a29;
+}
+[data-colors='violet'] {
+  --desk: #e2e0e8;
+  --panel: #ffffff;
+  --ink: #191528;
+  --soft: #5b556e;
+  --line: #d4d2df;
+  --rail: #412468;
+  --railsoft: #d5cbf0;
+  --railtext: #ece7fb;
+  --railon: #ece7fc;
+  --railonsoft: #543e7e;
+  --blue: #5c3391;
+  --btn: #5c3391;
+  --edge: #7e7894;
+  --hover: #f1eff8;
+  --focus: #8652d0;
+  --railfocus: #d5c5fe;
+  --sb: #5c3391;
+  --sbpast: #b2a4d9;
+  --railpast: #b199e8;
+  --s1: #e9e7ef;
+  --s2: #f7f6fa;
+  --deep: #412468;
+  --night: #191528;
+  --toast: #191528;
+  --toastink: #ffffff;
+}
+[data-colors='violet'][data-mode='dark'] {
+  --desk: #111018;
+  --panel: #1c1925;
+  --ink: #eeecf6;
+  --soft: #b2acc5;
+  --line: #38344a;
+  --rail: #281642;
+  --railsoft: #d5cbf0;
+  --railtext: #ece7fb;
+  --railon: #ece7fc;
+  --railonsoft: #543e7e;
+  --blue: #c6b3f6;
+  --btn: #6e44ab;
+  --edge: #807a99;
+  --hover: #2c2839;
+  --focus: #b79bf3;
+  --railfocus: #d5c5fe;
+  --sb: #b79bf3;
+  --sbpast: #5c4787;
+  --railpast: #b199e8;
+  --s1: #282535;
+  --s2: #383548;
+  --deep: #412468;
+  --night: #191528;
+  --toast: #eeecf6;
+  --toastink: #191528;
+}
+[data-colors='graphite'] {
+  --desk: #e1e2e2;
+  --panel: #ffffff;
+  --ink: #17191b;
+  --soft: #58595c;
+  --line: #d3d4d5;
+  --rail: #33373e;
+  --railsoft: #cfd1d5;
+  --railtext: #e9eaec;
+  --railon: #e9ebed;
+  --railonsoft: #494d54;
+  --blue: #484e58;
+  --btn: #484e58;
+  --edge: #7a7d80;
+  --hover: #eff0f1;
+  --focus: #6d7582;
+  --railfocus: #cbd0d6;
+  --sb: #484e58;
+  --sbpast: #aaaeb4;
+  --railpast: #a4aab2;
+  --s1: #e8e9e9;
+  --s2: #f6f6f7;
+  --deep: #33373e;
+  --night: #17191b;
+  --toast: #17191b;
+  --toastink: #ffffff;
+}
+[data-colors='graphite'][data-mode='dark'] {
+  --desk: #101112;
+  --panel: #1a1b1c;
+  --ink: #edeeef;
+  --soft: #aeb0b3;
+  --line: #36383a;
+  --rail: #1f2226;
+  --railsoft: #cfd1d5;
+  --railtext: #e9eaec;
+  --railon: #e9ebed;
+  --railonsoft: #494d54;
+  --blue: #bbc0c7;
+  --btn: #59606b;
+  --edge: #7d7f83;
+  --hover: #292b2d;
+  --focus: #a8aeb7;
+  --railfocus: #cbd0d6;
+  --sb: #a8aeb7;
+  --sbpast: #51565c;
+  --railpast: #a4aab2;
+  --s1: #27282a;
+  --s2: #37383a;
+  --deep: #33373e;
+  --night: #17191b;
+  --toast: #edeeef;
+  --toastink: #17191b;
+}
+/* folder title colors */
+[data-tone='burgundy'] {
+  --tone: light-dark(#8c1a3a, #f5a6b8);
+}
+[data-tone='copper'] {
+  --tone: light-dark(#7f3500, #edb094);
+}
+[data-tone='olive'] {
+  --tone: light-dark(#505300, #c3c58b);
+}
+[data-tone='forest'] {
+  --tone: light-dark(#005f2d, #9dcea6);
+}
+[data-tone='teal'] {
+  --tone: light-dark(#035a5a, #88cfcc);
+}
+[data-tone='blue'] {
+  --tone: light-dark(#004c98, #93c4fc);
+}
+[data-tone='violet'] {
+  --tone: light-dark(#5c3391, #c6b3f6);
+}
+[data-tone='graphite'] {
+  --tone: light-dark(#484e58, #bbc0c7);
+}

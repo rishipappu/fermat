@@ -59,7 +59,12 @@ async function start() {
   const data = app.getPath('userData');
   store = new Store(path.join(data, 'library'));
   matchTheme();
-  library = new Library(path.join(data, 'textbooks.json'));
+  const places = ['home', 'documents', 'desktop', 'downloads'].map((name) => app.getPath(name));
+  library = new Library(path.join(data, 'textbooks.json'), {
+    suggested: path.join(!app.isPackaged && process.env.FERMAT_DATA ? data : places[1], 'Fermat'),
+    crowded: places,
+    trash: (file) => shell.trashItem(file),
+  });
   answers = new Answers(data, { baseURL });
   updates = new Updates(data, app.getVersion(), findUpdater(), (status) => win?.webContents.send('updates:status', status));
   await library.load();
@@ -103,32 +108,48 @@ function connect() {
 
   handle('library:list', () => library.list());
   handle('library:read', (file, from, to) => library.read(file, from, to));
-  handle('library:pick-folder', async () => {
-    const { canceled, filePaths } = await dialog.showOpenDialog(win, {
-      title: 'Add a folder of textbooks',
-      properties: ['openDirectory'],
+  const ask = async (options) => {
+    const { canceled, filePaths } = await dialog.showOpenDialog(win, options);
+    return canceled ? [] : filePaths;
+  };
+  handle('library:setup', () => library.setup());
+  handle('library:pick-root', async () => {
+    const [folder] = await ask({
+      title: 'Choose where Fermat keeps your books',
+      defaultPath: library.root || app.getPath('documents'),
+      properties: ['openDirectory', 'createDirectory'],
     });
-    return canceled ? null : library.addFolder(filePaths[0]);
+    return folder ? library.choose(folder) : null;
   });
-  handle('library:pick-book', async () => {
-    const { canceled, filePaths } = await dialog.showOpenDialog(win, {
-      title: 'Add a textbook',
-      properties: ['openFile'],
-      filters: [{ name: 'PDF textbooks', extensions: ['pdf'] }],
-    });
-    return canceled ? null : library.pick(filePaths[0]);
-  });
-  handle('library:add-book', (to) => library.addBook(to));
-  handle('library:rename-folder', (id, name) => library.renameFolder(id, name));
+  handle('library:start', (options) => library.start(options));
+  handle('library:pick-folder', async () =>
+    library.offer(await ask({ title: 'Add a folder of textbooks', properties: ['openDirectory'] })),
+  );
+  handle('library:pick-books', async () =>
+    library.offer(
+      await ask({
+        title: 'Add textbooks',
+        properties: ['openFile', 'multiSelections'],
+        filters: [{ name: 'PDF textbooks', extensions: ['pdf'] }],
+      }),
+    ),
+  );
+  /* the paths come from files dropped on the window, through the preload script */
+  handle('library:drop', (paths) => library.offer(paths));
+  for (const name of [
+    'add',
+    'createFolder',
+    'renameFolder',
+    'contents',
+    'removeFolder',
+    'colorFolder',
+    'moveBook',
+    'renameBook',
+    'removeBook',
+  ])
+    handle(`library:${name}`, (...args) => library[name](...args));
   /* answers with what went wrong, or nothing when the folder opened */
-  handle('library:open-folder', async (id) => {
-    const folder = library.where(id);
-    return folder ? shell.openPath(folder) : 'Not a folder on this computer';
-  });
-  handle('library:remove-folder', (id) => library.removeFolder(id));
-  handle('library:remove-book', (from, book) => library.removeBook(from, book));
-  handle('library:move-book', (from, book, to) => library.moveBook(from, book, to));
-  handle('library:undo', () => library.undo());
+  handle('library:open-folder', (id) => shell.openPath(library.dir(id)));
 
   handle('ai:status', () => answers.status());
   handle('ai:set-service', (service) => answers.setService(service));
@@ -211,8 +232,7 @@ function menu() {
     {
       label: '&File',
       submenu: [
-        command('Add a textbook…', 'book', 'CmdOrCtrl+O'),
-        command('Add a folder…', 'folder', 'CmdOrCtrl+Shift+O'),
+        command('Add a folder or textbook…', 'add', 'CmdOrCtrl+O'),
         command('Back to the library', 'library', 'CmdOrCtrl+L'),
         ...(mac ? [] : [{ type: 'separator' }, settings]),
         { type: 'separator' },

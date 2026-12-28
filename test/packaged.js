@@ -21,8 +21,10 @@ async function main(program) {
     await app.evaluate(({ dialog }, folder) => {
       dialog.showOpenDialog = async () => ({ canceled: false, filePaths: [folder] });
     }, books);
-    await page.click('#add');
-    await page.click('#bf');
+    await page.waitForSelector('#hello[open]');
+    await page.click('#hec');
+    await page.waitForFunction((folder) => document.querySelector('#hep').textContent.includes(folder), books);
+    await page.click('#heg');
     await page.locator('.bt', { hasText: 'Groups First' }).click();
     await page.waitForSelector('.page.ready canvas');
     console.log(`Fermat ${version} starts and opens a textbook.`);
