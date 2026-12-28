@@ -1575,6 +1575,7 @@ select:is(#adf, #look, #hl, #hlc, #model, #service) {
   position: fixed;
   inset: auto;
   margin: 0;
+  width: max-content;
   min-width: 220px;
   max-width: calc(100vw - 16px);
   padding: 6px;
