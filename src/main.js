@@ -121,7 +121,9 @@ function connect() {
   handle('library:add-book', (to) => library.addBook(to));
   handle('library:rename-folder', (id, name) => library.renameFolder(id, name));
   handle('library:remove-folder', (id) => library.removeFolder(id));
-  handle('library:restore-folder', () => library.restoreFolder());
+  handle('library:remove-book', (from, book) => library.removeBook(from, book));
+  handle('library:move-book', (from, book, to) => library.moveBook(from, book, to));
+  handle('library:undo', () => library.undo());
 
   handle('ai:status', () => answers.status());
   handle('ai:set-service', (service) => answers.setService(service));

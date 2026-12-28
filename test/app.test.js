@@ -94,6 +94,30 @@ test('keeps textbooks in folders, which can be renamed, removed and brought back
   assert.deepEqual(await names(), ['Maths books', 'Homework']);
   assert.equal(JSON.parse(await fs.readFile(path.join(data, 'textbooks.json'), 'utf8')).folders[1].name, 'Homework');
 
+  /* a book moved out of a folder, or removed, stays out even though its file is still there */
+  const inBook = (folder, title) => inFolder(folder).filter({ hasText: title });
+  const look = () => page.evaluate(() => Fermat.library.list().then((l) => l.folders.map((f) => f.books.map((b) => b.name))));
+  await inBook('Maths books', 'Groups for').locator('[data-a=move]').click();
+  assert.deepEqual(await page.locator('#adf option').allInnerTexts(), ['Homework', 'New folder']);
+  await page.click('#ado');
+  await page.waitForSelector('#lu >> text=Moved Groups for Beginners to Homework');
+  assert.deepEqual(await look(), [
+    ['graphs.pdf', 'rings.pdf'],
+    ['graphs.pdf', 'groups.pdf'],
+  ]);
+  await page.click('#lub');
+  await page.waitForFunction(() => document.querySelectorAll('.fo:first-child .bk').length === 3);
+  await inBook('Maths books', 'Rings in').locator('[data-a=remove]').click();
+  await page.waitForSelector('#lu >> text=Removed Rings in Depth from Maths books');
+  assert.deepEqual(await look(), [['graphs.pdf', 'groups.pdf'], ['graphs.pdf']]);
+  await fs.access(path.join(books, 'more', 'rings.pdf'));
+  /* choosing the same folder again brings it back */
+  await choose(books);
+  await page.click('#add');
+  await page.click('#bf');
+  await page.waitForFunction(() => document.querySelectorAll('.fo:first-child .bk').length === 3);
+  assert.equal((await names()).length, 2);
+
   /* leave only the first two books for the tests below */
   await page.locator('[data-f=remove]').last().click();
   await page.waitForFunction(() => document.querySelectorAll('.fo').length === 1);

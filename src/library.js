@@ -18,7 +18,8 @@ class Library {
     this.allowed = new Map();
     this.last = '';
     this.picked = null;
-    this.removed = null;
+    this.listed = new Map();
+    this.before = null;
   }
 
   async load() {
@@ -30,7 +31,8 @@ class Library {
     }
   }
 
-  save() {
+  save(undoable = false) {
+    if (!undoable) this.before = null;
     writeSafely(this.file, JSON.stringify({ folders: this.folders }, null, 2));
     return this.list();
   }
@@ -48,7 +50,7 @@ class Library {
   }
 
   create(name, from = null) {
-    const folder = { id: randomUUID(), name: this.freeName(name), path: from, books: [] };
+    const folder = { id: randomUUID(), name: this.freeName(name), path: from, books: [], hidden: [] };
     this.folders.push(folder);
     return folder;
   }
@@ -56,6 +58,8 @@ class Library {
   /* a folder on this computer: every PDF in it is listed, now and later */
   async addFolder(from) {
     const folder = this.folders.find((f) => f.path === from) || this.create(path.basename(from) || from, from);
+    /* choosing the folder again brings back the books that were taken out of it */
+    folder.hidden = [];
     return { folder: folder.id, library: await this.save() };
   }
 
@@ -70,7 +74,7 @@ class Library {
     if (!file) throw new Error('No textbook was chosen.');
     const folder = this.folders.find((f) => f.id === id) || this.create(name);
     this.picked = null;
-    if (!folder.books.includes(file)) folder.books.push(file);
+    put(file, folder);
     const library = await this.save();
     return { folder: folder.id, book: `${path.basename(file)}|${this.allowed.get(file)}`, library };
   }
@@ -83,25 +87,47 @@ class Library {
   }
 
   async removeFolder(id) {
-    const at = this.folders.findIndex((f) => f.id === id);
-    if (at >= 0) this.removed = { at, folder: this.folders.splice(at, 1)[0] };
-    return this.save();
+    this.remember();
+    this.folders = this.folders.filter((f) => f.id !== id);
+    return this.save(true);
   }
 
-  async restoreFolder() {
-    if (this.removed) {
-      const { at, folder } = this.removed;
-      folder.name = this.freeName(folder.name);
-      this.folders.splice(at, 0, folder);
-      this.removed = null;
-    }
+  /* a book is named by its folder and its id, 'file name|size', so the page never names a file */
+  take(from, book) {
+    const folder = this.folders.find((f) => f.id === from);
+    const files = (this.listed.get(from) || []).filter((b) => `${b.name}|${b.size}` === book).map((b) => b.path);
+    if (!folder || !files.length) throw new Error('That textbook is not in the folder.');
+    this.remember();
+    folder.books = folder.books.filter((file) => !files.includes(file));
+    if (folder.path) folder.hidden = [...new Set([...folder.hidden, ...files])];
+    return files[0];
+  }
+
+  async removeBook(from, book) {
+    this.take(from, book);
+    return this.save(true);
+  }
+
+  async moveBook(from, book, { folder: id, name }) {
+    const file = this.take(from, book);
+    put(file, this.folders.find((f) => f.id === id) || this.create(name));
+    return this.save(true);
+  }
+
+  /* the list as it was before the last move or removal, until something else changes it */
+  remember() {
+    this.before = structuredClone(this.folders);
+  }
+
+  async undo() {
+    if (this.before) this.folders = this.before;
     return this.save();
   }
 
   async list() {
     const allowed = new Map();
     const folders = [];
-    for (const { id, name, path: from, books: added } of [...this.folders]) {
+    for (const { id, name, path: from, books: added, hidden } of [...this.folders]) {
       let problem = '';
       const files = [];
       if (from) {
@@ -113,7 +139,7 @@ class Library {
         }
       }
       const books = [];
-      for (const file of new Set([...added, ...files])) {
+      for (const file of new Set([...added, ...files.filter((f) => !hidden.includes(f))])) {
         const stat = await fs.stat(file).catch(() => null);
         if (!stat?.isFile() || !stat.size) continue;
         allowed.set(file, stat.size);
@@ -122,6 +148,7 @@ class Library {
       folders.push({ id, name, problem, books });
     }
     this.allowed = allowed;
+    this.listed = new Map(folders.map((f) => [f.id, f.books]));
     const now = JSON.stringify(folders);
     const changed = now !== this.last;
     this.last = now;
@@ -152,9 +179,16 @@ class Library {
 
 const strings = (list) => (Array.isArray(list) ? list.filter((s) => typeof s === 'string') : []);
 
+function put(file, folder) {
+  folder.hidden = folder.hidden.filter((f) => f !== file);
+  if (!folder.books.includes(file)) folder.books.push(file);
+}
+
+/* hidden: books in the folder on this computer that were moved or removed in Fermat */
 function folderFrom(saved) {
   if (typeof saved?.id !== 'string' || typeof saved.name !== 'string') return null;
-  return { id: saved.id, name: saved.name, path: typeof saved.path === 'string' ? saved.path : null, books: strings(saved.books) };
+  const { id, name, books, hidden } = saved;
+  return { id, name, path: typeof saved.path === 'string' ? saved.path : null, books: strings(books), hidden: strings(hidden) };
 }
 
 /* version 0.4.1 and earlier had one folder, and a list of books opened by themselves */
@@ -164,8 +198,8 @@ function fromOneFolder({ folder, books }) {
     (file) => !from || path.relative(from, file).startsWith('..') || path.isAbsolute(path.relative(from, file)),
   );
   return [
-    ...(from ? [{ id: randomUUID(), name: path.basename(from) || from, path: from, books: [] }] : []),
-    ...(alone.length ? [{ id: randomUUID(), name: 'My textbooks', path: null, books: alone }] : []),
+    ...(from ? [{ id: randomUUID(), name: path.basename(from) || from, path: from, books: [], hidden: [] }] : []),
+    ...(alone.length ? [{ id: randomUUID(), name: 'My textbooks', path: null, books: alone, hidden: [] }] : []),
   ];
 }
 

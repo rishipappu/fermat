@@ -40,7 +40,7 @@
   /* { id, name, root, books }: root is the name of a folder on this computer, and books are keys in files */
   let folders = [];
   let picked = null;
-  let removed = null;
+  let before = null;
   const newId = () => crypto.randomUUID();
   const ready = (async () => {
     try {
@@ -79,13 +79,14 @@
       console.warn('Some books will need to be chosen again after a reload', error?.name);
     }
   }
+  const idOf = (key) => files.has(key) && `${files.get(key).file.name}|${files.get(key).file.size}`;
   const library = () => ({
-    folders: folders.map(({ id, name, root, books }) => {
+    folders: folders.map(({ id, name, empty, books }) => {
       const here = books.filter((key) => files.has(key)).map((key) => ({ path: key, file: files.get(key).file }));
       return {
         id,
         name,
-        problem: root && !here.length ? 'There are no PDFs in this folder.' : '',
+        problem: empty && !here.length ? 'There are no PDFs in this folder.' : '',
         books: here.map(({ path, file }) => ({ path, name: file.name, size: file.size })),
       };
     }),
@@ -125,6 +126,8 @@
         found.some((n) => f.books.some((key) => key.endsWith(n.webkitRelativePath) && files.get(key)?.file.size === n.size)),
     );
     const folder = same || create(root, root);
+    folder.empty = !found.length;
+    before = null;
     for (const file of found) {
       const key = folder.books.find((k) => k.endsWith(file.webkitRelativePath)) || `${folder.id}/${file.webkitRelativePath}`;
       files.set(key, { file, folder: root });
@@ -142,9 +145,10 @@
   }
   async function addBook({ folder: id, name }) {
     const file = picked;
+    before = null;
     const folder = folders.find((f) => f.id === id) || create(name);
     const book = `${file.name}|${file.size}`;
-    const has = folder.books.some((key) => files.has(key) && `${files.get(key).file.name}|${files.get(key).file.size}` === book);
+    const has = folder.books.some((key) => idOf(key) === book);
     if (!has) {
       const key = `${folder.id}/${newId()}/${file.name}`;
       files.set(key, { file, folder: '' });
@@ -156,22 +160,40 @@
   async function renameFolder(id, name) {
     const folder = folders.find((f) => f.id === id);
     if (folder && name.trim()) folder.name = freeName(name, folder);
+    before = null;
     remember();
     return library();
   }
+  const keep = () => (before = structuredClone(folders));
   async function removeFolder(id) {
-    const at = folders.findIndex((f) => f.id === id);
-    if (at >= 0) removed = { at, folder: folders.splice(at, 1)[0] };
+    keep();
+    folders = folders.filter((f) => f.id !== id);
     sync();
     return library();
   }
-  async function restoreFolder() {
-    if (removed) {
-      removed.folder.name = freeName(removed.folder.name);
-      folders.splice(removed.at, 0, removed.folder);
-      removed = null;
-      sync();
-    }
+  function take(from, book) {
+    keep();
+    const folder = folders.find((f) => f.id === from);
+    const mine = folder.books.filter((key) => idOf(key) === book);
+    folder.books = folder.books.filter((key) => !mine.includes(key));
+    return mine[0];
+  }
+  async function removeBook(from, book) {
+    take(from, book);
+    sync();
+    return library();
+  }
+  async function moveBook(from, book, { folder: id, name }) {
+    const key = take(from, book);
+    const folder = folders.find((f) => f.id === id) || create(name);
+    if (!folder.books.some((k) => idOf(k) === book)) folder.books.push(key);
+    sync();
+    return library();
+  }
+  async function undo() {
+    if (before) folders = before;
+    before = null;
+    sync();
     return library();
   }
 
@@ -257,7 +279,7 @@
         }
       },
     },
-    library: { list: () => ready.then(library), pickFolder, pickBook, addBook, renameFolder, removeFolder, restoreFolder },
+    library: { list: () => ready.then(library), pickFolder, pickBook, addBook, renameFolder, removeFolder, removeBook, moveBook, undo },
     read: async (path, from, to) => {
       await ready;
       return new Uint8Array(await files.get(path).file.slice(from, to).arrayBuffer());
