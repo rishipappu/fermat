@@ -13,6 +13,7 @@ const Settings = (() => {
     $('look').value = Theme.choice();
     $('themes').querySelector(`[value=${Colors.choice()}]`).checked = true;
     drawHighlight();
+    if (!AI.offers('local')) $('service').querySelector('[value=local]')?.remove();
     $('service').value = s.id;
     const local = s.id === 'local';
     for (const id of ['keylabel', 'keyrow']) $(id).hidden = local;

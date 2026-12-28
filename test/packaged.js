@@ -27,6 +27,8 @@ async function main(program) {
     await page.click('#heg');
     await page.locator('.bt', { hasText: 'Groups First' }).click();
     await page.waitForSelector('.page.ready canvas');
+    const offered = await page.evaluate(() => AI.refresh().then((s) => s.services.map((one) => one.id)));
+    assert.deepEqual(offered, ['gemini', 'claude']);
     console.log(`Fermat ${version} starts and opens a textbook.`);
     if (process.platform === 'win32') {
       await page.click('#lbar');

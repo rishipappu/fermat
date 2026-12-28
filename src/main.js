@@ -22,7 +22,9 @@ const TYPES = {
 /* tests and development use their own data folder and server */
 if (!app.isPackaged && process.env.FERMAT_DATA) app.setPath('userData', process.env.FERMAT_DATA);
 const baseURL = (!app.isPackaged && process.env.FERMAT_API_URL) || undefined;
-const localFiles = (!app.isPackaged && process.env.FERMAT_LOCAL_FILES) || './local-files';
+/* Answers from a model on this computer are not in this version, because they are still too slow. The tests keep them
+   working. To offer them, use './local-files' when this is not set. */
+const localFiles = !app.isPackaged && process.env.FERMAT_LOCAL_FILES;
 
 protocol.registerSchemesAsPrivileged([
   { scheme: 'fermat', privileges: { standard: true, secure: true, supportFetchAPI: true, codeCache: true } },
@@ -56,7 +58,7 @@ function matchTheme() {
   nativeTheme.themeSource = ['light', 'dark'].includes(choice) ? choice : 'system';
 }
 app.on('before-quit', () => store?.flush());
-app.on('will-quit', () => answers?.local.stop());
+app.on('will-quit', () => answers?.local?.stop());
 
 /* The model is gigabytes, so on Windows it stays out of the folder that some networks copy between computers.
    Uninstalling leaves it there, and Settings can delete it. */
@@ -74,10 +76,12 @@ async function start() {
     program: programFolder(),
     trash: (file) => shell.trashItem(file),
   });
-  const local = new Local(localFolder(data), require(localFiles), {
-    get: (url, options) => net.fetch(url, options),
-    onChange: () => win?.webContents.send('ai:status', answers.status()),
-  });
+  const local = localFiles
+    ? new Local(localFolder(data), require(localFiles), {
+        get: (url, options) => net.fetch(url, options),
+        onChange: () => win?.webContents.send('ai:status', answers.status()),
+      })
+    : null;
   answers = new Answers(data, local, { baseURL });
   updates = new Updates(data, app.getVersion(), findUpdater(), (status) => win?.webContents.send('updates:status', status));
   await library.load();
@@ -181,9 +185,9 @@ function connect() {
       if (!event.sender.isDestroyed()) event.sender.send('ai:event', { id, ...message });
     });
   });
-  on('ai:download', () => answers.local.download(answers.models.local));
-  on('ai:pause', () => answers.local.pause());
-  handle('ai:remove', () => answers.local.remove(answers.models.local));
+  on('ai:download', () => answers.local?.download(answers.models.local));
+  on('ai:pause', () => answers.local?.pause());
+  handle('ai:remove', () => answers.local?.remove(answers.models.local));
   on('ai:cancel', (id) => answers.cancel(id));
   on('ai:tool-result', (callId, result) => answers.toolResult(callId, result));
   handle('updates:status', () => updates.status());

@@ -757,6 +757,51 @@ test('keeps the Claude key and model that version 0.1 saved', async (t) => {
   await assert.rejects(fs.access(path.join(data, 'claude.json')));
 });
 
+test('offers Gemini and Claude, and no model on this computer', async (t) => {
+  const fresh = await tempDir();
+  const shelf = path.join(fresh, 'Fermat');
+  await fs.mkdir(shelf);
+  await makeBook(path.join(shelf, 'sets.pdf'), { title: 'Sets', author: 'Ed Example', topic: 'Sets', pages: 1 });
+  await fs.writeFile(path.join(fresh, 'textbooks.json'), JSON.stringify({ root: shelf }));
+  /* left by a test version that answered on the computer, with what it downloaded */
+  const answers = path.join(fresh, 'answers.json');
+  await fs.writeFile(answers, JSON.stringify({ service: 'local', models: { local: 'qwen3.5-4b' }, keys: {} }));
+  await fs.mkdir(path.join(fresh, 'model'));
+  let other = await launch({ data: fresh, url: server.url });
+  try {
+    const { page } = other;
+    await page.locator('.bt').click();
+    await page.waitForSelector('#mb .setup >> text=add your Gemini API key first. It is free with a Google account.');
+    assert.equal(await page.locator('#mb [data-local]').count(), 0);
+    await page.click('#mb .setup button');
+    assert.equal(await page.inputValue('#service'), 'gemini');
+    assert.deepEqual(await page.locator('#service option').evaluateAll((all) => all.map((o) => o.value)), ['gemini', 'claude']);
+    assert.equal(await page.isVisible('#localbox'), false);
+    assert.equal(await page.isVisible('#key'), true);
+    assert.doesNotMatch(await page.innerText('#answers'), /on this computer|download/i);
+    await assert.rejects(page.evaluate(() => Fermat.ai.setService('local')));
+    await fs.access(path.join(fresh, 'model'));
+
+    if (!(await other.app.evaluate(({ safeStorage }) => safeStorage.isEncryptionAvailable()))) return t.diagnostic('no key store here');
+    await page.selectOption('#service', 'claude');
+    await page.waitForFunction(() => AI.current().id === 'claude');
+    await page.fill('#key', 'sk-ant-good-key');
+    await page.click('#keysave');
+    await page.waitForSelector('text=Your key works');
+    await other.app.close();
+    const { keys, models } = JSON.parse(await fs.readFile(answers, 'utf8'));
+    await fs.writeFile(answers, JSON.stringify({ service: 'local', models, keys }));
+    other = await launch({ data: fresh, url: server.url });
+    await other.page.waitForSelector('.bk', { state: 'attached' });
+    const now = await other.page.evaluate(() => AI.refresh().then(AI.current));
+    assert.equal(now.id, 'claude');
+    assert.equal(now.ready, true);
+  } finally {
+    await other.app.close();
+    await fs.rm(fresh, { recursive: true, force: true, maxRetries: 5 });
+  }
+});
+
 test('brings the books of version 0.4.1 into the books folder', async () => {
   const old = await tempDir();
   const folder = path.join(old, 'Algebra');

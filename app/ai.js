@@ -5,13 +5,14 @@ const AI = (() => {
   /* give up when nothing at all has arrived for this long */
   const PATIENCE = 120_000;
   let nextId = 1;
-  let status = { service: 'local', services: [] };
+  let status = { service: 'gemini', services: [] };
 
   const NAMES = {
     local: { name: 'Fermat', company: 'Fermat' },
     gemini: { name: 'Gemini', company: 'Google' },
     claude: { name: 'Claude', company: 'Anthropic' },
   };
+  const offers = (id) => status.services.some((s) => s.id === id);
   /* the service that answers now, with its names, key and model */
   const current = () => ({ ...NAMES[status.service], ...status.services.find((s) => s.id === status.service) });
 
@@ -124,6 +125,7 @@ const AI = (() => {
     ask,
     explain,
     current,
+    offers,
     ready: () => !!current().ready,
     /* whether questions can be answered without the internet */
     offline: () => status.service === 'local' && !!current().ready,

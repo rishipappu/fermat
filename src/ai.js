@@ -18,9 +18,10 @@ const readJSON = (file) => {
 };
 
 class Answers {
+  /* local: the model on this computer, or null where Fermat does not offer it */
   constructor(folder, local, { baseURL } = {}) {
     this.local = local;
-    this.services = [...(local.supported ? [local] : []), ...ONLINE];
+    this.services = [...(local?.supported ? [local] : []), ...ONLINE];
     this.file = path.join(folder, 'answers.json');
     this.oldFile = path.join(folder, 'claude.json');
     this.baseURL = baseURL;
@@ -50,6 +51,8 @@ class Answers {
     }
     /* someone who never added a key does not have to choose the one that needs none */
     if (this.keys[service]) this.service = service;
+    /* a service this version does not offer is replaced by one with a saved key */
+    else if (service && !this.services.some((s) => s.id === service)) this.service = Object.keys(this.keys)[0] || this.service;
     if (old && this.keys.claude) this.save();
   }
 
