@@ -19,10 +19,10 @@ module.exports = {
     version: RELEASE,
     /* the Windows and Linux ones use the graphics card through Vulkan, and the processor if there is none */
     files: {
-      'win32-x64': engine('win-vulkan-x64.zip', 0, ''),
-      'darwin-arm64': engine('macos-arm64.tar.gz', 0, ''),
-      'darwin-x64': engine('macos-x64.tar.gz', 0, ''),
-      'linux-x64': engine('ubuntu-vulkan-x64.tar.gz', 0, ''),
+      'win32-x64': engine('win-vulkan-x64.zip', 37661146, '9732a5e48887ca54d0bfe4af4324dc85fd56cd8cda19b52df3542fa6ebe6874f'),
+      'darwin-arm64': engine('macos-arm64.tar.gz', 16650691, '4f5b8de12e0b9516658ca6a5764c6ffb3d7c659c3dd538556b1413c7b4050662'),
+      'darwin-x64': engine('macos-x64.tar.gz', 12388601, 'c8094268b6bf62f4998f0e45656fd9f5e2d4afb6b1cd0044d761db64be1dd47d'),
+      'linux-x64': engine('ubuntu-vulkan-x64.tar.gz', 35858360, 'a5d741940956ec62e8783aee7e5a4c7c761af867d6f027c3277a51e1a3ac59b0'),
     },
   },
   models: [
