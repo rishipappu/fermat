@@ -3,6 +3,7 @@ const assert = require('node:assert/strict');
 const fs = require('node:fs/promises');
 const path = require('node:path');
 const { fakeServer, launch, makeBook, tempDir } = require('./helpers');
+const { Library } = require('../src/library');
 
 let dir, data, books, server, run;
 const replies = [];
@@ -39,12 +40,66 @@ test('lists the textbooks in a folder, with their details', async () => {
   const { page, choose } = run;
   await page.waitForSelector('text=Your textbooks will be listed here.');
   await choose(books);
+  await page.click('#add');
   await page.click('#bf');
   await page.waitForSelector('text=Ben Example');
   await page.waitForFunction(() => document.querySelector('#lm').dataset.done);
   assert.equal(await rows().count(), 2);
   assert.match(await rows().first().innerText(), /Groups for Beginners[\s\S]*12 pages[\s\S]*Ada Example/);
   assert.equal(await page.locator('.bk .cv img').count(), 2);
+});
+
+test('keeps textbooks in folders, which can be renamed, removed and brought back', async () => {
+  const { page, choose } = run;
+  const names = () => page.locator('.fo h3').allInnerTexts();
+  const inFolder = (name) => page.locator('.fo', { hasText: name }).locator('.bk');
+  const addBook = async () => {
+    await page.click('#add');
+    await page.click('#b1');
+    await page.waitForSelector('#adding[open]');
+  };
+  assert.deepEqual(await names(), ['Maths books']);
+  const alone = path.join(dir, 'graphs.pdf');
+  await makeBook(alone, { title: 'Graphs Alone', author: 'Di Example', topic: 'Graphs' });
+  await choose(alone);
+  await addBook();
+  assert.equal(await page.isVisible('#adt'), false);
+  assert.deepEqual(await page.locator('#adf option').allInnerTexts(), ['Maths books', 'New folder']);
+  await page.selectOption('#adf', '');
+  await page.click('#adding .pri');
+  assert.equal(await page.isVisible('#adding'), true);
+  await page.fill('#adt', 'maths books');
+  await page.press('#adt', 'Enter');
+  await page.waitForSelector('.fo >> text=Di Example');
+  assert.deepEqual(await names(), ['Maths books', 'maths books (2)']);
+
+  await page.locator('[data-f=rename]').last().click();
+  await page.fill('#fname', 'Homework');
+  await page.press('#fname', 'Enter');
+  await page.waitForSelector('h3 >> text=Homework');
+  assert.equal(await inFolder('Homework').count(), 1);
+
+  /* the same book can be in two folders */
+  await addBook();
+  await page.click('#adding .pri');
+  await page.waitForFunction(() => document.querySelectorAll('.bk').length === 4);
+  assert.equal(await inFolder('Maths books').count(), 3);
+
+  await page.locator('[data-f=remove]').first().click();
+  await page.waitForSelector('#lu >> text=Removed Maths books');
+  assert.deepEqual(await names(), ['Homework']);
+  await fs.access(path.join(books, 'groups.pdf'));
+  await page.click('#lub');
+  await page.waitForFunction(() => document.querySelectorAll('.bk').length === 4);
+  assert.deepEqual(await names(), ['Maths books', 'Homework']);
+  assert.equal(JSON.parse(await fs.readFile(path.join(data, 'textbooks.json'), 'utf8')).folders[1].name, 'Homework');
+
+  /* leave only the first two books for the tests below */
+  await page.locator('[data-f=remove]').last().click();
+  await page.waitForFunction(() => document.querySelectorAll('.fo').length === 1);
+  await fs.rm(alone);
+  await page.evaluate(() => dispatchEvent(new Event('focus')));
+  await page.waitForFunction(() => document.querySelectorAll('.bk').length === 2);
 });
 
 test('opens a book, builds its contents and searches it', async () => {
@@ -361,4 +416,25 @@ test('keeps the Claude key and model that version 0.1 saved', async (t) => {
   assert.equal(now.ending, '-key');
   assert.equal(now.model, 'claude-sonnet-5-6');
   await assert.rejects(fs.access(path.join(data, 'claude.json')));
+});
+
+test('puts the one folder and single books of version 0.4.1 into folders', async () => {
+  const old = await tempDir();
+  const folder = path.join(old, 'Algebra');
+  await fs.mkdir(folder);
+  for (const file of [path.join(folder, 'a.pdf'), path.join(old, 'b.pdf')])
+    await makeBook(file, { title: 'T', author: 'A', topic: 'Sets', pages: 1 });
+  const file = path.join(old, 'textbooks.json');
+  await fs.writeFile(file, JSON.stringify({ folder, books: [path.join(old, 'b.pdf'), path.join(folder, 'a.pdf')] }));
+  const library = new Library(file);
+  await library.load();
+  const { folders } = await library.list();
+  assert.deepEqual(
+    folders.map((f) => [f.name, f.books.map((b) => b.name)]),
+    [
+      ['Algebra', ['a.pdf']],
+      ['My textbooks', ['b.pdf']],
+    ],
+  );
+  await fs.rm(old, { recursive: true, force: true });
 });

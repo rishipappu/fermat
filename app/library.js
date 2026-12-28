@@ -10,9 +10,10 @@ const Lib = (() => {
     api,
     showing = null,
     items = [],
-    editing = null,
-    run = 0,
-    folder = '';
+    folders = [],
+    editing = null /* the book whose details are being changed, as 'folder id|book id' */,
+    naming = null /* the folder being renamed */,
+    run = 0;
   pdfjsLib.GlobalWorkerOptions.workerSrc = 'vendor/pdfjs/pdf.worker.min.mjs';
   let edits = store.get(KEY) || {};
 
@@ -428,8 +429,21 @@ const Lib = (() => {
       : it.done
         ? '<span class="nf">Not found</span>'
         : '<span class="sr">Loading</span><span class="sk tx" aria-hidden="true"></span>';
-  function row(it) {
-    if (editing === it.id)
+  const HEAD = `<div class="bh" aria-hidden="true">${['Cover', 'Title', 'Author', 'Published', 'Edition', 'Notes', ''].map((t) => `<span>${t}</span>`).join('')}</div>`;
+  const count = (n) => (n === 1 ? '1 textbook' : n + ' textbooks');
+  function section(f, books, q) {
+    const title =
+      naming === f.id
+        ? `<form class="fn"><label class="sr" for="fname">Folder name</label><input id="fname" value="${esc(f.name)}" maxlength="80" autocomplete="off"><button class="pri">Save</button><button type="button" class="ghost" data-f="cancel">Cancel</button></form>`
+        : `<h3>${esc(f.name)}</h3><button data-f="rename" aria-label="Rename ${esc(f.name)}" title="Rename folder"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 20l1-5L16.500 3.500l4 4L9 19z M14 6l4 4"/></svg></button><button data-f="remove" aria-label="Remove ${esc(f.name)}" title="Remove folder&#10;Your files stay where they are."><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7h16M9 7V4h6v3M6.500 7l1 13h9l1-13M10 11v5.500M14 11v5.500"/></svg></button><small>${q ? `${books.length} of ${count(f.ids.length)}` : count(f.ids.length)}</small>`;
+    return `<section class="fo" data-id="${esc(f.id)}" aria-label="${esc(f.name)}"><div class="fh">${title}</div>${
+      books.length ? `${HEAD}<div class="bks">${books.map((it) => row(it, f)).join('')}</div>` : ''
+    }${f.problem || !f.ids.length ? `<p class="nf">${esc(f.problem || 'There are no textbooks in this folder.')}</p>` : ''}</section>`;
+  }
+  const folderOf = (el) => folders.find((f) => f.id === el.closest('.fo').dataset.id);
+  const bookOf = (el) => items.find((i) => i.id === el.closest('.bk').dataset.id);
+  function row(it, f) {
+    if (editing === f.id + '|' + it.id)
       return `<div class="bk ed" data-id="${esc(it.id)}"><form>${[
         ['title', 'Title'],
         ['author', 'Author'],
@@ -568,9 +582,12 @@ const Lib = (() => {
             ? last(a.author).localeCompare(last(b.author))
             : a.title.replace(/^(a|an|the)\s/i, '').localeCompare(b.title.replace(/^(a|an|the)\s/i, '')),
       );
-    $('ln').textContent = folder || 'Your textbooks';
     $('bl').innerHTML =
-      l.map(row).join('') || `<p class="nf">${items.length ? 'No textbooks match.' : 'Your textbooks will be listed here.'}</p>`;
+      folders
+        .map((f) => [f, l.filter((i) => f.ids.includes(i.id))])
+        .filter(([f, books]) => !q || books.length || naming === f.id)
+        .map(([f, books]) => section(f, books, q))
+        .join('') || `<p class="nf">${folders.length ? 'No textbooks match.' : 'Your textbooks will be listed here.'}</p>`;
   }
   const msg = (t) => {
     $('lm').textContent = t;
@@ -582,9 +599,10 @@ const Lib = (() => {
     const was = recall(),
       now = new Map(items.map((i) => [i.id, i])),
       seen = new Set();
-    folder = found.folder;
+    folders = found.folders.map((f) => ({ id: f.id, name: f.name, problem: f.problem, ids: [...new Set(f.books.map((b) => make(b).id))] }));
     delete $('lm').dataset.done;
-    items = found.books
+    items = found.folders
+      .flatMap((f) => f.books)
       .map(make)
       .filter((i) => !seen.has(i.id) && seen.add(i.id))
       .map((i) => {
@@ -602,20 +620,21 @@ const Lib = (() => {
         }
         return i;
       });
-    if (editing && !seen.has(editing)) editing = null;
+    if (editing && !folders.some((f) => f.ids.some((id) => editing === f.id + '|' + id))) editing = null;
+    if (!folders.some((f) => f.id === naming)) naming = null;
     draw();
     const me = ++run,
       todo = items.filter((i) => !i.done);
     if (!todo.length) {
-      msg(found.problem || '');
+      msg('');
       $('lm').dataset.done = 1;
       return;
     }
     let k = 0,
       n = 0;
     const step = (it) => {
-        const el = me === run && [...$('bl').children].find((e) => e.dataset.id === it.id);
-        if (el && editing !== it.id) el.outerHTML = row(it);
+        if (me !== run) return;
+        for (const el of $('bl').querySelectorAll('.bk:not(.ed)')) if (el.dataset.id === it.id) el.outerHTML = row(it, folderOf(el));
       },
       say = () => {
         $('lm').innerHTML = `<span class="spin"></span>Reading details, ${n} of ${todo.length}`;
@@ -630,27 +649,74 @@ const Lib = (() => {
         step(it);
         if (n < todo.length) say();
         else {
-          msg(found.problem || '');
+          msg('');
           $('lm').dataset.done = 1;
           remember();
-          if (!editing) draw();
+          if (!editing && !naming) draw();
         }
       }
     };
     await Promise.all([next(), next()]);
   }
-  async function pickFolder() {
-    const f = await Fermat.library.pickFolder();
-    if (!f) return;
+  /* show what was just added, even when a filter was hiding it */
+  function reveal(added) {
     $('lq').value = '';
-    await list(f);
+    $('lu').hidden = true;
+    list(added.library);
+    const f = [...$('bl').children].find((e) => e.dataset.id === added.folder),
+      el = [...(f?.querySelectorAll('.bk') || [])].find((e) => e.dataset.id === added.book);
+    (el || f)?.scrollIntoView({ block: el ? 'nearest' : 'start' });
   }
+  async function pickFolder() {
+    const added = await Fermat.library.pickFolder();
+    if (added) reveal(added);
+  }
+  /* a book is chosen first, then the folder to keep it in */
   async function pickBook() {
     const f = await Fermat.library.pickBook();
     if (!f) return;
-    list(f.library);
-    const it = items.find((i) => i.file.path === f.path) || items.find((i) => i.id === f.id);
-    if (it) onOpen(it);
+    $('adb').textContent = fromName(f.name).title || f.name;
+    $('adf').innerHTML = '';
+    for (const { id, name } of folders) $('adf').add(new Option(name, id));
+    $('adf').add(new Option('New folder', ''));
+    $('adt').value = '';
+    fresh();
+    if (!$('adding').open) $('adding').showModal();
+    $(folders.length ? 'adf' : 'adt').focus();
+  }
+  function fresh() {
+    $('adn').hidden = !!$('adf').value;
+    $('adt').required = !$('adf').value;
+  }
+  async function addBook() {
+    const added = await Fermat.library.addBook({ folder: $('adf').value, name: $('adt').value });
+    $('adding').close();
+    reveal(added);
+  }
+  /* rename or remove a folder. Only the list changes, never the files */
+  async function folderAction(what, f) {
+    naming = what === 'rename' ? f.id : null;
+    if (what !== 'remove') {
+      draw();
+      if (naming) $('fname').select();
+      else focusFolder(f.id);
+      return;
+    }
+    list(await Fermat.library.removeFolder(f.id));
+    $('lu').hidden = false;
+    $('lu').querySelector('span').textContent = `Removed ${f.name}. Your files and notes are kept.`;
+    $('lub').focus();
+  }
+  const focusFolder = (id) =>
+    [...$('bl').children]
+      .find((e) => e.dataset.id === id)
+      ?.querySelector('[data-f=rename]')
+      ?.focus();
+  async function rename(f) {
+    const now = await Fermat.library.renameFolder(f.id, $('fname').value);
+    naming = null;
+    list(now);
+    focusFolder(f.id);
   }
   function start(o) {
     esc = o.esc;
@@ -671,12 +737,35 @@ const Lib = (() => {
       const f = await Fermat.library.list();
       if (f.changed) list(f);
     });
-    $('bf').onclick = pickFolder;
-    $('b1').onclick = pickBook;
+    for (const [id, pick] of [
+      ['bf', pickFolder],
+      ['b1', pickBook],
+    ])
+      $(id).onclick = () => {
+        $('addm').hidePopover();
+        pick();
+      };
+    $('adf').addEventListener('change', () => {
+      fresh();
+      if (!$('adf').value) $('adt').focus();
+    });
+    $('adding').addEventListener('submit', (e) => {
+      e.preventDefault();
+      addBook();
+    });
+    $('adc').onclick = $('adding').querySelector('.x').onclick = () => $('adding').close();
+    $('lux').onclick = () => ($('lu').hidden = true);
+    $('lub').onclick = async () => {
+      $('lu').hidden = true;
+      list(await Fermat.library.restoreFolder());
+    };
+    $('bl').addEventListener('keydown', (e) => {
+      if (naming && e.key === 'Escape') folderAction('cancel', folderOf(e.target));
+    });
     for (const ev of ['pointerover', 'focusin'])
       $('bl').addEventListener(ev, (e) => {
         const b = e.target.closest('[data-a=open]');
-        if (b) warm(items.find((i) => i.id === b.closest('.bk').dataset.id));
+        if (b) warm(bookOf(b));
       });
     rest().then(() => engine('read'));
     $('nbk').onclick = closeNotes;
@@ -689,21 +778,24 @@ const Lib = (() => {
     $('lq').addEventListener('input', draw);
     $('ls').addEventListener('change', draw);
     $('bl').addEventListener('click', (e) => {
+      const act = e.target.closest('[data-f]');
+      if (act) return folderAction(act.dataset.f, folderOf(act));
       const b = e.target.closest('[data-a]');
       if (!b) return;
       e.preventDefault();
-      const it = items.find((i) => i.id === b.closest('.bk').dataset.id);
+      const it = bookOf(b);
       if (b.dataset.a === 'open') go(it);
       else if (b.dataset.a === 'notes') showNotes(it);
       else {
-        editing = b.dataset.a === 'edit' ? it.id : null;
+        editing = b.dataset.a === 'edit' ? folderOf(b).id + '|' + it.id : null;
         draw();
         if (editing) $('e-title').focus();
       }
     });
     $('bl').addEventListener('submit', (e) => {
       e.preventDefault();
-      const it = items.find((i) => i.id === editing),
+      if (e.target.matches('.fn')) return rename(folderOf(e.target));
+      const it = bookOf(e.target),
         v = {};
       for (const k of ['title', 'author', 'year', 'edition']) v[k] = $('e-' + k).value.trim();
       v.title ||= it.title;

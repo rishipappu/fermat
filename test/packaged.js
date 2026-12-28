@@ -21,6 +21,7 @@ async function main(program) {
     await app.evaluate(({ dialog }, folder) => {
       dialog.showOpenDialog = async () => ({ canceled: false, filePaths: [folder] });
     }, books);
+    await page.click('#add');
     await page.click('#bf');
     await page.locator('.bt', { hasText: 'Groups First' }).click();
     await page.waitForSelector('.page.ready canvas');

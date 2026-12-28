@@ -2055,11 +2055,11 @@ Open section: ${t ? t[1] : ''}. Open page: ${label(n.page)}.
   /* menu commands from the main process */
   Fermat.onCommand((c) => {
     if (c === 'settings') Settings.open();
-    else if (c === 'folder') {
+    else if (c === 'folder' || c === 'book') {
       if (!app.hidden) showLib();
-      Lib.pickFolder();
-    } else if (c === 'book') Lib.pickBook();
-    else if (c === 'library') {
+      if (c === 'folder') Lib.pickFolder();
+      else Lib.pickBook();
+    } else if (c === 'library') {
       if (!app.hidden) showLib();
     } else if (book && c === 'zoom-in') zoom(st.z + 0.1);
     else if (book && c === 'zoom-out') zoom(st.z - 0.1);

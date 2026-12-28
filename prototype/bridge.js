@@ -35,31 +35,74 @@
     });
     return (await dbp).transaction('files', mode).objectStore('files');
   };
-  /* path -> { file, folder }; folder is empty for a book opened by itself */
+  /* key -> { file, folder }, where folder names the folder it came from, and is empty for a book added by itself */
   let files = new Map();
-  let folder = '';
-  let ready = (async () => {
+  /* { id, name, root, books }: root is the name of a folder on this computer, and books are keys in files */
+  let folders = [];
+  let picked = null;
+  let removed = null;
+  const newId = () => crypto.randomUUID();
+  const ready = (async () => {
     try {
       const all = table('readonly');
       const [keys, values] = await Promise.all([all.then((t) => wrap(t.getAllKeys())), all.then((t) => wrap(t.getAll()))]);
       keys.forEach((key, i) => files.set(key, values[i]));
-      folder = values.find((v) => v.folder)?.folder || '';
     } catch {}
-  })();
-  async function keep(added, removed) {
     try {
-      for (const path of removed) await wrap((await table('readwrite')).delete(path));
-      for (const path of added) await wrap((await table('readwrite')).put(files.get(path), path));
+      folders = JSON.parse(localStorage.getItem('fermat.folders'));
+    } catch {}
+    if (Array.isArray(folders)) return;
+    /* earlier versions of the prototype had one folder, and books opened by themselves */
+    folders = [];
+    for (const [key, { folder }] of files) {
+      const name = folder || 'My textbooks';
+      let into = folders.find((f) => f.name === name);
+      if (!into) folders.push((into = { id: newId(), name, root: folder || null, books: [] }));
+      into.books.push(key);
+    }
+    remember();
+  })();
+  function remember() {
+    try {
+      localStorage.setItem('fermat.folders', JSON.stringify(folders));
+    } catch {}
+  }
+  /* keep in this browser exactly the books that are in a folder */
+  async function sync() {
+    remember();
+    const wanted = new Set(folders.flatMap((f) => f.books));
+    try {
+      const kept = new Set(await wrap((await table('readonly')).getAllKeys()));
+      for (const key of kept) if (!wanted.has(key)) await wrap((await table('readwrite')).delete(key));
+      for (const key of wanted) if (!kept.has(key) && files.has(key)) await wrap((await table('readwrite')).put(files.get(key), key));
     } catch (error) {
       console.warn('Some books will need to be chosen again after a reload', error?.name);
     }
   }
   const library = () => ({
-    folder,
-    books: [...files].map(([path, { file }]) => ({ name: file.name, size: file.size, path })),
+    folders: folders.map(({ id, name, root, books }) => {
+      const here = books.filter((key) => files.has(key)).map((key) => ({ path: key, file: files.get(key).file }));
+      return {
+        id,
+        name,
+        problem: root && !here.length ? 'There are no PDFs in this folder.' : '',
+        books: here.map(({ path, file }) => ({ path, name: file.name, size: file.size })),
+      };
+    }),
     changed: false,
-    problem: null,
   });
+  const freeName = (name, except) => {
+    const wanted = name.trim() || 'New folder';
+    const taken = new Set(folders.filter((f) => f !== except).map((f) => f.name.toLowerCase()));
+    let free = wanted;
+    for (let n = 2; taken.has(free.toLowerCase()); n++) free = `${wanted} (${n})`;
+    return free;
+  };
+  const create = (name, root = null) => {
+    const folder = { id: newId(), name: freeName(name), root, books: [] };
+    folders.push(folder);
+    return folder;
+  };
   const choose = (setup) =>
     new Promise((ok) => {
       const input = document.createElement('input');
@@ -73,24 +116,63 @@
     const all = await choose({ webkitdirectory: true, multiple: true });
     if (!all.length) return null;
     await ready;
-    folder = all[0].webkitRelativePath.split('/')[0];
+    const root = all[0].webkitRelativePath.split('/')[0];
     const found = all.filter((f) => /\.pdf$/i.test(f.name) && !f.name.startsWith('.'));
-    const gone = [...files].filter(([, v]) => v.folder).map(([path]) => path);
-    for (const path of gone) files.delete(path);
-    for (const file of found) files.set(file.webkitRelativePath, { file, folder });
-    keep(
-      found.map((f) => f.webkitRelativePath),
-      gone,
+    /* a page only learns a folder's name, so it is taken to be the same folder when it shares a book */
+    const same = folders.find(
+      (f) =>
+        f.root === root &&
+        found.some((n) => f.books.some((key) => key.endsWith(n.webkitRelativePath) && files.get(key)?.file.size === n.size)),
     );
-    return { ...library(), problem: found.length ? null : 'There are no PDFs in that folder.' };
+    const folder = same || create(root, root);
+    for (const file of found) {
+      const key = folder.books.find((k) => k.endsWith(file.webkitRelativePath)) || `${folder.id}/${file.webkitRelativePath}`;
+      files.set(key, { file, folder: root });
+      if (!folder.books.includes(key)) folder.books.push(key);
+    }
+    sync();
+    return { folder: folder.id, library: library() };
   }
   async function pickBook() {
     const [file] = await choose({ accept: '.pdf,application/pdf' });
     if (!file) return null;
     await ready;
-    files.set(file.name, { file, folder: '' });
-    keep([file.name], []);
-    return { library: library(), path: file.name, id: `${file.name}|${file.size}` };
+    picked = file;
+    return { name: file.name };
+  }
+  async function addBook({ folder: id, name }) {
+    const file = picked;
+    const folder = folders.find((f) => f.id === id) || create(name);
+    const book = `${file.name}|${file.size}`;
+    const has = folder.books.some((key) => files.has(key) && `${files.get(key).file.name}|${files.get(key).file.size}` === book);
+    if (!has) {
+      const key = `${folder.id}/${newId()}/${file.name}`;
+      files.set(key, { file, folder: '' });
+      folder.books.push(key);
+    }
+    sync();
+    return { folder: folder.id, book, library: library() };
+  }
+  async function renameFolder(id, name) {
+    const folder = folders.find((f) => f.id === id);
+    if (folder && name.trim()) folder.name = freeName(name, folder);
+    remember();
+    return library();
+  }
+  async function removeFolder(id) {
+    const at = folders.findIndex((f) => f.id === id);
+    if (at >= 0) removed = { at, folder: folders.splice(at, 1)[0] };
+    sync();
+    return library();
+  }
+  async function restoreFolder() {
+    if (removed) {
+      removed.folder.name = freeName(removed.folder.name);
+      folders.splice(removed.at, 0, removed.folder);
+      removed = null;
+      sync();
+    }
+    return library();
   }
 
   /* answers: Claude through the page, with the book tools run by the app as usual */
@@ -175,7 +257,7 @@
         }
       },
     },
-    library: { list: () => ready.then(library), pickFolder, pickBook },
+    library: { list: () => ready.then(library), pickFolder, pickBook, addBook, renameFolder, removeFolder, restoreFolder },
     read: async (path, from, to) => {
       await ready;
       return new Uint8Array(await files.get(path).file.slice(from, to).arrayBuffer());

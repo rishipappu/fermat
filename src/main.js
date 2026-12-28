@@ -105,19 +105,23 @@ function connect() {
   handle('library:read', (file, from, to) => library.read(file, from, to));
   handle('library:pick-folder', async () => {
     const { canceled, filePaths } = await dialog.showOpenDialog(win, {
-      title: 'Choose your folder of textbooks',
+      title: 'Add a folder of textbooks',
       properties: ['openDirectory'],
     });
-    return canceled ? null : library.setFolder(filePaths[0]);
+    return canceled ? null : library.addFolder(filePaths[0]);
   });
   handle('library:pick-book', async () => {
     const { canceled, filePaths } = await dialog.showOpenDialog(win, {
-      title: 'Open a textbook',
+      title: 'Add a textbook',
       properties: ['openFile'],
       filters: [{ name: 'PDF textbooks', extensions: ['pdf'] }],
     });
-    return canceled ? null : library.addBook(filePaths[0]);
+    return canceled ? null : library.pick(filePaths[0]);
   });
+  handle('library:add-book', (to) => library.addBook(to));
+  handle('library:rename-folder', (id, name) => library.renameFolder(id, name));
+  handle('library:remove-folder', (id) => library.removeFolder(id));
+  handle('library:restore-folder', () => library.restoreFolder());
 
   handle('ai:status', () => answers.status());
   handle('ai:set-service', (service) => answers.setService(service));
@@ -200,8 +204,8 @@ function menu() {
     {
       label: '&File',
       submenu: [
-        command('Open a textbook…', 'book', 'CmdOrCtrl+O'),
-        command('Choose a folder…', 'folder', 'CmdOrCtrl+Shift+O'),
+        command('Add a textbook…', 'book', 'CmdOrCtrl+O'),
+        command('Add a folder…', 'folder', 'CmdOrCtrl+Shift+O'),
         command('Back to the library', 'library', 'CmdOrCtrl+L'),
         ...(mac ? [] : [{ type: 'separator' }, settings]),
         { type: 'separator' },
