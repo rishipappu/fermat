@@ -936,6 +936,8 @@ const Lib = (() => {
     $('opts').style.left = Math.max(8, Math.min(innerWidth - box.width - 8, by.dataset.f ? at.left : at.right - box.width)) + 'px';
     $('opts').style.top = (at.bottom + box.height + 12 < innerHeight ? at.bottom + 4 : Math.max(8, at.top - box.height - 4)) + 'px';
     $('opts').firstElementChild.focus();
+    /* the event of a scroll that ended just before the click comes after it, and must not close the menu */
+    $('lib').onscroll = () => Math.abs(by.getBoundingClientRect().top - at.top) > 2 && $('opts').hidePopover();
   }
   const folderMenu = (f) =>
     [
@@ -1093,7 +1095,6 @@ const Lib = (() => {
       e.preventDefault();
       all[to % all.length].focus();
     };
-    $('lib').addEventListener('scroll', () => $('opts').hidePopover());
     /* a click beside an open menu, or on its own button, only closes it */
     let shut = null;
     addEventListener(

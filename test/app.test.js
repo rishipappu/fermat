@@ -131,6 +131,20 @@ test('makes and renames folders, on the disk too', async () => {
   assert.match(await page.evaluate(() => document.activeElement.textContent), /^Move to the/);
   await page.keyboard.press('Escape');
   assert.equal(await page.evaluate(() => document.activeElement.matches('.mo[aria-expanded=false]')), true);
+  /* a menu opened right after scrolling stays open, and scrolling away from it closes it */
+  const isOpen = () => page.evaluate(() => document.getElementById('opts').matches(':popover-open'));
+  await page.evaluate(() => {
+    const lib = document.getElementById('lib');
+    lib.style.height = '300px';
+    lib.scrollTop = 40;
+    document.querySelector('.mo').click();
+  });
+  await page.waitForTimeout(100);
+  assert.equal(await isOpen(), true);
+  await page.evaluate(() => (document.getElementById('lib').scrollTop = 0));
+  await page.waitForTimeout(100);
+  assert.equal(await isOpen(), false);
+  await page.evaluate(() => (document.getElementById('lib').style.height = ''));
 });
 
 test('takes dropped folders and PDFs, and says what it cannot add', async () => {
