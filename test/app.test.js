@@ -85,7 +85,7 @@ test('makes and renames folders, on the disk too', async () => {
   await page.click('#add');
   await page.click('#b1');
   await page.waitForSelector('#adl >> text=graphs.pdf');
-  assert.deepEqual(await page.locator('#adf option').allInnerTexts(), ['Maths books', 'No folder', 'New folder']);
+  assert.deepEqual(await page.locator('#adf option').allInnerTexts(), ['New Folder', 'Maths books', 'No folder']);
   await page.selectOption('#adf', '/new');
   await page.click('#ado');
   assert.equal(await page.isVisible('#adding'), true);
@@ -101,7 +101,8 @@ test('makes and renames folders, on the disk too', async () => {
   await fs.access(path.join(library, 'Math 184 - Homework', 'graphs.pdf'));
 
   await page.click('#add');
-  await page.click('#adx');
+  assert.equal(await page.isDisabled('#ado'), true);
+  await page.selectOption('#adf', '/new');
   await page.fill('#adt', 'Empty');
   await page.click('#ado');
   await folderNamed('Empty');

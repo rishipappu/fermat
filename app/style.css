@@ -731,6 +731,9 @@ button {
 .quote {
   -webkit-line-clamp: 6;
 }
+:is(.quote, .item, .nn, #mt) .katex {
+  font-size: 1.08em;
+}
 .meta {
   color: var(--soft);
   font-size: 13px;
@@ -1216,6 +1219,9 @@ select:is(#adf, #look, #hl, #hlc, #model, #service) {
   font-size: 16px;
   border-radius: 10px;
   border: 1px solid #ffffff80;
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
 }
 #lt .b button:hover {
   background: #ffffff1f;
@@ -1451,7 +1457,8 @@ select:is(#adf, #look, #hl, #hlc, #model, #service) {
   display: grid;
   justify-items: center;
   gap: 4px;
-  padding: 26px 16px 18px;
+  padding: 26px 16px 14px;
+  cursor: pointer;
   border: 2px dashed var(--edge);
   border-radius: 12px;
   text-align: center;
@@ -1462,6 +1469,7 @@ select:is(#adf, #look, #hl, #hlc, #model, #service) {
 #adz.small svg {
   display: none;
 }
+#adz:hover:not(:has(#b1:hover)),
 #adz.over {
   border-color: var(--blue);
   background: var(--hover);
@@ -1479,6 +1487,33 @@ select:is(#adf, #look, #hl, #hlc, #model, #service) {
 #adz svg {
   width: 38px;
   height: 38px;
+}
+#bf {
+  display: grid;
+  justify-items: center;
+  gap: 6px;
+  padding: 4px 10px;
+  border-radius: 8px;
+  color: inherit;
+  font-size: 16px;
+}
+#b1 {
+  min-height: 34px;
+  padding: 0 12px;
+  font-size: 14px;
+}
+#adf option svg {
+  width: 18px;
+  height: 18px;
+  flex: none;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 2.2;
+  stroke-linecap: round;
+}
+#adf option:has(svg) {
+  color: var(--blue);
+  font-weight: 600;
 }
 #adl {
   max-height: 190px;
@@ -1505,7 +1540,7 @@ select:is(#adf, #look, #hl, #hlc, #model, #service) {
   font-size: 13px;
   font-weight: 400;
 }
-:is(#adz, #adl, #adw, #adb, #adx)[hidden] {
+:is(#adz, #adl, #adw, #adb)[hidden] {
   display: none;
 }
 .box .tip {

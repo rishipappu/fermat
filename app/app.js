@@ -18,10 +18,18 @@
         .filter((m) => m.role === 'user')
         .map((m) => m.content)
         .find((c) => !PRE.includes(c)),
-      h = n.label ? [n.label] : n.text.match(/^(Theorem|Example|Lemma|Definition|Corollary|Proposition|Figure)\s+[\d.]*\d/),
-      c = (s, k) => (s.length > k ? s.slice(0, k).replace(/\s+\S*$/, '') + '…' : s);
-    return c((q ? (n.label ? n.label + ': ' : '') + q : h ? h[0] : n.text).replace(/[$\\{}]/g, ''), 46);
+      h = n.label ? [n.label] : n.text.match(/^(Theorem|Example|Lemma|Definition|Corollary|Proposition|Figure)\s+[\d.]*\d/);
+    return Equations.cut(
+      q ? (n.label ? n.label + ': ' : '') + inline(q) : h ? h[0] : (n.show || n.text).replace(/\\displaystyle /g, ''),
+      46,
+    );
   };
+  /* one line of text, with equations between single dollar signs */
+  const inline = (s) =>
+    s
+      .replace(/\$\$([\s\S]+?)\$\$|\\\[([\s\S]+?)\\\]|\\\((.+?)\\\)/g, (_, a, b, c) => `$${(a || b || c).trim()}$`)
+      .replace(/\s+/g, ' ')
+      .trim();
   /* the sample prompts, with the older wording that saved notes may hold */
   const PRE = ['Explain this', 'Provide an example', 'Give an example', 'Explain that more simply'];
   {
@@ -155,7 +163,9 @@
     return out.replace(/\u0001(\d+)\u0002/g, (_, i) => m[i]);
   }
 
-  const qt = (n) => (n.show ? md(n.show).replace(/<\/?p>/g, '') : esc(n.text));
+  /* text that can have equations in it: a highlighted passage, or a name. They wait for the equation tools */
+  const rich = (s) => (libsOn && Equations.has(s) ? Equations.html(s, esc) : esc(Equations.bare(s))),
+    qt = (n) => (n.show ? rich(n.show) : esc(n.text));
   /* contents */
   const kids = (i) => book.toc[i + 1] && book.toc[i + 1][0] > book.toc[i][0];
   const parents = (i) => {
@@ -396,9 +406,7 @@
   view.addEventListener('scroll', () => {
     if (!book || gone()) return;
     place();
-    if (hover && !grab) return;
-    tell();
-    if (!grab) quiet(1200);
+    if (grab) tell();
   });
   const laneY = (e) => e.clientY - lane.getBoundingClientRect().top;
   lane.addEventListener('pointerdown', (e) => {
@@ -425,7 +433,7 @@
   lane.addEventListener('lostpointercapture', () => {
     grab = null;
     lane.classList.remove('drag');
-    if (!hover) quiet(1200);
+    if (!hover) quiet(150);
   });
   lane.addEventListener('pointerleave', () => {
     hover = false;
@@ -568,7 +576,7 @@
         'beforeend',
         (n.kind ? boxes : '') +
           (n.page === p && !dr
-            ? `<button class="tab" data-n="${esc(n.id)}" style="top:${rs[0][1]}%" aria-label="Open note: ${esc(n.name)}" title="${esc(n.name)}">${k + 1}</button>`
+            ? `<button class="tab" data-n="${esc(n.id)}" style="top:${rs[0][1]}%" aria-label="Open note: ${esc(Equations.bare(n.name))}" title="${esc(Equations.bare(n.name))}">${k + 1}</button>`
             : ''),
       );
     });
@@ -621,7 +629,8 @@
     const s = getSelection();
     if (!s.rangeCount || s.isCollapsed) return null;
     const g = s.getRangeAt(0),
-      by = {};
+      by = {},
+      picked = {};
     let t = '';
     view.querySelectorAll('.tl span').forEach((sp) => {
       if (!g.intersectsNode(sp)) return;
@@ -643,6 +652,7 @@
       (by[pg.dataset.p] ??= []).push(
         [((c.left - r.left) / r.width) * 100, l[1] - 0.2, (c.width / r.width) * 100, l[3] + 0.4].map((v) => +v.toFixed(2)),
       );
+      (picked[pg.dataset.p] ??= []).push([i, a, b]);
       const w = n.data.slice(a, b);
       t = /[a-z]-$/.test(t) ? t.slice(0, -1) + w : t + (t ? ' ' : '') + w;
     });
@@ -653,14 +663,15 @@
     if (t.length < 2 || !ps.length) return null;
     const more = {};
     ps.slice(1).forEach((p) => (more[p] = by[p]));
-    return { page: ps[0], rects: by[ps[0]], more, text: t.slice(0, 4000) };
+    return { page: ps[0], rects: by[ps[0]], more, text: t.slice(0, 4000), picked };
   }
   document.addEventListener('selectionchange', () => view.classList.remove('taken'));
   function take() {
     if (!online()) return;
     const s = readSel();
     if (!s) return;
-    propose(s);
+    const { picked, ...passage } = s;
+    if (propose(passage)) typeset(st.draft, picked);
     view.classList.add('taken');
   }
   function propose(s, fresh) {
@@ -674,7 +685,7 @@
       d.kind === s.kind &&
       (!s.kind || JSON.stringify([d.rects, d.more]) === JSON.stringify([s.rects, s.more]))
     )
-      return;
+      return false;
     if (d?.msgs.length) st.prev = d;
     noUndo();
     st.draft = {
@@ -692,6 +703,53 @@
     app.classList.add('mopen');
     reveal('ask');
     save();
+    return true;
+  }
+  /* the equations in a highlighted passage, worked out from the letters on the page. The passage shows at once as plain text */
+  async function typeset(n, picked) {
+    const b = book,
+      done = [];
+    try {
+      for (const p of pagesOf(n)) {
+        const { pieces, rules } = await b.letters(p, picked[p]);
+        await libs();
+        done.push(Equations.read(pieces, rules));
+      }
+    } catch (e) {
+      return console.warn('The equations in the passage were not read', e);
+    }
+    const show = done
+      .map((d) => d.text)
+      .join(' ')
+      .slice(0, 6000);
+    if (!Equations.has(show) && !done.some((d) => d.unsure)) return;
+    n.show = show;
+    if (done.some((d) => d.unsure)) n.unsure = true;
+    save();
+    reshow(n);
+  }
+  function reshow(n) {
+    if (book?.id !== n.book || active !== n.id) return;
+    const q = $('mb').querySelector('.quote');
+    if (q) q.innerHTML = qt(n);
+    if ($('sv').hidden) title(n);
+  }
+  /* When an equation could not be worked out for certain, the model that answers also reads it from the picture of the page.
+     Nothing is sent before a question is asked */
+  async function proofread(n, bk) {
+    if (!n.unsure || n.kind || !AI.ready() || AI.current().id === 'local') return;
+    delete n.unsure;
+    try {
+      const r = await AI.ask(
+        `The image is a page of a mathematics textbook. Transcribe one passage from it exactly, with every formula in LaTeX between single dollar signs. Do not use $$, bold, lists or comments, and do not correct or explain anything. Reply with the passage only. The passage, as scrambled text from the PDF:\n<passage>\n${n.text.slice(0, 3000)}\n</passage>`,
+        { effort: 'low', images: [await bk.blob(n.page)] },
+      );
+      const t = inline(r.text);
+      if (r.truncated || !Equations.has(t) || !Equations.valid(t) || t.length > n.text.length * 6 + 200) return;
+      n.show = t;
+      save();
+      reshow(n);
+    } catch {}
   }
   function clearDraft() {
     if (st.draft) {
@@ -1141,6 +1199,11 @@
       .join('');
   const waiting = (t) =>
     `<p class="meta" role="status"><span class="spin"></span>${esc(t || 'Reading the page…')}</p><div class="wait" aria-hidden="true">${bars(94, 86, 58)}</div>`;
+  function title(n) {
+    $('mt').innerHTML = rich(
+      n ? (n === st.draft ? (asked(n) ? autoName(n) : 'New conversation') : n.name) : mine().length ? 'Saved notes' : asking(),
+    );
+  }
   const asking = () => (online() ? 'Ask about this book' : 'Notes in this book');
   function drawMargin(top) {
     if (!book || !libsOn) return;
@@ -1157,7 +1220,7 @@
     $('del').title = dr ? 'Clear this conversation' : 'Delete note';
     $('del').setAttribute('aria-label', $('del').title);
     $('all').hidden = !n;
-    $('mt').textContent = n ? (dr ? (asked(n) ? autoName(n) : 'New conversation') : n.name) : mine().length ? 'Saved notes' : asking();
+    title(n);
     $('back').hidden =
       !((dr && !n.msgs.length) || !n) || !(n ? st.prev : st.draft || st.prev) || (n ? st.prev : st.draft || st.prev).book !== book.id;
     $('t').dataset.ph =
@@ -1187,7 +1250,7 @@
           ? l
               .map(
                 (n) =>
-                  `<button class="item" data-n="${esc(n.id)}"><b>${esc(n.name)}</b><small>p. ${esc(label(n.page))}</small><i>${esc(gist(n))}</i></button>`,
+                  `<button class="item" data-n="${esc(n.id)}"><b>${rich(n.name)}</b><small>p. ${esc(label(n.page))}</small><i>${rich(gist(n))}</i></button>`,
               )
               .join('')
           : '');
@@ -1258,8 +1321,8 @@
     const was = n.name;
     try {
       const r = await AI.ask(
-        'Name this study note in 3 to 6 plain words, sentence case, no quotes, no LaTeX, no final period. Reply with the name only.\n\nPassage: ' +
-          (n.text.slice(0, 600) || 'none, the conversation is about the whole book') +
+        'Name this study note in 3 to 6 plain words, sentence case, no quotes, no final period. If it needs a formula, write it in LaTeX between single dollar signs. Reply with the name only.\n\nPassage: ' +
+          ((n.show || n.text).slice(0, 600) || 'none, the conversation is about the whole book') +
           '\n\nConversation:\n' +
           n.msgs
             .filter((m) => m.content)
@@ -1268,13 +1331,8 @@
             .slice(0, 4000),
         { effort: 'low' },
       );
-      const t = r.text
-        .trim()
-        .split('\n')[0]
-        .replace(/[$\\{}]/g, '')
-        .replace(/^["'“]+|["'”.]+$/g, '')
-        .slice(0, 80);
-      if (t && n.name === was) {
+      const t = inline(r.text.trim().split('\n')[0]).replace(/^["'“]+|["'”.]+$/g, '');
+      if (t && t.length < 120 && Equations.valid(t) && n.name === was) {
         n.name = t;
         save();
         if (book?.id === n.book) {
@@ -1293,7 +1351,7 @@
   const gist = (n) =>
     n.kind && n.kind !== 'book'
       ? n.label
-      : (n.text || n.msgs.find((m) => m.role === 'user')?.content || '').replace(/[$\\{}]/g, '').replace(/\s+/g, ' ');
+      : inline(n.show || n.text || n.msgs.find((m) => m.role === 'user')?.content || '').replace(/\\displaystyle /g, '');
   const busy = (n) => n.msgs.some((m) => m.busy);
   $('mb').addEventListener('click', (e) => {
     const b = e.target.closest('button');
@@ -1547,6 +1605,7 @@ Open section: ${t ? t[1] : ''}. Open page: ${label(n.page)}.
       m.content = r.text;
       m.ms = Math.round(performance.now() - m.from);
       if (r.truncated) m.content += '\n\n*The answer was cut off.*';
+      proofread(n, bk);
     } catch (e) {
       if (!online()) {
         m.content = '';
@@ -2063,6 +2122,7 @@ Open section: ${t ? t[1] : ''}. Open page: ${label(n.page)}.
     openBook,
     esc,
     md,
+    rich,
     notes: (id) => st.notes.filter((n) => n.book === id).map((n) => ({ ...n, pl: n.pl ?? String(n.page), y: topY(n) })),
   });
 

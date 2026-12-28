@@ -23,7 +23,9 @@
           <p>Your textbooks, in real folders on your computer.</p>
         </div>
         <div class="b">
-          <button class="w" id="add">Add a folder or textbook</button>
+          <button class="w" id="add">
+            <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 5v14M5 12h14" /></svg>Add a folder or textbook
+          </button>
         </div>
         <button class="th">
           <svg viewBox="0 0 24 24" aria-hidden="true">
@@ -289,25 +291,20 @@
         </div>
         <p id="adb"></p>
         <div id="adz">
-          <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 19V5h6.500l2 2.500H21V19zM12 16.500v-6M9 13l3-3 3 3" /></svg>
-          <b>Drop a folder or PDFs here</b>
-          <span
-            ><button type="button" class="ghost" id="bf">Choose a folder</button
-            ><button type="button" class="ghost" id="b1">Choose PDFs</button></span
-          >
+          <button type="button" id="bf">
+            <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 19V5h6.500l2 2.500H21V19zM12 16.500v-6M9 13l3-3 3 3" /></svg>
+            <b>Drag and drop or choose a folder/PDF</b></button
+          ><button type="button" class="ghost" id="b1">or Add books individually</button>
         </div>
         <ul id="adl"></ul>
         <div id="adw">
-          <label for="adf" id="adq">Folder</label
+          <label for="adf">Choose a folder</label
           ><select id="adf"></select>
         </div>
         <div id="adn"><label for="adt">New folder name</label><input id="adt" maxlength="80" autocomplete="off" /></div>
         <p class="tip" id="adk"></p>
         <p id="ade" role="alert"></p>
-        <div class="end">
-          <button type="button" class="ghost" id="adc">Cancel</button
-          ><button type="button" class="ghost" id="adx">Make an empty folder</button><button class="pri" id="ado">Add</button>
-        </div>
+        <div class="end"><button type="button" class="ghost" id="adc">Cancel</button><button class="pri" id="ado">Add</button></div>
       </form>
     </dialog>
     <dialog id="sure" class="box" aria-labelledby="suh">
