@@ -556,7 +556,7 @@
       const dr = n === st.draft,
         rs = n.page === p ? n.rects : (n.more || {})[p];
       if (!rs?.length) return;
-      const on = (n.kind ? ' box' : '') + (dr ? ' dr' : n.id === active ? ' on' : '');
+      const on = (n.kind ? ' unit' : '') + (dr ? ' dr' : n.id === active ? ' on' : '');
       const boxes = rs
         .map(
           (r) =>
@@ -1091,14 +1091,92 @@
     help.focus();
     show();
   }
+  /* The lines of a page are placed one by one with nothing between them, so the browser cannot tell which text is
+     nearest to a pointer that is beside or between lines, and selects the rest of the page. This finds it instead. */
+  function caret(x, y) {
+    const gap = (v, a, b) => Math.max(a - v, 0, v - b);
+    let el = null,
+      far = 1e9;
+    for (const pg of view.querySelectorAll('.page.ready')) {
+      const r = pg.getBoundingClientRect(),
+        d = gap(y, r.top, r.bottom);
+      if (d < far && pg.querySelector('.tl span')) {
+        far = d;
+        el = pg;
+      }
+    }
+    let line = null,
+      at = null,
+      best = [1e9, 1e9];
+    for (const sp of el?.querySelectorAll('.tl span') || []) {
+      const r = sp.getBoundingClientRect(),
+        d = [gap(y, r.top, r.bottom), gap(x, r.left, r.right)];
+      if (d[0] < best[0] || (d[0] === best[0] && d[1] < best[1])) {
+        best = d;
+        line = sp.firstChild;
+        at = r;
+      }
+    }
+    if (!line) return null;
+    if (x <= at.left) return [line, 0];
+    if (x >= at.right) return [line, line.length];
+    const q = document.createRange(),
+      end = (k) => {
+        q.setStart(line, 0);
+        q.setEnd(line, k);
+        return q.getBoundingClientRect().right;
+      };
+    let a = 0,
+      b = line.length;
+    while (b - a > 1) {
+      const m = (a + b) >> 1;
+      end(m) <= x ? (a = m) : (b = m);
+    }
+    return [line, x - (a ? end(a) : at.left) < end(b) - x ? a : b];
+  }
+  const onText = (x, y) => !!document.elementFromPoint(x, y)?.closest('.tl span');
   let down = false,
+    drag = null,
     tm;
+  /* keep both ends of a selection being dragged on the text nearest to where the pointer went down and is now */
+  function mend() {
+    if (!drag?.on || !book) return;
+    const s = getSelection(),
+      over = onText(drag.x, drag.y),
+      /* a double click selects by word, and the browser moves the start to keep the first word whole */
+      a = drag.from && !(over && drag.words) ? drag.from : [s.anchorNode, s.anchorOffset],
+      b = over ? [s.focusNode, s.focusOffset] : caret(drag.x, drag.y);
+    if (!a[0] || !b?.[0] || !view.contains(a[0])) return;
+    if (a[0] !== s.anchorNode || a[1] !== s.anchorOffset || b[0] !== s.focusNode || b[1] !== s.focusOffset) s.setBaseAndExtent(...a, ...b);
+  }
   view.addEventListener('pointerdown', (e) => {
     if (e.target.closest('.fig,.tab')) return;
     down = true;
     view.classList.add('busy');
+    const { clientX: x, clientY: y } = e;
+    drag =
+      e.button || e.pointerType === 'touch'
+        ? null
+        : { x, y, x0: x, y0: y, on: e.shiftKey, from: e.shiftKey || e.target.closest('.tl span') ? null : caret(x, y) };
   });
+  view.addEventListener('mousedown', (e) => {
+    if (drag) drag.words = e.detail > 1;
+  });
+  addEventListener('mousemove', (e) => {
+    if (!drag) return;
+    drag.x = e.clientX;
+    drag.y = e.clientY;
+    /* where the browser started, read before it can move */
+    const s = getSelection();
+    if (!drag.from && s.anchorNode?.nodeType === 3) drag.from = [s.anchorNode, s.anchorOffset];
+    drag.on ||= Math.hypot(drag.x - drag.x0, drag.y - drag.y0) > 3;
+    /* after the browser has moved the selection, and before it is drawn */
+    if (drag.on) requestAnimationFrame(mend);
+  });
+  document.addEventListener('selectionchange', mend);
   addEventListener('pointerup', () => {
+    mend();
+    drag = null;
     view.classList.remove('busy');
     if (down) {
       down = false;
@@ -1107,6 +1185,7 @@
   });
   addEventListener('pointercancel', () => {
     down = false;
+    drag = null;
     view.classList.remove('busy');
   });
   document.addEventListener('selectionchange', () => {
