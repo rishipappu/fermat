@@ -2883,8 +2883,8 @@ kbd {
     serif;
 }
 #settings {
-  width: max(75vw, min(1000px, calc(100vw - 32px)));
-  height: max(75vh, min(640px, calc(100vh - 32px)));
+  width: max(75vw, min(1000px, calc(100vw - 64px)));
+  height: max(75vh, min(640px, calc(100vh - 64px)));
   max-width: none;
   max-height: none;
   padding: 0;
