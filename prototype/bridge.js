@@ -245,6 +245,7 @@
       return changed();
     },
     openFolder: async () => 'prototype',
+    showBook: async () => 'prototype',
     moveBook: async (from, book, to) => {
       const [path, { file, name }] = find(from, book);
       const folder = target(to);

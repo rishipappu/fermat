@@ -1369,6 +1369,7 @@ select:is(#adf, #look, #hl, #hlc, #model, #service) {
   color: var(--soft);
   font-size: 14px;
 }
+.mo,
 .fh [data-f]:not(.ghost, .fb) {
   display: grid;
   place-items: center;
@@ -1377,12 +1378,16 @@ select:is(#adf, #look, #hl, #hlc, #model, #service) {
   padding: 0;
   color: var(--soft);
 }
+.mo:hover,
+[aria-haspopup='menu'][aria-expanded='true'],
 .fh [data-f]:not(.ghost):hover,
 .fh .fb:hover {
   background: var(--hover);
   color: var(--blue);
 }
-.fh svg {
+.fh svg,
+.mo svg,
+#opts svg {
   width: 18px;
   fill: none;
   stroke: currentColor;
@@ -1543,6 +1548,58 @@ select:is(#adf, #look, #hl, #hlc, #model, #service) {
   margin: 3px 0 0;
   accent-color: var(--btn);
 }
+/* a click anywhere on a textbook opens it, except on its own buttons */
+.bk:not(.ed) {
+  position: relative;
+}
+.bk a.bt[href]::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+}
+.bk > .mo,
+.bk .nb {
+  position: relative;
+  z-index: 1;
+}
+#ll:not(.grid) .bk:not(.ed):has(a.bt[href]):hover {
+  background: var(--hover);
+}
+.mo svg,
+.fh [data-f='menu'] svg {
+  width: 20px;
+  stroke-width: 3.2;
+}
+/* the options of a textbook or a folder */
+#opts {
+  position: fixed;
+  inset: auto;
+  margin: 0;
+  min-width: 220px;
+  max-width: calc(100vw - 16px);
+  padding: 6px;
+  border: 1px solid var(--line);
+  border-radius: 11px;
+  background: var(--panel);
+  color: var(--ink);
+  box-shadow: 0 10px 30px #0003;
+}
+#opts button {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  width: 100%;
+  min-height: 40px;
+  padding: 0 12px;
+  text-align: left;
+}
+#opts button:is(:hover, :focus) {
+  background: var(--hover);
+}
+#opts svg {
+  flex: none;
+  color: var(--soft);
+}
 /* themes */
 #themes {
   margin: 16px 0 0;
@@ -1645,7 +1702,7 @@ select:is(#adf, #look, #hl, #hlc, #model, #service) {
 .bk,
 .bh {
   display: grid;
-  grid-template-columns: 38px minmax(0, 2.6fr) minmax(0, 1.4fr) 76px 72px 72px 76px;
+  grid-template-columns: 38px minmax(0, 2.6fr) minmax(0, 1.4fr) 76px 72px 72px 40px;
   gap: 16px;
   align-items: center;
   border-bottom: 1px solid var(--line);
@@ -1696,20 +1753,8 @@ button.bt:hover {
   margin-top: 1px;
   overflow-wrap: anywhere;
 }
-#ll:not(.grid) :is(.tt, .pg) {
-  display: inline;
-}
-#ll:not(.grid) .pg {
-  margin-left: 6px;
-  white-space: nowrap;
-}
 .nf {
   color: var(--soft);
-}
-.bx {
-  display: flex;
-  flex-direction: column;
-  gap: 4px;
 }
 .bk.ed {
   display: block;
@@ -1749,7 +1794,7 @@ button.bt:hover {
     gap: 0 14px;
   }
   .bk > .cv,
-  .bk > .bx,
+  .bk > .mo,
   .bk > [data-k='Notes'] {
     grid-row: 1/3;
   }
@@ -1803,37 +1848,6 @@ button.bt:hover {
   text-decoration: underline;
   text-underline-offset: 3px;
 }
-.bi {
-  white-space: nowrap;
-}
-.ed1 {
-  width: 28px;
-  height: 24px;
-  padding: 0;
-  display: inline-grid;
-  vertical-align: middle;
-  margin-top: -3px;
-  place-items: center;
-  color: var(--soft);
-  position: relative;
-}
-.ed1::after {
-  content: '';
-  position: absolute;
-  inset: -8px 0;
-}
-.ed1:hover {
-  background: var(--hover);
-  color: var(--blue);
-}
-.ed1 svg {
-  width: 15px;
-  fill: none;
-  stroke: currentColor;
-  stroke-width: 1.9;
-  stroke-linecap: round;
-  stroke-linejoin: round;
-}
 .nb {
   white-space: nowrap;
   margin-left: -8px;
@@ -1841,12 +1855,6 @@ button.bt:hover {
 .nb:hover {
   text-decoration: underline;
   text-underline-offset: 3px;
-}
-.bx .pri {
-  min-height: 36px;
-  padding: 0 12px;
-  width: 100%;
-  max-width: 160px;
 }
 .aa {
   font:
@@ -2646,11 +2654,18 @@ kbd {
 .grid .bk > [data-k='Edition']:not(:has(.nf, .sk))::after {
   content: ' edition';
 }
-.grid .pg,
+.grid .pc,
 .grid .bk > [data-k]:has(> .nf),
-.grid .bk > :is([data-k='Published'], [data-k='Edition']):has(.sk),
-.grid .bx {
+.grid .bk > :is([data-k='Published'], [data-k='Edition']):has(.sk) {
   display: none;
+}
+.grid .mo {
+  position: absolute;
+  top: 6px;
+  right: 6px;
+  background: var(--panel);
+  color: var(--ink);
+  box-shadow: 0 1px 4px #0005;
 }
 .grid .nb {
   min-height: 32px;

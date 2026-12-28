@@ -440,24 +440,20 @@ const Lib = (() => {
     FILES = on('Windows') ? 'File Explorer' : on('Mac') ? 'Finder' : 'your file manager',
     BIN = on('Windows') ? 'Recycle Bin' : on('Mac') ? 'Trash' : 'trash',
     NEW = '/new';
-  const PENCIL = 'M4 20l1-5L16.500 3.500l4 4L9 19z M14 6l4 4',
+  const DOTS = 'M5 12h.010M12 12h.010M19 12h.010',
+    MOVE = 'M3 19V5h6.500l2 2.500H21V19zM8 13.300h7.500M12.500 10.300l3 3-3 3',
+    PENCIL = 'M4 20l1-5L16.500 3.500l4 4L9 19z M14 6l4 4',
     TRASH = 'M4 7h16M9 7V4h6v3M6.500 7l1 13h9l1-13M10 11v5.500M14 11v5.500',
     OPEN = 'M3.500 18.500v-13h6l2 2.500h7.500v3M3.500 18.500l3-7.500h15l-3 7.500z',
-    svg = (d) => `<svg viewBox="0 0 24 24" aria-hidden="true"><path d="${d}"/></svg>`,
-    icon = (what, name, tip, d) => `<button class="ed1" data-a="${what}" aria-label="${esc(name)}" title="${esc(tip)}">${svg(d)}</button>`;
+    svg = (d) => `<svg viewBox="0 0 24 24" aria-hidden="true"><path d="${d}"/></svg>`;
   const HEAD = `<div class="bh" aria-hidden="true">${['Cover', 'Title', 'Author', 'Published', 'Edition', 'Notes', ''].map((t) => `<span>${t}</span>`).join('')}</div>`;
   const count = (n) => (n === 1 ? '1 textbook' : n + ' textbooks');
   function section(f, books, q, folds) {
-    const act = (what, name, tip, d) => `<button data-f="${what}" aria-label="${esc(name)}" title="${tip}">${svg(d)}</button>`;
     const open = !folds || !closed.has(f.id);
-    /* books beside the folders are listed too, but there is no folder to change */
-    const own = f.id ? act('rename', `Rename ${f.name}`, 'Rename folder', PENCIL) : '';
     const title =
       naming === f.id
         ? `<form class="fn"><label class="sr" for="fname">Folder name</label><input id="fname" value="${esc(f.name)}" maxlength="80" autocomplete="off"><button class="pri">Save</button><button type="button" class="ghost" data-f="cancel">Cancel</button></form>`
-        : `<h3>${folds ? `<button data-f="fold" class="fb" aria-expanded="${open}">${svg('M9 6l6 6-6 6')}${esc(f.name)}</button>` : esc(f.name)}</h3>${own}${act('open', `Open ${f.name} in ${FILES}`, `Open in ${FILES}`, OPEN)}${
-            f.id ? act('remove', `Move ${f.name} to the ${BIN}`, `Move to the ${BIN}`, TRASH) : ''
-          }<small>${q ? `${books.length} of ${count(f.ids.length)}` : count(f.ids.length)}</small>`;
+        : `<h3>${folds ? `<button data-f="fold" class="fb" aria-expanded="${open}">${svg('M9 6l6 6-6 6')}${esc(f.name)}</button>` : esc(f.name)}</h3><button data-f="menu" aria-haspopup="menu" aria-label="Options for ${esc(f.name)}" title="Folder options">${svg(DOTS)}</button><small>${q ? `${books.length} of ${count(f.ids.length)}` : count(f.ids.length)}</small>`;
     return `<section class="fo" data-id="${esc(f.id)}" aria-label="${esc(f.name)}"><div class="fh">${title}</div>${
       !open
         ? ''
@@ -484,7 +480,7 @@ const Lib = (() => {
         )}<div><small>A new title also renames the PDF.</small><button class="pri">Save details</button> <button type="button" class="ghost" data-a="cancel">Cancel</button></div></form></div>`;
     const o = it.bad ? 'disabled' : '',
       c = api.notes(it.id).length;
-    return `<div class="bk" data-id="${esc(it.id)}"><button class="cv${it.cover || it.done ? '' : ' sk'}" data-a="open" ${o} tabindex="-1" aria-hidden="true">${it.cover ? `<img alt="" loading="lazy" decoding="async">` : ''}</button><div><div class="tt"><a class="bt" ${it.bad ? '' : 'href="#" data-a="open"'}>${esc(it.title)}</a> <span class="bi">${icon('edit', `Edit details of ${it.title}`, 'Edit details', PENCIL)}${icon('move', `Move ${it.title} to another folder`, 'Move to another folder', 'M3 19V5h6.500l2 2.500H21V19zM8 13.300h7.500M12.500 10.300l3 3-3 3')}${icon('remove', `Move ${it.title} to the ${BIN}`, `Move to the ${BIN}`, TRASH)}</span></div><small${it.bad || it.note || !it.count ? '' : ' class="pg"'}>${esc(it.bad || it.note || (it.count ? it.count + ' pages' : 'Loading…'))}</small></div><span data-k="By">${val(it.author, it)}</span><span data-k="Published">${val(it.year, it)}</span><span data-k="Edition">${val(it.edition, it)}</span><span data-k="Notes">${c ? `<button class="ghost nb" data-a="notes" ${o} aria-label="View ${c === 1 ? '1 note' : c + ' notes'}">${c === 1 ? '1 note' : c + ' notes'}</button>` : '<span class="nf">None</span>'}</span><div class="bx"><button class="pri" data-a="open" ${o}>Read</button></div></div>`;
+    return `<div class="bk" data-id="${esc(it.id)}"><button class="cv${it.cover || it.done ? '' : ' sk'}" data-a="open" ${o} tabindex="-1" aria-hidden="true">${it.cover ? `<img alt="" loading="lazy" decoding="async">` : ''}</button><div><div class="tt"><a class="bt" ${it.bad ? '' : 'href="#" data-a="open"'}>${esc(it.title)}</a></div><small${it.bad || it.note || !it.count ? '' : ' class="pc"'}>${esc(it.bad || it.note || (it.count ? it.count + ' pages' : 'Loading…'))}</small></div><span data-k="By">${val(it.author, it)}</span><span data-k="Published">${val(it.year, it)}</span><span data-k="Edition">${val(it.edition, it)}</span><span data-k="Notes">${c ? `<button class="ghost nb" data-a="notes" ${o} aria-label="View ${c === 1 ? '1 note' : c + ' notes'}">${c === 1 ? '1 note' : c + ' notes'}</button>` : '<span class="nf">None</span>'}</span><button class="mo" data-a="menu" aria-haspopup="menu" aria-label="Options for ${esc(it.title)}" title="Options">${svg(DOTS)}</button></div>`;
   }
   /* remember details and covers, so the list is complete as soon as the app opens */
   function remember() {
@@ -742,7 +738,7 @@ const Lib = (() => {
     (el || f)?.scrollIntoView({ block: el ? 'nearest' : 'start' });
   }
   const sectionOf = (id) => [...$('bl').querySelectorAll('.fo')].find((e) => e.dataset.id === id);
-  const focusFolder = (id) => sectionOf(id)?.querySelector('[data-f=rename]')?.focus();
+  const focusFolder = (id) => sectionOf(id)?.querySelector('[data-f=menu]')?.focus();
 
   /* the pop-up that adds, moves and makes folders */
   const WORDS = {
@@ -921,6 +917,48 @@ const Lib = (() => {
       focusFolder(now.folder);
     }, f.name);
   }
+  /* the options of a textbook or a folder, in one menu beside its button */
+  function openMenu(by, entries) {
+    $('opts').innerHTML = entries
+      .map(([, name, d], i) => `<button role="menuitem" tabindex="-1" data-i="${i}">${svg(d)}${esc(name)}</button>`)
+      .join('');
+    $('opts').setAttribute('aria-label', by.getAttribute('aria-label'));
+    $('opts').onclick = (e) => {
+      const b = e.target.closest('button');
+      if (!b) return;
+      $('opts').hidePopover();
+      entries[b.dataset.i][0]();
+    };
+    $('opts').onbeforetoggle = (e) => by.setAttribute('aria-expanded', e.newState === 'open');
+    $('opts').showPopover({ source: by });
+    const at = by.getBoundingClientRect(),
+      box = $('opts').getBoundingClientRect();
+    $('opts').style.left = Math.max(8, Math.min(innerWidth - box.width - 8, by.dataset.f ? at.left : at.right - box.width)) + 'px';
+    $('opts').style.top = (at.bottom + box.height + 12 < innerHeight ? at.bottom + 4 : Math.max(8, at.top - box.height - 4)) + 'px';
+    $('opts').firstElementChild.focus();
+  }
+  const folderMenu = (f) =>
+    [
+      f.id && [() => folderAction('rename', f), 'Rename folder', PENCIL],
+      [() => folderAction('open', f), `Open in ${FILES}`, OPEN],
+      f.id && [() => folderAction('remove', f), `Move to the ${BIN}`, TRASH],
+    ].filter(Boolean);
+  const bookMenu = (it, f) => [
+    [() => edit(it, f), 'Edit details', PENCIL],
+    [() => openPopup('move', { it, from: f }), 'Move to another folder', MOVE],
+    [() => showFile(it, f), `Show in ${FILES}`, OPEN],
+    [() => removeBook(it, f), `Move to the ${BIN}`, TRASH],
+  ];
+  function edit(it, f) {
+    editing = f.id + '|' + it.id;
+    draw();
+    $('e-title').focus();
+  }
+  async function showFile(it, f) {
+    const problem = await Fermat.library.showBook(f.id, it.id);
+    if (problem) toast(Lib.cannotOpen(it.title, FILES));
+  }
+
   /* the first start: where the books go, and what to do with those an older version listed */
   function drawHello({ place, old }) {
     $('hep').querySelector('span').textContent = place;
@@ -1046,6 +1084,36 @@ const Lib = (() => {
       if (b) go(showing, b.dataset.n);
     });
     $('lq').addEventListener('input', draw);
+    $('opts').onkeydown = (e) => {
+      const all = [...$('opts').children],
+        now = all.indexOf(document.activeElement),
+        to = { ArrowDown: now + 1, ArrowUp: now - 1 + all.length, Home: 0, End: all.length - 1 }[e.key];
+      if (e.key === 'Tab') $('opts').hidePopover();
+      if (to === undefined) return;
+      e.preventDefault();
+      all[to % all.length].focus();
+    };
+    $('lib').addEventListener('scroll', () => $('opts').hidePopover());
+    /* a click beside an open menu, or on its own button, only closes it */
+    let shut = null;
+    addEventListener(
+      'pointerdown',
+      () => {
+        shut = $('opts').matches(':popover-open') && $('bl').querySelector('[aria-haspopup][aria-expanded=true]');
+      },
+      true,
+    );
+    $('bl').addEventListener(
+      'click',
+      (e) => {
+        const by = e.target.closest('[aria-haspopup]');
+        if (!shut || !e.detail || (by && by !== shut)) return;
+        e.preventDefault();
+        e.stopPropagation();
+        $('opts').matches(':popover-open') && $('opts').hidePopover();
+      },
+      true,
+    );
     $('fold').onclick = () => {
       const ids = folders.map((f) => f.id);
       fold(
@@ -1066,6 +1134,7 @@ const Lib = (() => {
     $('ls').addEventListener('change', draw);
     $('bl').addEventListener('click', (e) => {
       const act = e.target.closest('[data-f]');
+      if (act?.dataset.f === 'menu') return openMenu(act, folderMenu(folderOf(act)));
       if (act) return folderAction(act.dataset.f, folderOf(act));
       const b = e.target.closest('[data-a]');
       if (!b) return;
@@ -1073,12 +1142,10 @@ const Lib = (() => {
       const it = bookOf(b);
       if (b.dataset.a === 'open') go(it);
       else if (b.dataset.a === 'notes') showNotes(it);
-      else if (b.dataset.a === 'move') openPopup('move', { it, from: folderOf(b) });
-      else if (b.dataset.a === 'remove') removeBook(it, folderOf(b));
+      else if (b.dataset.a === 'menu') openMenu(b, bookMenu(it, folderOf(b)));
       else {
-        editing = b.dataset.a === 'edit' ? folderOf(b).id + '|' + it.id : null;
+        editing = null;
         draw();
-        if (editing) $('e-title').focus();
       }
     });
     $('bl').addEventListener('submit', (e) => {

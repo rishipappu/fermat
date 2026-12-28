@@ -7,7 +7,7 @@
     return [text.replaceAll('Gemini', 'Claude'), settings];
   };
 
-  Lib.cannotOpen = (name, files) => `A web page can’t open folders on your computer. The desktop app opens ${name} in ${files}.`;
+  Lib.cannotOpen = (name, files) => `A web page can’t open folders on your computer. The desktop app shows ${name} in ${files}.`;
 
   const pretend = document.createElement('p');
   pretend.className = 'tip';

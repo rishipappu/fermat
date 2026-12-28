@@ -147,6 +147,15 @@ function connect() {
     handle(`library:${name}`, (...args) => library[name](...args));
   /* answers with what went wrong, or nothing when the folder opened */
   handle('library:open-folder', (id) => shell.openPath(library.dir(id)));
+  handle('library:show-book', async (from, book) => {
+    const { path: file } = library.find(from, book);
+    const problem = await fs.access(file).then(
+      () => '',
+      (error) => error.message,
+    );
+    if (!problem) shell.showItemInFolder(file);
+    return problem;
+  });
 
   handle('ai:status', () => answers.status());
   handle('ai:set-service', (service) => answers.setService(service));

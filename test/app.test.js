@@ -26,8 +26,13 @@ after(async () => {
 });
 
 const rows = () => run.page.locator('.bk');
+/* chooses from the menu of a textbook or a folder */
+const option = async (of, words) => {
+  await of.click();
+  await run.page.getByRole('menuitem', { name: words }).click();
+};
 const openGroups = async () => {
-  await rows().filter({ hasText: 'Groups for Beginners' }).locator('.pri').click();
+  await rows().filter({ hasText: 'Groups for Beginners' }).locator('.bt').click();
   await run.page.waitForSelector('.page.ready canvas');
 };
 const ask = async (text) => {
@@ -87,7 +92,7 @@ test('makes and renames folders, on the disk too', async () => {
   await folderNamed('maths books (2)');
   await fs.access(path.join(library, 'maths books (2)', 'graphs.pdf'));
 
-  await page.locator('[data-f=rename]').last().click();
+  await option(page.locator('.fo [data-f=menu]').last(), 'Rename');
   await page.fill('#fname', 'Math 184: Homework');
   await page.press('#fname', 'Enter');
   await folderNamed('Math 184 - Homework');
@@ -108,9 +113,22 @@ test('makes and renames folders, on the disk too', async () => {
   await run.app.evaluate(({ shell }) => {
     shell.openPath = async (opened) => ((globalThis.opened = opened), '');
   });
-  await page.locator('[data-f=open]').last().click();
+  await option(page.locator('.fo [data-f=menu]').last(), 'Open in');
   await page.waitForTimeout(100);
   assert.equal(await run.app.evaluate(() => globalThis.opened), path.join(library, 'Maths books'));
+
+  await run.app.evaluate(({ shell }) => {
+    shell.showItemInFolder = (shown) => (globalThis.shown = shown);
+  });
+  await option(inFolder('Maths books', 'Groups').locator('.mo'), 'Show in');
+  await page.waitForTimeout(100);
+  assert.equal(await run.app.evaluate(() => globalThis.shown), path.join(library, 'Maths books', 'groups.pdf'));
+  /* the menu works with the keyboard, and gives the focus back */
+  await page.locator('.mo').first().press('Enter');
+  await page.keyboard.press('ArrowUp');
+  assert.match(await page.evaluate(() => document.activeElement.textContent), /^Move to the/);
+  await page.keyboard.press('Escape');
+  assert.equal(await page.evaluate(() => document.activeElement.matches('.mo[aria-expanded=false]')), true);
 });
 
 test('takes dropped folders and PDFs, and says what it cannot add', async () => {
@@ -144,7 +162,7 @@ test('takes dropped folders and PDFs, and says what it cannot add', async () => 
 test('moves, renames and removes a textbook and its file', async () => {
   const { page } = run;
   const id = () => inFolder('Empty').getAttribute('data-id');
-  await inFolder('Not in a folder').locator('[data-a=move]').click();
+  await option(inFolder('Not in a folder').locator('.mo'), 'Move to another');
   await page.selectOption('#adf', 'Empty');
   await page.click('#ado');
   await page.waitForSelector('#lu >> text=Moved Dropped In to Empty');
@@ -152,16 +170,16 @@ test('moves, renames and removes a textbook and its file', async () => {
   await page.click('#lub');
   await page.waitForFunction(() => [...document.querySelectorAll('h3')].some((h) => h.textContent === 'Not in a folder'));
   assert.ok((await onDisk()).includes('dropped.pdf'));
-  await inFolder('Not in a folder').locator('[data-a=move]').click();
+  await option(inFolder('Not in a folder').locator('.mo'), 'Move to another');
   await page.selectOption('#adf', 'Empty');
   await page.click('#ado');
   await page.waitForSelector('#lu >> text=Moved Dropped In to Empty');
 
-  await inFolder('Empty').locator('.pri').click();
+  await inFolder('Empty').locator('.bt').click();
   await page.waitForSelector('.page.ready canvas');
   await page.click('#lbar');
   const was = await id();
-  await inFolder('Empty').locator('[data-a=edit]').click();
+  await option(inFolder('Empty').locator('.mo'), 'Edit details');
   await page.fill('#e-title', 'Sets: A Start');
   await page.click('.bk.ed .pri');
   await page.waitForFunction((w) => ![...document.querySelectorAll('.bk')].some((b) => b.dataset.id === w), was);
@@ -169,7 +187,7 @@ test('moves, renames and removes a textbook and its file', async () => {
   assert.match(await inFolder('Empty').innerText(), /Sets: A Start[\s\S]*Ed Example/);
   assert.ok((await onDisk()).includes('Empty/Sets - A Start.pdf'));
   /* it still opens, though its file has another name */
-  await inFolder('Empty').locator('.pri').click();
+  await inFolder('Empty').locator('.bt').click();
   await page.waitForSelector('.page.ready canvas');
   await page.click('#lbar');
 
@@ -179,10 +197,10 @@ test('moves, renames and removes a textbook and its file', async () => {
     const { rename } = process.getBuiltinModule('node:fs/promises');
     shell.trashItem = (file) => rename(file, `${to}/${file.split(/[\\/]/).at(-1)}`);
   }, trash);
-  await inFolder('Empty').locator('[data-a=remove]').click();
+  await option(inFolder('Empty').locator('.mo'), 'Move to the');
   await page.click('#suc');
   assert.equal(await inFolder('Empty').count(), 1);
-  await inFolder('Empty').locator('[data-a=remove]').click();
+  await option(inFolder('Empty').locator('.mo'), 'Move to the');
   await page.click('#suo');
   await page.waitForFunction(() => ![...document.querySelectorAll('.bk')].some((b) => b.dataset.id.startsWith('Sets')));
   assert.deepEqual(await fs.readdir(trash), ['Sets - A Start.pdf']);
@@ -194,7 +212,7 @@ test('moves, renames and removes a textbook and its file', async () => {
     ['Empty', /The empty folder/],
     ['By hand', /The empty folder/],
   ]) {
-    await page.getByRole('button', { name: `Move ${name} to the` }).click();
+    await option(page.getByRole('button', { name: `Options for ${name}`, exact: true }), 'Move to the');
     assert.match(await page.innerText('#sub'), words);
     await page.click('#suo');
     await page.waitForFunction((n) => ![...document.querySelectorAll('h3')].some((h) => h.textContent === n), name);
@@ -510,7 +528,7 @@ test('keeps the notes of a book whose title changes', async () => {
     ['Groups for Beginners', 'Groups, Again'],
     ['Groups, Again', 'Groups for Beginners'],
   ]) {
-    await rows().filter({ hasText: was }).locator('[data-a=edit]').click();
+    await option(rows().filter({ hasText: was }).locator('.mo'), 'Edit details');
     await page.fill('#e-title', title);
     await page.click('.bk.ed .pri');
     await page.waitForFunction((t) => [...document.querySelectorAll('.bk')].some((b) => b.dataset.id.startsWith(t + '.pdf|')), title);
