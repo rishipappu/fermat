@@ -123,7 +123,8 @@
     const same = folders.find(
       (f) =>
         f.root === root &&
-        found.some((n) => f.books.some((key) => key.endsWith(n.webkitRelativePath) && files.get(key)?.file.size === n.size)),
+        (!f.books.length ||
+          found.some((n) => f.books.some((key) => key.endsWith(n.webkitRelativePath) && files.get(key)?.file.size === n.size))),
     );
     const folder = same || create(root, root);
     folder.empty = !found.length;
