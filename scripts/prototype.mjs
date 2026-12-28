@@ -17,7 +17,7 @@ const edit = async (name, ...changes) => {
 await rm(out, { recursive: true, force: true });
 await mkdir(out, { recursive: true });
 /* the character maps are only for PDFs in Chinese, Japanese and Korean, and are most of the files */
-await cp(path.join(root, 'app'), out, { recursive: true, filter: (file) => !/pdfjs.(cmaps|iccs)/.test(file) });
+await cp(path.join(root, 'app'), out, { recursive: true, filter: (file) => !/pdfjs.(cmaps|iccs)|app.(lab|start\.\w+)$/.test(file) });
 for (const name of await readdir(path.join(root, 'prototype'))) await cp(path.join(root, 'prototype', name), path.join(out, name));
 
 /* some hosts do not serve .mjs files as scripts */

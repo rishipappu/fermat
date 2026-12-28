@@ -1,6 +1,6 @@
 # Fermat
 
-A desktop reader for math textbooks, with an assistant beside the page. Open a PDF, highlight a theorem or select a figure, and ask about it without leaving the book.
+A desktop reader for math textbooks, with an assistant beside the page. Open a PDF, highlight a theorem or select a figure, and ask about it without leaving the book. Its Lab is a place to work on homework, with models you can turn and a proof editor.
 
 See what it looks like and download it at [rishipappu.github.io/fermat](https://rishipappu.github.io/fermat/).
 
@@ -24,6 +24,13 @@ See what it looks like and download it at [rishipappu.github.io/fermat](https://
 - Highlight a passage, click a figure or table, or draw a box around any area, even across pages.
 - Ask for an explanation or an example, or type your own question. Without a selection, you can ask about the whole book.
 - Write equations in the question box. Type `$` or use the √x button, and LaTeX turns into formatted math as you type.
+
+**Work on homework in the Lab**
+
+- Open an assignment as a PDF, a text file or LaTeX, and go through its problems one by one.
+- Draw 2D and 3D models from equations, move their sliders, and turn them. They are drawn by your graphics card if you have one.
+- Try small cases, write a plan, and write the proof in LaTeX with the finished page beside it. Export it as a PDF or as LaTeX.
+- Ask for a hint, have a proof checked, or let the assistant draw a model. Everything except the assistant works offline.
 
 **Keep the useful answers**
 
@@ -65,7 +72,7 @@ Fermat looks for a new version once a week and downloads it in the background. T
 
 ### 1. Add your textbooks
 
-Choose **Choose a folder** or **Open a textbook**, then **Read** beside a book.
+When Fermat opens, choose **Reader**. Choose **Add a folder or textbook**, drop a folder or PDFs there or choose them, then choose **Read** beside a book. The **Start** button goes back to the choice between the Reader and the Lab.
 
 ![The library, listing a textbook with its cover, author, year and edition.](docs/library-light.png)
 
@@ -95,7 +102,7 @@ On a Mac, use Cmd instead of Ctrl.
 
 ## Your data
 
-Notes, settings and the list of textbooks stay in Fermat's data folder on your computer (`%APPDATA%\fermat` on Windows). API keys are encrypted with the system's own key store. When you ask a question, Fermat sends the service you chose (Google or Anthropic) the question, the selected passage, nearby page text, page images and any pages it looks up. The only other thing Fermat does online is look for new versions on GitHub.
+Notes, labs, settings and the list of textbooks stay in Fermat's data folder on your computer (`%APPDATA%\fermat` on Windows). API keys are encrypted with the system's own key store. When you ask a question, Fermat sends the service you chose (Google or Anthropic) the question, the selected passage, nearby page text, page images and any pages it looks up. The only other thing Fermat does online is look for new versions on GitHub.
 
 ## For developers
 
@@ -131,7 +138,8 @@ Change `version` in `package.json` and merge it to `main`. When the builds for a
 | Folder               | What it holds                                                                                                        |
 | -------------------- | -------------------------------------------------------------------------------------------------------------------- |
 | `src/`               | The main process: windows and menus, the list of textbooks, saved notes, updates, and requests to Gemini and Claude  |
-| `app/`               | The page: library, reader, notes and chat                                                                            |
+| `app/`               | The pages: the start window, and the library, reader, notes and chat                                                 |
+| `app/lab/`           | The Lab. Its models are worked out in `scene.js` and drawn there, or in `gl.js` with a graphics card                 |
 | `scripts/vendor.mjs` | Copies PDF.js, KaTeX, MathLive and the fonts into `app/vendor` so the app works offline                              |
 | `docs/`              | The screenshots on this page                                                                                         |
 | `site/`              | The website. A change to it on `main` is published by `.github/workflows/site.yml`                                   |

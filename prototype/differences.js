@@ -36,4 +36,8 @@
   document.getElementById('ask').before(who);
   for (const id of ['service', 'model']) document.getElementById(id).disabled = true;
   document.querySelector('[data-part=about]').hidden = true;
+
+  document.getElementById('tostart').remove();
+  document.querySelector('label[for=opens]').remove();
+  document.getElementById('opens').remove();
 }
