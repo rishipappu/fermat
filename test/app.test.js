@@ -260,10 +260,32 @@ test('remembers dark mode and the grid after a restart', async () => {
   assert.notEqual(await page.evaluate(() => document.documentElement.dataset.mode), start);
   await page.click('#lt .set');
   assert.equal(await page.evaluate(() => document.documentElement.dataset.hl), 'yellow');
-  await page.click('#hls label:has([value=blue])');
+  await page.selectOption('#hl', 'blue');
   assert.equal(await page.evaluate(() => document.documentElement.dataset.hl), 'blue');
   await page.waitForTimeout(600);
   assert.equal(JSON.parse(await fs.readFile(path.join(data, 'library', 'highlight.json'), 'utf8')), 'blue');
+  /* a colorblind-friendly color is used instead of the regular one, which comes back with None */
+  const inUse = () => page.evaluate(() => document.documentElement.dataset.hl);
+  await page.selectOption('#hlc', 'amber');
+  assert.equal(await inUse(), 'amber');
+  assert.equal(await page.inputValue('#hl'), 'blue');
+  await page.selectOption('#hlc', '');
+  assert.equal(await inUse(), 'blue');
+  await page.selectOption('#hlc', 'inverted');
+  await page.selectOption('#hl', 'pink');
+  assert.equal(await inUse(), 'pink');
+  assert.equal(await page.inputValue('#hlc'), '');
+  /* the x and a click outside close the window, and a click inside does not */
+  const isOpen = () => page.evaluate(() => document.getElementById('settings').open);
+  await page.click('#settings .x');
+  assert.equal(await isOpen(), false);
+  await page.click('#lt .set');
+  const box = await page.locator('#settings').boundingBox();
+  await page.mouse.click(box.x + 5, box.y + 150);
+  assert.equal(await isOpen(), true);
+  await page.mouse.click(box.x - 20, box.y + 150);
+  assert.equal(await isOpen(), false);
+  await page.click('#lt .set');
   assert.equal(await page.innerText('#ver'), `Fermat ${await run.app.evaluate(({ app }) => app.getVersion())}`);
   await page.selectOption('#look', 'auto');
   assert.equal(await page.inputValue('#look'), 'auto');

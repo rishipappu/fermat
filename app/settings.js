@@ -11,7 +11,7 @@ const Settings = (() => {
   function draw() {
     const s = AI.current();
     $('look').value = Theme.choice();
-    for (const c of document.getElementsByName('hl')) c.checked = c.value === Highlight.now();
+    drawHighlight();
     $('service').value = s.id;
     $('keylabel').textContent = `${s.name} API key`;
     $('key').value = '';
@@ -20,6 +20,14 @@ const Settings = (() => {
     for (const tip of document.querySelectorAll('#settings [data-for]')) tip.hidden = tip.dataset.for !== s.id;
     $('model').innerHTML = '';
     for (const m of s.models) $('model').add(new Option(m.name, m.id, false, m.id === s.model));
+  }
+
+  function drawHighlight() {
+    const now = Highlight.now();
+    const colorblind = Highlight.COLORBLIND.includes(now);
+    $('hl').value = Highlight.regular();
+    $('hlc').value = colorblind ? now : '';
+    $('hlcn').hidden = !colorblind;
   }
 
   async function refresh() {
@@ -69,7 +77,26 @@ const Settings = (() => {
   }
 
   $('look').addEventListener('change', () => Theme.set($('look').value));
-  $('hls').addEventListener('change', (e) => Highlight.set(e.target.value));
+  /* only one color is in use, so choosing in either list replaces what the other one chose */
+  for (const id of ['hl', 'hlc'])
+    $(id).addEventListener('change', () => {
+      Highlight.set($(id).value || Highlight.regular());
+      drawHighlight();
+    });
+  /* a click outside the window closes it, but not a drag that only starts or ends there, or a click that closes a list */
+  const outside = (e) => {
+    const box = $('settings').getBoundingClientRect();
+    return e.target === $('settings') && (e.clientX < box.left || e.clientX > box.right || e.clientY < box.top || e.clientY > box.bottom);
+  };
+  let pressed = false;
+  $('settings').addEventListener('pointerdown', (e) => {
+    const list = CSS.supports('selector(:open)') && $('settings').querySelector('select:open');
+    pressed = outside(e) && !list;
+  });
+  $('settings').addEventListener('click', (e) => {
+    if (pressed && outside(e)) $('settings').close();
+    pressed = false;
+  });
   $('service').addEventListener('change', async () => {
     note('');
     await Fermat.ai.setService($('service').value);

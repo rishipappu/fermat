@@ -1,7 +1,7 @@
 /* The browser version of the bridge in src/preload.js, for the prototype on claude.ai.
    Notes and settings stay in this browser, books come from file pickers, and Claude answers without a key. */
 {
-  const KEYS = ['notes', 'edits', 'shelf', 'font', 'outlines', 'theme', 'view', 'highlight'];
+  const KEYS = ['notes', 'edits', 'shelf', 'font', 'outlines', 'theme', 'view', 'highlight', 'highlightregular'];
   /* where earlier versions of the prototype kept the same things */
   const OLD = { notes: 'fermat-proto-2', edits: 'fermat-library-edits', outlines: 'fermat-outlines', font: 'fermat-font' };
   const read = (key) => {
