@@ -1387,6 +1387,7 @@ select:is(#adf, #look, #hl, #hlc, #model, #service) {
 }
 .fn {
   display: flex;
+  flex: 1;
   flex-wrap: wrap;
   gap: 8px;
 }

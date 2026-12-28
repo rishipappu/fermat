@@ -747,7 +747,8 @@ const Lib = (() => {
       };
     $('adf').addEventListener('change', () => {
       fresh();
-      if (!$('adf').value) $('adt').focus();
+      /* the list takes the focus back as it closes */
+      if (!$('adf').value) setTimeout(() => $('adt').focus());
     });
     $('adding').addEventListener('submit', (e) => {
       e.preventDefault();
