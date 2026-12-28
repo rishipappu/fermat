@@ -406,6 +406,7 @@
           <section id="answers" aria-label="Answers">
             <label for="service">Answers come from</label
             ><select id="service">
+              <option value="local">Fermat on this computer (free, no account)</option>
               <option value="gemini">Gemini (free, with a Google account)</option>
               <option value="claude">Claude (paid, with an Anthropic account)</option>
             </select>
@@ -415,6 +416,7 @@
                 Save key
               </button>
             </div>
+            <div id="localbox" class="setup" data-local></div>
             <p id="keynote" role="status"></p>
             <p class="tip" data-for="gemini">
               <button type="button" class="pl keyget">Get a free key from Google</button>. Google sets a daily limit on free questions. On
@@ -426,7 +428,12 @@
             </p>
             <label for="model">Model</label
             ><select id="model"></select>
-            <p class="tip">
+            <p class="tip" data-for="local">
+              The model reads the page and searches the book on this computer. It is slower on a computer without a graphics card, and
+              Gemini and Claude are better at hard problems. Fermat downloads it from GitHub and Hugging Face, and otherwise only goes
+              online to look for a new version.
+            </p>
+            <p class="tip" data-for="gemini claude">
               When you ask a question, Fermat sends it with the selected passage, nearby page text and page images to the service you chose.
               Your key is stored encrypted. The only other thing Fermat does online is look for a new version on GitHub.
             </p>

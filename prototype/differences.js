@@ -3,8 +3,7 @@
   const explain = AI.explain;
   AI.explain = (error) => {
     if (error?.message) return [error.message, false];
-    const [text, settings] = explain(error);
-    return [text.replaceAll('Gemini', 'Claude'), settings];
+    return explain(error);
   };
 
   Lib.cannotOpen = (name, files) => `A web page can’t open folders on your computer. The desktop app shows ${name} in ${files}.`;
@@ -28,16 +27,13 @@
   const note = document.createElement('p');
   note.className = 'setup';
   note.textContent =
-    'This is the prototype. Claude answers your questions here, so you don’t need a key. The settings below work in the desktop app.';
+    'This is the prototype. A web page can’t run the model, so the download here is only acted out and Claude writes the answers. The desktop app uses the real model.';
   document.querySelector('label[for=service]').before(note);
-  for (const id of ['service', 'key', 'keysave', 'model']) document.getElementById(id).disabled = true;
+  const who = document.createElement('p');
+  who.className = 'tip';
+  who.style.padding = '0 16px';
+  who.textContent = 'Prototype: Claude writes these answers online, in place of the model.';
+  document.getElementById('ask').before(who);
+  for (const id of ['service', 'model']) document.getElementById(id).disabled = true;
   document.querySelector('[data-part=about]').hidden = true;
-  const open = Settings.open;
-  Settings.open = async () => {
-    await open();
-    document.getElementById('key').placeholder = 'Paste your key';
-    document.getElementById('keydel').hidden = true;
-    document.querySelector('[data-part=looks]').click();
-    document.getElementById('look').focus();
-  };
 }

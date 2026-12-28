@@ -270,7 +270,37 @@
   const running = new Map();
   const waiting = new Map();
   let calls = 0;
-  const service = { id: 'gemini', ready: true, ending: '', model: 'proto', models: [{ id: 'proto', name: 'Claude, in this prototype' }] };
+  /* a web page cannot run the model, so its download is only acted out here, and Claude answers in its place */
+  const SIZE = 3.45e9;
+  const local = { id: 'local', state: 'absent', done: 0, total: SIZE, model: 'proto' };
+  local.models = [{ id: 'proto', name: 'Qwen 3.5 4B (best answers)' }];
+  let news = () => {};
+  let pretend;
+  const status = () => ({ service: 'local', services: [{ ...local, ready: local.state === 'ready' }] });
+  function become(state, done = local.done) {
+    Object.assign(local, { state, done });
+    if (['absent', 'paused', 'ready'].includes(state)) {
+      clearInterval(pretend);
+      try {
+        localStorage.setItem('fermat.model', JSON.stringify([state, done]));
+      } catch {}
+    }
+    news(status());
+  }
+  try {
+    const [state, done] = JSON.parse(localStorage.getItem('fermat.model'));
+    Object.assign(local, { state, done });
+  } catch {}
+  function act() {
+    clearInterval(pretend);
+    become('downloading');
+    pretend = setInterval(() => {
+      if (local.done < SIZE) return become('downloading', Math.min(SIZE, local.done + SIZE / 20));
+      clearInterval(pretend);
+      become('checking');
+      setTimeout(() => local.state === 'checking' && become('ready'), 1500);
+    }, 400);
+  }
   const PROBLEMS = {
     none: 'Answers work only on claude.ai while you are signed in.',
     not_granted: 'Fermat was not allowed to answer here. Ask again and choose to allow it.',
@@ -353,7 +383,7 @@
       return new Uint8Array(await files.get(path).file.slice(from, to).arrayBuffer());
     },
     ai: {
-      status: async () => ({ service: service.id, services: [service] }),
+      status: async () => status(),
       setService: async () => {},
       setKey: async () => ({ error: 'bad_format' }),
       clearKey: async () => {},
@@ -366,6 +396,12 @@
       },
       onEvent: (handler) => {
         tell = handler;
+      },
+      download: act,
+      pause: () => become('paused'),
+      remove: async () => become('absent', 0),
+      onStatus: (handler) => {
+        news = handler;
       },
     },
     updates: { status: async () => ({ version: '', state: 'unsupported' }), check: () => {}, install: () => {}, onStatus: () => {} },

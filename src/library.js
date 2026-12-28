@@ -44,6 +44,20 @@ class Library {
     }
   }
 
+  /* the Windows installer asks where the books go, and leaves the answer in a file. A new reader is not asked again. One
+     whose older books have to be brought along still is, with the answer filled in */
+  async installed(file) {
+    const text = await fs.readFile(file, 'utf16le').catch(() => '');
+    const place = text.replace(/^\uFEFF/, '').trim();
+    if (this.root || !path.isAbsolute(place)) return;
+    const { old, unsafe } = await this.choose(path.normalize(place));
+    if (unsafe || old) return;
+    await this.start().catch((error) => {
+      this.root = null;
+      console.error(`Could not use the folder chosen in the installer: ${error.message}`);
+    });
+  }
+
   save() {
     writeSafely(this.file, JSON.stringify({ root: this.root, ...this.old }, null, 2));
     return this.list();

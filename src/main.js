@@ -1,9 +1,10 @@
-const { app, BrowserWindow, Menu, dialog, ipcMain, protocol, session, shell, nativeTheme } = require('electron');
+const { app, BrowserWindow, Menu, dialog, ipcMain, net, protocol, session, shell, nativeTheme } = require('electron');
 const fs = require('node:fs/promises');
 const path = require('node:path');
 const { Store, writeSafely } = require('./store');
 const { Library } = require('./library');
 const { Answers } = require('./ai');
+const { Local } = require('./local');
 const { Updates, findUpdater } = require('./updates');
 
 const PAGE = path.join(__dirname, '..', 'app');
@@ -21,6 +22,7 @@ const TYPES = {
 /* tests and development use their own data folder and server */
 if (!app.isPackaged && process.env.FERMAT_DATA) app.setPath('userData', process.env.FERMAT_DATA);
 const baseURL = (!app.isPackaged && process.env.FERMAT_API_URL) || undefined;
+const localFiles = (!app.isPackaged && process.env.FERMAT_LOCAL_FILES) || './local-files';
 
 protocol.registerSchemesAsPrivileged([
   { scheme: 'fermat', privileges: { standard: true, secure: true, supportFetchAPI: true, codeCache: true } },
@@ -54,6 +56,12 @@ function matchTheme() {
   nativeTheme.themeSource = ['light', 'dark'].includes(choice) ? choice : 'system';
 }
 app.on('before-quit', () => store?.flush());
+app.on('will-quit', () => answers?.local.stop());
+
+/* The model is gigabytes, so on Windows it stays out of the folder that some networks copy between computers.
+   The uninstaller removes it from there. */
+const localFolder = (data) =>
+  process.platform === 'win32' && app.isPackaged ? path.join(process.env.LOCALAPPDATA, 'fermat-model') : path.join(data, 'model');
 
 async function start() {
   const data = app.getPath('userData');
@@ -66,9 +74,14 @@ async function start() {
     program: programFolder(),
     trash: (file) => shell.trashItem(file),
   });
-  answers = new Answers(data, { baseURL });
+  const local = new Local(localFolder(data), require(localFiles), {
+    get: (url, options) => net.fetch(url, options),
+    onChange: () => win?.webContents.send('ai:status', answers.status()),
+  });
+  answers = new Answers(data, local, { baseURL });
   updates = new Updates(data, app.getVersion(), findUpdater(), (status) => win?.webContents.send('updates:status', status));
   await library.load();
+  await library.installed(path.join(data, 'books-folder.txt'));
   protocol.handle('fermat', servePage);
   session.defaultSession.setPermissionRequestHandler((_contents, permission, done) => done(permission === 'clipboard-sanitized-write'));
   connect();
@@ -168,6 +181,9 @@ function connect() {
       if (!event.sender.isDestroyed()) event.sender.send('ai:event', { id, ...message });
     });
   });
+  on('ai:download', () => answers.local.download(answers.models.local));
+  on('ai:pause', () => answers.local.pause());
+  handle('ai:remove', () => answers.local.remove(answers.models.local));
   on('ai:cancel', (id) => answers.cancel(id));
   on('ai:tool-result', (callId, result) => answers.toolResult(callId, result));
   handle('updates:status', () => updates.status());

@@ -6,6 +6,7 @@ const page = {
   AI: 'writable',
   Figures: 'writable',
   Lib: 'writable',
+  Local: 'writable',
   Outline: 'writable',
   Prompt: 'writable',
   Settings: 'writable',
@@ -24,7 +25,7 @@ export default [
       'no-control-regex': 'off',
       'no-unused-vars': [
         'error',
-        { caughtErrors: 'none', varsIgnorePattern: '^(AI|Colors|Figures|Highlight|Lib|Outline|Prompt|Settings|Theme|store)$' },
+        { caughtErrors: 'none', varsIgnorePattern: '^(AI|Colors|Figures|Highlight|Lib|Local|Outline|Prompt|Settings|Theme|store)$' },
       ],
     },
   },

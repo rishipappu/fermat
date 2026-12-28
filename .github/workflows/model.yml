@@ -1,0 +1,32 @@
+# Downloads the real model on each system and asks it a question. Only runs when what it depends on changes.
+name: Model
+on:
+  push:
+    paths:
+      - src/local-files.js
+      - src/local.js
+      - src/engine.js
+      - src/download.js
+      - test/real-model.js
+      - .github/workflows/model.yml
+permissions:
+  contents: read
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+jobs:
+  answer:
+    strategy:
+      fail-fast: false
+      matrix:
+        system: [windows-latest, macos-latest, macos-15-intel, ubuntu-latest]
+    runs-on: ${{ matrix.system }}
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - name: Show the sizes and hashes of the downloads
+        run: node scripts/pin.mjs
+      - run: node test/real-model.js model

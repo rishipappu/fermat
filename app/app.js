@@ -9,7 +9,8 @@
     '<svg viewBox="0 0 10 10" aria-hidden="true"><path d="M3 1l4 4-4 4" fill="none" stroke="currentColor" stroke-width="1.8"/></svg>';
   let st = { notes: [], at: {}, z: 1, cols: { toc: true, book: true, ask: true }, w: {}, draft: null, prev: null, loose: {} };
   let byHand = false;
-  const online = () => navigator.onLine && !byHand;
+  /* the model on this computer answers without the internet */
+  const online = () => (navigator.onLine || AI.offline()) && !byHand;
   const topY = (n) => n.rects[0]?.[1] ?? 0,
     asked = (n) => n.msgs.some((m) => m.role === 'user');
   const autoName = (n) => {
@@ -1179,7 +1180,9 @@
             caution +
             (AI.ready()
               ? ''
-              : `<div class="setup"><p>To ask questions, add your ${AI.current().name} API key first.${AI.current().id === 'gemini' ? ' It is free with a Google account.' : ''}</p><button class="pri" data-set>Add your API key</button></div>`)) +
+              : AI.current().id === 'local'
+                ? '<div class="setup" data-local></div><p class="tip"><button class="pl" data-set>Use a Gemini or Claude key instead</button></p>'
+                : `<div class="setup"><p>To ask questions, add your ${AI.current().name} API key first.${AI.current().id === 'gemini' ? ' It is free with a Google account.' : ''}</p><button class="pri" data-set>Add your API key</button></div>`)) +
         (l.length
           ? l
               .map(
@@ -1188,6 +1191,7 @@
               )
               .join('')
           : '');
+      Local.draw();
       Prompt.set(st.loose[book.id] || '');
       $('send').disabled = false;
       return;
@@ -1294,7 +1298,7 @@
   $('mb').addEventListener('click', (e) => {
     const b = e.target.closest('button');
     if (!b) return;
-    if ('set' in b.dataset) Settings.open();
+    if ('set' in b.dataset) Settings.open('answers');
     else if ('again' in b.dataset) {
       const n = note(),
         q = n.msgs.findLastIndex((m) => m.role === 'user'),
@@ -1506,8 +1510,8 @@
       await texts.get(n.id);
       await Promise.all([n.page - 1, n.page].map((p) => (p > 0 ? bk.lines(p).catch(() => []) : [])));
       const plan = bk.toc
-        .filter((t) => t[0] < 3)
-        .slice(0, 170)
+        .filter((t) => t[0] < (AI.current().id === 'local' ? 2 : 3))
+        .slice(0, AI.current().id === 'local' ? 70 : 170)
         .map((t) => '  '.repeat(t[0]) + t[1] + ' (page ' + bk.label(t[2]) + ')')
         .join('\n');
       const intro = `You are the study companion inside Fermat, a math textbook reader. The reader is studying "${book.title}"${book.author ? ` by ${book.author}` : ''} and ${whole ? 'is asking about the book as a whole, with no passage selected' : n.kind ? `selected ${n.kind === 'area' ? (wide ? `an area running from page ${bk.label(n.page)} to page ${bk.label(pagesOf(n).at(-1))}` : 'an area of the page') : n.label} as a whole` : 'highlighted a passage'}. ${whole ? 'Answer from this textbook.' : 'Help them understand it.'}
@@ -1524,6 +1528,7 @@ Open section: ${t ? t[1] : ''}. Open page: ${label(n.page)}.
         signal: ac.signal,
         images,
         tools: tools(bk, (t) => tell(t)),
+        onStatus: (t) => tell(t),
         onText: (text) => {
           m.content = text;
           if (performance.now() - last > 120 && active === n.id) {
@@ -2008,13 +2013,17 @@ Open section: ${t ? t[1] : ''}. Open page: ${label(n.page)}.
     document.documentElement.classList.toggle('offline', !on);
     document.querySelectorAll('.net').forEach((b) => {
       b.title = on
-        ? 'Online\nClick to switch to the offline view'
-        : real
+        ? `${real ? 'Online' : 'No internet connection, but Fermat can still answer'}\nClick to switch to the offline view`
+        : real || AI.offline()
           ? 'Offline\nClick to go back online'
           : 'Offline\nNo internet connection';
       b.setAttribute(
         'aria-label',
-        on ? 'Online. Switch to the offline view' : real ? 'Offline. Go back online' : 'Offline. No internet connection',
+        on
+          ? `${real ? 'Online' : 'No internet connection, but Fermat can still answer'}. Switch to the offline view`
+          : real || AI.offline()
+            ? 'Offline. Go back online'
+            : 'Offline. No internet connection',
       );
     });
     $('cols').querySelector('[data-c=ask] span').textContent = on ? 'Ask' : 'Notes';
@@ -2027,7 +2036,7 @@ Open section: ${t ? t[1] : ''}. Open page: ${label(n.page)}.
   }
   document.querySelectorAll('.net').forEach((b) => {
     b.onclick = () => {
-      if (!navigator.onLine) return;
+      if (!navigator.onLine && !AI.offline()) return;
       byHand = !byHand;
       net();
     };
@@ -2061,9 +2070,7 @@ Open section: ${t ? t[1] : ''}. Open page: ${label(n.page)}.
   document.querySelectorAll('.set').forEach((b) => {
     b.onclick = () => Settings.open();
   });
-  Settings.onchange = () => {
-    if (book) drawMargin();
-  };
+  Settings.onchange = net;
   /* menu commands from the main process */
   Fermat.onCommand((c) => {
     if (c === 'settings') Settings.open();
