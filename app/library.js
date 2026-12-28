@@ -430,6 +430,8 @@ const Lib = (() => {
       : it.done
         ? '<span class="nf">Not found</span>'
         : '<span class="sr">Loading</span><span class="sk tx" aria-hidden="true"></span>';
+  /* what the computer calls its own file browser */
+  const FILES = /Windows/.test(navigator.userAgent) ? 'File Explorer' : /Mac/.test(navigator.userAgent) ? 'Finder' : 'your file manager';
   const PENCIL = 'M4 20l1-5L16.500 3.500l4 4L9 19z M14 6l4 4',
     TRASH = 'M4 7h16M9 7V4h6v3M6.500 7l1 13h9l1-13M10 11v5.500M14 11v5.500',
     svg = (d) => `<svg viewBox="0 0 24 24" aria-hidden="true"><path d="${d}"/></svg>`,
@@ -440,7 +442,7 @@ const Lib = (() => {
     const title =
       naming === f.id
         ? `<form class="fn"><label class="sr" for="fname">Folder name</label><input id="fname" value="${esc(f.name)}" maxlength="80" autocomplete="off"><button class="pri">Save</button><button type="button" class="ghost" data-f="cancel">Cancel</button></form>`
-        : `<h3>${esc(f.name)}</h3><button data-f="rename" aria-label="Rename ${esc(f.name)}" title="Rename folder">${svg(PENCIL)}</button><button data-f="remove" aria-label="Remove ${esc(f.name)}" title="Remove folder&#10;Your files stay where they are.">${svg(TRASH)}</button><small>${q ? `${books.length} of ${count(f.ids.length)}` : count(f.ids.length)}</small>`;
+        : `<h3>${esc(f.name)}</h3><button data-f="rename" aria-label="Rename ${esc(f.name)}" title="Rename folder">${svg(PENCIL)}</button>${f.onDisk ? `<button data-f="open" aria-label="Open ${esc(f.name)} in ${FILES}" title="Open in ${FILES}">${svg('M3.500 18.500v-13h6l2 2.500h7.500v3M3.500 18.500l3-7.500h15l-3 7.500z')}</button>` : ''}<button data-f="remove" aria-label="Remove ${esc(f.name)}" title="Remove folder&#10;Your files stay where they are.">${svg(TRASH)}</button><small>${q ? `${books.length} of ${count(f.ids.length)}` : count(f.ids.length)}</small>`;
     return `<section class="fo" data-id="${esc(f.id)}" aria-label="${esc(f.name)}"><div class="fh">${title}</div>${
       books.length ? `${HEAD}<div class="bks">${books.map((it) => row(it, f)).join('')}</div>` : ''
     }${f.problem || !f.ids.length ? `<p class="nf">${esc(f.problem || 'There are no textbooks in this folder.')}</p>` : ''}</section>`;
@@ -604,7 +606,13 @@ const Lib = (() => {
     const was = recall(),
       now = new Map(items.map((i) => [i.id, i])),
       seen = new Set();
-    folders = found.folders.map((f) => ({ id: f.id, name: f.name, problem: f.problem, ids: [...new Set(f.books.map((b) => make(b).id))] }));
+    folders = found.folders.map((f) => ({
+      id: f.id,
+      name: f.name,
+      onDisk: f.onDisk,
+      problem: f.problem,
+      ids: [...new Set(f.books.map((b) => make(b).id))],
+    }));
     delete $('lm').dataset.done;
     items = found.folders
       .flatMap((f) => f.books)
@@ -713,13 +721,22 @@ const Lib = (() => {
     list(await Fermat.library.removeBook(f.id, it.id));
     offerUndo(`Removed ${it.title} from ${f.name}. Your file and notes are kept.`);
   }
-  function offerUndo(text) {
+  function toast(text, undo = false) {
     $('lu').hidden = false;
+    $('lub').hidden = !undo;
     $('lu').querySelector('span').textContent = text;
+  }
+  function offerUndo(text) {
+    toast(text, true);
     $('lub').focus();
   }
   /* rename or remove a folder. Only the list changes, never the files */
   async function folderAction(what, f) {
+    if (what === 'open') {
+      const problem = await Fermat.library.openFolder(f.id);
+      if (problem) toast(Lib.cannotOpen(f.name, FILES));
+      return;
+    }
     naming = what === 'rename' ? f.id : null;
     if (what !== 'remove') {
       draw();
@@ -839,6 +856,7 @@ const Lib = (() => {
     pickFolder,
     pickBook,
     say: (t) => msg(t),
+    cannotOpen: (name) => `Fermat could not open ${name}. It may have been moved, renamed or disconnected.`,
     refresh: () => {
       if (showing) drawNotes();
       else draw();

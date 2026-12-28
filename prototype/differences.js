@@ -7,6 +7,8 @@
     return [text.replaceAll('Gemini', 'Claude'), settings];
   };
 
+  Lib.cannotOpen = (name, files) => `A web page can’t open folders on your computer. The desktop app opens ${name} in ${files}.`;
+
   const note = document.createElement('p');
   note.className = 'setup';
   note.textContent =

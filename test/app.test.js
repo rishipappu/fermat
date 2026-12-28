@@ -79,6 +79,21 @@ test('keeps textbooks in folders, which can be renamed, removed and brought back
   await page.waitForSelector('h3 >> text=Homework');
   assert.equal(await inFolder('Homework').count(), 1);
 
+  /* only a folder that is on this computer can be opened there */
+  await run.app.evaluate(({ shell }) => {
+    shell.openPath = async (opened) => ((globalThis.opened = opened), '');
+  });
+  assert.equal(await page.locator('[data-f=open]').count(), 1);
+  await page.click('[data-f=open]');
+  await page.waitForTimeout(100);
+  assert.equal(await run.app.evaluate(() => globalThis.opened), books);
+  await run.app.evaluate(({ shell }) => {
+    shell.openPath = async () => 'Failed to open path';
+  });
+  await page.click('[data-f=open]');
+  await page.waitForSelector('#lu >> text=could not open Maths books');
+  assert.equal(await page.isVisible('#lub'), false);
+
   /* the same book can be in two folders */
   await addBook();
   await page.click('#adding .pri');

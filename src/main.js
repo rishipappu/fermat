@@ -120,6 +120,11 @@ function connect() {
   });
   handle('library:add-book', (to) => library.addBook(to));
   handle('library:rename-folder', (id, name) => library.renameFolder(id, name));
+  /* answers with what went wrong, or nothing when the folder opened */
+  handle('library:open-folder', async (id) => {
+    const folder = library.where(id);
+    return folder ? shell.openPath(folder) : 'Not a folder on this computer';
+  });
   handle('library:remove-folder', (id) => library.removeFolder(id));
   handle('library:remove-book', (from, book) => library.removeBook(from, book));
   handle('library:move-book', (from, book, to) => library.moveBook(from, book, to));

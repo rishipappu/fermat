@@ -81,11 +81,12 @@
   }
   const idOf = (key) => files.has(key) && `${files.get(key).file.name}|${files.get(key).file.size}`;
   const library = () => ({
-    folders: folders.map(({ id, name, empty, books }) => {
+    folders: folders.map(({ id, name, root, empty, books }) => {
       const here = books.filter((key) => files.has(key)).map((key) => ({ path: key, file: files.get(key).file }));
       return {
         id,
         name,
+        onDisk: !!root,
         problem: empty && !here.length ? 'There are no PDFs in this folder.' : '',
         books: here.map(({ path, file }) => ({ path, name: file.name, size: file.size })),
       };
@@ -280,7 +281,18 @@
         }
       },
     },
-    library: { list: () => ready.then(library), pickFolder, pickBook, addBook, renameFolder, removeFolder, removeBook, moveBook, undo },
+    library: {
+      list: () => ready.then(library),
+      pickFolder,
+      pickBook,
+      addBook,
+      renameFolder,
+      openFolder: async () => 'prototype',
+      removeFolder,
+      removeBook,
+      moveBook,
+      undo,
+    },
     read: async (path, from, to) => {
       await ready;
       return new Uint8Array(await files.get(path).file.slice(from, to).arrayBuffer());

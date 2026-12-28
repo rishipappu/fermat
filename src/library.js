@@ -86,6 +86,11 @@ class Library {
     return this.save();
   }
 
+  /* where a folder is on this computer, or nothing for one made in Fermat */
+  where(id) {
+    return this.folders.find((f) => f.id === id)?.path || null;
+  }
+
   async removeFolder(id) {
     this.remember();
     this.folders = this.folders.filter((f) => f.id !== id);
@@ -145,7 +150,7 @@ class Library {
         allowed.set(file, stat.size);
         books.push({ path: file, name: path.basename(file), size: stat.size });
       }
-      folders.push({ id, name, problem, books });
+      folders.push({ id, name, onDisk: !!from, problem, books });
     }
     this.allowed = allowed;
     this.listed = new Map(folders.map((f) => [f.id, f.books]));
