@@ -213,6 +213,9 @@ math-field:focus-within {
   outline: none;
   box-shadow: none;
 }
+math-field::part(placeholder) {
+  color: var(--soft);
+}
 math-field::part(menu-toggle),
 math-field::part(virtual-keyboard-toggle) {
   display: none;
@@ -892,6 +895,8 @@ math-field::part(virtual-keyboard-toggle) {
   min-height: 48px;
   border-bottom: 1px solid var(--line);
   overflow-x: auto;
+  /* the button that adds a tab stays over the end of the row */
+  scroll-padding-inline: 6px 52px;
   flex: none;
 }
 #tabs .tab {
@@ -1799,6 +1804,7 @@ figcaption {
 @media print {
   @page {
     size: letter;
+    background: #fff;
     margin: 0.9in 0.75in;
   }
   html,

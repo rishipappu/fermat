@@ -457,6 +457,7 @@ ${FORMATS}
     }
     busy = null;
     sending(false);
+    $('say').textContent = an.err || 'The assistant has answered.';
     return end(ok);
   }
   function hint() {

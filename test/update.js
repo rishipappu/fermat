@@ -9,7 +9,7 @@ const http = require('node:http');
 const path = require('node:path');
 const { setTimeout: sleep } = require('node:timers/promises');
 const { _electron } = require('playwright-core');
-const { tempDir } = require('./helpers');
+const { enter, tempDir } = require('./helpers');
 
 const { version } = require('../package.json');
 const DIST = path.join(__dirname, '..', 'dist');
@@ -33,6 +33,9 @@ async function open(data, { first = false } = {}) {
   app.process().stderr.on('data', (d) => process.stderr.write(d));
   const page = await app.firstWindow();
   page.setDefaultTimeout(180000);
+  /* versions before 0.6.0 open the Reader at once */
+  await page.waitForSelector('#toreader, #lib');
+  if (await page.locator('#toreader').count()) await enter(page, 'reader');
   await page.waitForSelector('text=Your textbooks will');
   if (first) {
     await page.click('#heg');

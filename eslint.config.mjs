@@ -20,7 +20,7 @@ const page = {
 
 const LAB =
   `App Auto Blocks CROSS Cases Chat Conf Doc Figs Files Fit Formula GRAPHS GREEK HOMEWORK IDEAS Keep Labs Model PAL Painter Plan Proof SOLIDS Answer Scene
-  Tex TexDoc applyConf ask$ copy dirty draftLab $ drawEditor esc lab letter menu net onLook rich selected setConf show texHtml toast touch uid V3 under
+  Tex TexDoc applyConf ask$ copy dirty draftLab $ drawEditor esc lab letter measure menu net onLook rich selected setConf show texHtml toast touch uid V3 under
   ticks clamp`.split(/\s+/);
 
 export default [
@@ -42,6 +42,10 @@ export default [
   {
     files: ['src/**', 'test/**'],
     languageOptions: { sourceType: 'commonjs', globals: { ...globals.node, ...globals.browser, Fermat: 'readonly' } },
+  },
+  {
+    files: ['test/lab.test.js', 'test/packaged.js'],
+    languageOptions: { globals: { Gpu: 'readonly', Model: 'readonly', Painter: 'readonly', Settings: 'readonly', uid: 'readonly' } },
   },
   { files: ['scripts/**'], languageOptions: { globals: globals.node } },
   {

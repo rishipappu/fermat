@@ -58,6 +58,10 @@ Blocks.text = (b) =>
           : b.t === 'ol'
             ? b.items.map((x, i) => `${i + 1}. ${x}`).join('\n')
             : b.s;
+/* tells screen readers where a line between two parts of the window is */
+function measure(grip, now, min, max) {
+  for (const [k, v] of Object.entries({ now, min, max })) grip.setAttribute(`aria-value${k}`, Math.round(v));
+}
 function rich(text, inline) {
   const kept = [],
     keep = (h) => `\u0001${kept.push(h) - 1}\u0001`;

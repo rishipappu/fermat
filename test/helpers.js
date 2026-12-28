@@ -214,16 +214,24 @@ function streamGemini(res, { text, tool, status, error, cut }) {
   res.end();
 }
 
-async function launch({ data, url, files }) {
+/* the first window asks what to open. place is what the test wants from it: 'reader', 'lab', or null to stay there */
+async function launch({ data, url, files, place = 'reader', gpu }) {
   const app = await _electron.launch({
     args: [path.join(__dirname, '..'), ...(process.platform === 'linux' ? ['--no-sandbox', '--password-store=basic'] : [])],
-    env: { ...process.env, FERMAT_DATA: data, FERMAT_API_URL: url, ...(files ? { FERMAT_LOCAL_FILES: files } : {}) },
+    env: {
+      ...process.env,
+      FERMAT_DATA: data,
+      FERMAT_API_URL: url,
+      ...(files ? { FERMAT_LOCAL_FILES: files } : {}),
+      ...(gpu === undefined ? {} : { FERMAT_GPU: gpu ? '1' : '0' }),
+    },
   });
   const page = await app.firstWindow();
   page.setDefaultTimeout(15000);
   const errors = [];
   page.on('pageerror', (e) => errors.push(e.stack));
   page.on('console', (m) => m.type() === 'error' && errors.push(m.text()));
+  if (place) await enter(page, place);
   /* file dialogs cannot be clicked in a test, so they answer with this path */
   const choose = (chosen) =>
     app.evaluate(({ dialog }, filePath) => {
@@ -232,6 +240,11 @@ async function launch({ data, url, files }) {
   return { app, page, errors, choose };
 }
 
+async function enter(page, place) {
+  await page.click(`#to${place}`);
+  await page.waitForSelector(place === 'lab' ? '.card' : '#lib', { state: 'attached' });
+}
+
 const tempDir = () => fs.mkdtemp(path.join(os.tmpdir(), 'fermat-test-'));
 
-module.exports = { fakeModel, fakeServer, launch, makeBook, tempDir };
+module.exports = { enter, fakeModel, fakeServer, launch, makeBook, tempDir };

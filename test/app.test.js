@@ -2,6 +2,7 @@ const { after, before, test } = require('node:test');
 const assert = require('node:assert/strict');
 const fs = require('node:fs/promises');
 const path = require('node:path');
+const { PDFDocument, StandardFonts } = require('pdf-lib');
 const { fakeModel, fakeServer, launch, makeBook, tempDir } = require('./helpers');
 const { Library } = require('../src/library');
 
@@ -873,4 +874,52 @@ test('brings the books of version 0.4.1 into the books folder', async () => {
   await assert.rejects(one.renameFolder('../Algebra', 'x'));
   await assert.rejects(async () => one.removeFolder('..'));
   await fs.rm(old, { recursive: true, force: true });
+});
+
+test('shows the equations of a highlighted passage, and the place label only when asked', async () => {
+  const fresh = await tempDir();
+  const shelf = path.join(fresh, 'Fermat');
+  await fs.mkdir(shelf);
+  const doc = await PDFDocument.create();
+  const words = await doc.embedFont(StandardFonts.TimesRoman);
+  const letters = await doc.embedFont(StandardFonts.TimesRomanItalic);
+  const signs = await doc.embedFont(StandardFonts.Symbol);
+  for (let p = 0; p < 6; p++) {
+    const page = doc.addPage([432, 648]);
+    page.drawText('Suppose that', { x: 50, y: 500, size: 12, font: words });
+    page.drawText('x', { x: 122, y: 500, size: 12, font: letters });
+    page.drawText('2', { x: 128, y: 504.5, size: 8, font: words });
+    page.drawText('≤', { x: 136, y: 500, size: 12, font: signs });
+    page.drawText('π', { x: 147, y: 500, size: 12, font: signs });
+    page.drawText('holds here.', { x: 158, y: 500, size: 12, font: words });
+  }
+  await fs.writeFile(path.join(shelf, 'a.pdf'), await doc.save());
+  await fs.writeFile(path.join(fresh, 'textbooks.json'), JSON.stringify({ root: shelf }));
+  const one = await launch({ data: fresh, url: server.url });
+  try {
+    const { page } = one;
+    await page.locator('.bt').click();
+    await page.waitForSelector('.page[data-p="1"].ready .tl span');
+    await page.evaluate(() => {
+      const all = document.querySelectorAll('.page[data-p="1"] .tl span');
+      getSelection().setBaseAndExtent(all[0].firstChild, 0, all[all.length - 1].firstChild, all[all.length - 1].textContent.length);
+    });
+    await page.waitForSelector('.quote .katex');
+    const latex = await page.locator('.quote annotation').first().textContent();
+    assert.match(latex, /x\^\{?2\}?\s*\\le\s*\\pi/);
+    assert.match(await page.textContent('.quote'), /Suppose that[\s\S]*holds here/);
+
+    const shown = () => page.evaluate(() => +getComputedStyle(document.querySelector('#here')).opacity > 0.5);
+    await page.locator('#view').hover({ position: { x: 100, y: 200 } });
+    await page.mouse.wheel(0, 900);
+    await page.waitForTimeout(250);
+    assert.equal(await shown(), false);
+    const lane = await page.locator('#here').evaluate((el) => el.parentElement.getBoundingClientRect().toJSON());
+    await page.mouse.move(lane.x + lane.width / 2, lane.y + lane.height * 0.7);
+    await page.waitForTimeout(400);
+    assert.equal(await shown(), true);
+  } finally {
+    await one.app.close();
+    await fs.rm(fresh, { recursive: true, force: true, maxRetries: 5 });
+  }
 });

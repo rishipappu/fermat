@@ -48,9 +48,6 @@ const hasGPU = new Promise((found) => {
   setTimeout(look, 4000).unref();
 });
 
-/* what shows before the page is drawn */
-const DESK = () => (nativeTheme.shouldUseDarkColors ? '#170e11' : '#e8dfe1');
-
 let win;
 let store;
 let library;
@@ -166,17 +163,7 @@ function connect() {
   on('go', (place) => go(place));
   handle('gpu', () => hasGPU);
   handle('save-file', (name, bytes) => saveAs(name, () => bytes));
-  handle('save-pdf', (name) =>
-    saveAs(`${name}.pdf`, async () => {
-      /* the margins of the paper get the color of the window */
-      win.setBackgroundColor('#ffffff');
-      try {
-        return await win.webContents.printToPDF({ preferCSSPageSize: true, printBackground: true });
-      } finally {
-        win.setBackgroundColor(DESK());
-      }
-    }),
-  );
+  handle('save-pdf', (name) => saveAs(`${name}.pdf`, () => win.webContents.printToPDF({ preferCSSPageSize: true, printBackground: true })));
 
   handle('library:list', () => library.list());
   handle('library:read', (file, from, to) => library.read(file, from, to));
@@ -273,7 +260,7 @@ async function createWindow() {
     minWidth: 560,
     minHeight: 480,
     show: false,
-    backgroundColor: DESK(),
+    backgroundColor: nativeTheme.shouldUseDarkColors ? '#170e11' : '#e8dfe1',
     autoHideMenuBar: true,
     icon: path.join(__dirname, '..', 'build', 'icon.png'),
     webPreferences: {

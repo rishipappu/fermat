@@ -1056,6 +1056,9 @@ select:is(#adf, #look, #hl, #hlc, #model, #service) {
     gap: 10px;
     text-align: left;
   }
+  :is(#hl, #hlc) > button {
+    min-height: 24px;
+  }
   select#hlc {
     height: auto;
     min-height: 44px;
@@ -2180,6 +2183,9 @@ button.bt:hover {
 }
 .eq math-field:focus-within {
   box-shadow: 0 0 0 2px var(--focus);
+}
+.eq math-field::part(placeholder) {
+  color: var(--soft, var(--mut));
 }
 .eq math-field::part(menu-toggle),
 .eq math-field::part(virtual-keyboard-toggle) {

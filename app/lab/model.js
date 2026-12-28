@@ -326,7 +326,7 @@ const Model = (() => {
             .map(([k, x]) =>
               x.options
                 ? `<div class="var"><label for="s-${k}">${esc(x.label || k)}</label><select id="s-${k}" data-k="${k}">${x.options.map((o) => `<option ${o === x.v ? 'selected' : ''}>${esc(o)}</option>`).join('')}</select></div>`
-                : `<div class="var"><label for="n-${k}"><i>${letter(k)}</i>${esc(x.label || '')}</label><input type="number" id="n-${k}" data-k="${k}" value="${x.v}" step="${x.step}"><button data-play="${k}" class="ib" aria-label="Play ${k}" title="Play">${playing.has(k) ? STOP : PLAY}</button><input type="range" id="r-${k}" data-k="${k}" aria-label="${esc(x.label || k)}" min="${x.min}" max="${x.max}" step="${x.step}" value="${x.v}"></div>`,
+                : `<div class="var"><label for="n-${k}"><i>${letter(k)}</i>${esc(x.label || '')}</label><input type="number" id="n-${k}" aria-label="${esc(x.label || k)}" data-k="${k}" value="${x.v}" step="${x.step}"><button data-play="${k}" class="ib" aria-label="Play ${k}" title="Play">${playing.has(k) ? STOP : PLAY}</button><input type="range" id="r-${k}" data-k="${k}" aria-label="${esc(x.label || k)}" min="${x.min}" max="${x.max}" step="${x.step}" value="${x.v}"></div>`,
             )
             .join('')
         : '');

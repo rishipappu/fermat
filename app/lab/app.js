@@ -664,7 +664,8 @@ const App = (() => {
         ? `<button class="ib" id="add" aria-label="Start something new" title="Start something new" aria-current="${lab.cur < 0}">${I('<path d="M12 5v14M5 12h14"/>')}</button>`
         : '');
     $('tabs').hidden = !lab.items.length;
-    $('tabs').querySelector('.on')?.scrollIntoView({ block: 'nearest', inline: 'nearest' });
+    /* once the columns have their widths */
+    requestAnimationFrame(() => $('tabs').querySelector('.on')?.scrollIntoView({ block: 'nearest', inline: 'nearest' }));
   }
   $('tabs').onclick = (e) => {
     const b = e.target.closest('button');
@@ -806,6 +807,7 @@ const App = (() => {
     $('g2').style.left = `calc(${d ? 'var(--c1) + ' : ''}${w})`;
     $('g1').hidden = !(d && (m || a));
     $('g2').hidden = !(a && m);
+    for (const [g, col] of Object.entries({ g1: 'doc', g2: 'side' })) measure($(g), $(col).offsetWidth, 270, innerWidth * 0.5);
   }
   $('cols').onclick = (e) => {
     const c = e.target.closest('button')?.dataset.c;
@@ -835,7 +837,10 @@ const App = (() => {
     const el = $(g),
       name = () => (col === 'doc' ? '--c1' : item()?.tool === 'proof' ? '--c4' : '--c3'),
       size = () => $(col).offsetWidth,
-      set = (w) => $('lab').style.setProperty(name(), Math.min(Math.max(w, 270), innerWidth * 0.5) + 'px');
+      set = (w) => {
+        $('lab').style.setProperty(name(), Math.min(Math.max(w, 270), innerWidth * 0.5) + 'px');
+        measure(el, size(), 270, innerWidth * 0.5);
+      };
     el.onpointerdown = (e) => {
       el.setPointerCapture(e.pointerId);
       const from = size() - e.clientX;

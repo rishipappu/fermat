@@ -343,7 +343,7 @@ const Equations = (() => {
       return out;
     }
     const middle = (p) => (tall(p) ? p.y + 0.6 * H : p.y - 0.25 * p.h);
-    const whole = (n) => (n.math || n.sup || n.sub ? (n.word ? (WORDS.includes(n.t) ? `\\${n.t} ` : `\\text{${n.t}}`) : n.t) : n.t) + (n.prime || '') + (n.sub ? `_{${n.sub}}` : '') + (n.sup ? `^{${n.sup}}` : ''); // prettier-ignore
+    const whole = (n) => (n.math || n.sup || n.sub ? (n.word && n.t.length > 1 ? (WORDS.includes(n.t) ? `\\${n.t} ` : `\\text{${n.t}}`) : n.t) : n.t) + (n.prime || '') + (n.sub ? `_{${n.sub}}` : '') + (n.sup ? `^{${n.sup}}` : ''); // prettier-ignore
     /* a part of an equation, which is all mathematics */
     function inner(list, size) {
       const h = Math.max(...list.filter(flat).map((p) => p.h), 0) || size;

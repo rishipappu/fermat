@@ -183,6 +183,7 @@ const Proof = (() => {
     }
   });
   const ENV = { itemize: '  \\item ', enumerate: '  \\item ', description: '  \\item[] ', align: '  ', cases: '  ', tabular: '  ' };
+  let leaving = false;
   t.addEventListener('keydown', (e) => {
     const a = t.selectionStart,
       b = t.selectionEnd,
@@ -230,7 +231,10 @@ const Proof = (() => {
     const from = v.lastIndexOf('\n', a - 1) + 1,
       row = v.slice(from, a),
       pad = /^\s*/.exec(row)[0];
-    if (e.key === 'Tab' && !e.shiftKey && a === b && !row.trim()) return (e.preventDefault(), type('  '));
+    /* Tab indents an empty line, unless Escape was pressed just before, so the keyboard can always leave */
+    if (e.key === 'Escape') leaving = true;
+    else if (e.key !== 'Tab') leaving = false;
+    if (e.key === 'Tab' && !leaving && v && !e.shiftKey && a === b && !row.trim()) return (e.preventDefault(), type('  '));
     if (e.key !== 'Enter' || e.shiftKey || a !== b) return;
     const m = /\\begin\{([A-Za-z]+\*?)\}(?:\[[^\]\n]*\]|\{[^}\n]*\})*\s*$/.exec(row);
     /* a new environment gets its end, and a list its first item */
@@ -607,10 +611,12 @@ const Proof = (() => {
       set = (h) => {
         h = Math.min(Math.max(h, 90), box.offsetHeight - 200);
         box.style.setProperty('--pa', h + 'px');
+        measure(g, h, 90, box.offsetHeight - 200);
         Keep.set('pa', h);
       },
       was = Keep.get('pa');
     if (was) box.style.setProperty('--pa', was + 'px');
+    new ResizeObserver(() => box.offsetHeight && measure(g, $('pa').offsetHeight, 90, box.offsetHeight - 200)).observe(box);
     g.onpointerdown = (e) => {
       g.setPointerCapture(e.pointerId);
       openPanel(true);
@@ -691,16 +697,11 @@ const Proof = (() => {
     sheet.className = 'export paper';
     sheet.innerHTML = page(on.proof).html;
     document.body.append(sheet);
-    /* the page's own background would show in the margins */
-    const root = document.documentElement,
-      look = root.getAttribute('style');
-    root.style.setProperty('color-scheme', 'light', 'important');
     try {
       await Promise.all([...sheet.querySelectorAll('img')].map((i) => i.decode().catch(() => {})));
       return await Fermat.savePDF(name);
     } finally {
       sheet.remove();
-      root.setAttribute('style', look);
     }
   }
   async function save(kind) {

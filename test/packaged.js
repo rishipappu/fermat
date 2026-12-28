@@ -4,7 +4,7 @@ const assert = require('node:assert/strict');
 const fs = require('node:fs/promises');
 const path = require('node:path');
 const { _electron } = require('playwright-core');
-const { makeBook, tempDir } = require('./helpers');
+const { enter, makeBook, tempDir } = require('./helpers');
 
 async function main(program) {
   const data = await tempDir();
@@ -17,6 +17,7 @@ async function main(program) {
     assert.ok(packaged);
     const page = await app.firstWindow();
     page.setDefaultTimeout(30000);
+    await enter(page, 'reader');
     await page.waitForSelector('text=Your textbooks will');
     await app.evaluate(({ dialog }, folder) => {
       dialog.showOpenDialog = async () => ({ canceled: false, filePaths: [folder] });
@@ -30,8 +31,16 @@ async function main(program) {
     const offered = await page.evaluate(() => AI.refresh().then((s) => s.services.map((one) => one.id)));
     assert.deepEqual(offered, ['gemini', 'claude']);
     console.log(`Fermat ${version} starts and opens a textbook.`);
+    await page.click('#lbar');
+    await page.click('#tostart');
+    await enter(page, 'lab');
+    await page.locator('.card', { hasText: 'Surfaces' }).locator('.go').click();
+    await page.waitForFunction(() => Model.scene.kept?.full.faces.length > 100);
+    console.log(`The Lab draws a 3D model, ${(await page.evaluate(() => Gpu.on)) ? 'with' : 'without'} a graphics card.`);
+    await page.click('#back');
+    await page.click('#back');
+    await enter(page, 'reader');
     if (process.platform === 'win32') {
-      await page.click('#lbar');
       await page.locator('.bk', { hasText: 'Groups First' }).locator('.mo').click();
       await page.locator('#opts button', { hasText: 'Move to the Recycle Bin' }).click();
       await page.click('#suo');
