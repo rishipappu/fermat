@@ -10,8 +10,10 @@ See what it looks like and download it at [rishipappu.github.io/fermat](https://
 
 **Keep your textbooks together**
 
-- Choose a folder and Fermat lists every PDF in it with its cover, title, author, year and edition, as a list or a grid. You can also open a single book.
-- Details come from each PDF. If one is wrong, change it with the pencil beside the title.
+- Your books live in one folder that you choose. Each folder you make in Fermat is a real folder inside it, so you can open and back up your books without Fermat.
+- Add a folder or single PDFs with one button, or drag them in. Fermat moves them into your books folder and does not make copies.
+- The library shows each book's cover, title, author, year and edition, as a list or a grid. Search across books and folders, and fold away the folders you are not using.
+- Details come from each PDF. If one is wrong, choose **...** beside the book, then **Edit details**. The same menu moves a book to another folder or to the Recycle Bin.
 
 **Get around a book quickly**
 
@@ -39,14 +41,14 @@ See what it looks like and download it at [rishipappu.github.io/fermat](https://
 
 **Read the way you like**
 
-- Highlights are a see-through yellow. Settings has other colors, including colorblind-friendly and high-contrast ones.
+- Highlights are a see-through yellow. Settings has other colors, including colorblind-friendly and high-contrast ones, and themes for the whole app.
 - Light and dark mode follow your device until you choose one. The contents and ask columns can use a serif or sans-serif font.
 - Books and saved notes work offline. Only asking questions needs the internet.
 - The app works with a keyboard alone, including selecting an area.
 
 ![The same page in dark mode.](docs/reader-dark.png)
 
-_The book shown is [OpenIntro Statistics](https://www.openintro.org/book/os/), Fourth Edition, by David Diez, Mine Çetinkaya-Rundel and Christopher Barr, under [CC BY-SA 3.0](https://creativecommons.org/licenses/by-sa/3.0/). The answer is a sample. These screenshots are shared under the same license._
+_The statistics book shown is [OpenIntro Statistics](https://www.openintro.org/book/os/), Fourth Edition, by David Diez, Mine Çetinkaya-Rundel and Christopher Barr, under [CC BY-SA 3.0](https://creativecommons.org/licenses/by-sa/3.0/). The answer is a sample. These screenshots are shared under the same license._
 
 ## Install it
 
@@ -54,7 +56,7 @@ Fermat runs on Windows, Mac and Linux. No textbooks are included, so you need yo
 
 Download the file for your computer from the [latest release](https://github.com/rishipappu/fermat/releases/latest), then install it. You only do this once, because Fermat [updates itself](#updates).
 
-**Windows (`Fermat-Setup.exe`).** Run the installer. It is not code-signed yet, so Windows may warn you about it. To continue, choose **More info**, then **Run anyway**.
+**Windows (`Fermat-Setup.exe`).** Run the installer. It asks where your books should go, which is `Documents\Fermat` unless you change it. It is not code-signed yet, so Windows may warn you about it. To continue, choose **More info**, then **Run anyway**.
 
 **Mac (`Fermat-mac.dmg`).** Open it and drag Fermat to **Applications**. One file works on both Apple silicon and Intel Macs. Fermat is not yet registered with Apple, so your Mac blocks it the first time. Try to open it once, then go to **System Settings**, **Privacy & Security**, scroll down and choose **Open Anyway**.
 
@@ -62,8 +64,9 @@ Download the file for your computer from the [latest release](https://github.com
 
 ### Updates
 
-Fermat looks for a new version once a week and downloads it in the background. The new version is put in place when you close Fermat, and your notes, settings and API keys stay. To look sooner, open **Settings** and choose **Check for updates**. Your version number is there too.
+Fermat looks for a new version once a week and downloads it in the background. The new version is put in place when you close Fermat, and your notes, settings and API keys stay. To look sooner, open **Settings**, then **About**, and choose **Check for updates**. Your version number is there too.
 
+- **From 0.4.1 or earlier to 0.5.0:** Fermat asks where to keep your books. It offers to move the books already in your library there, so they are no longer where they were. If you clear the checkbox, they stay where they are and are not listed until you add them.
 - **Mac:** Fermat has to be in your Applications folder to update. After an update, your Mac may ask for your password so the new version can read your saved API keys, because Fermat is not registered with Apple. Choose **Always Allow**.
 - **Linux, with the `.deb`:** a dot on the Settings button shows that a version is ready. Choose **Restart to update** there and enter your password.
 - **Version 0.3.1 and earlier** cannot update themselves, so install the latest release over them once.
@@ -72,13 +75,15 @@ Fermat looks for a new version once a week and downloads it in the background. T
 
 ### 1. Add your textbooks
 
-When Fermat opens, choose **Reader**. Choose **Add a folder or textbook**, drop a folder or PDFs there or choose them, then choose **Read** beside a book. The **Start** button goes back to the choice between the Reader and the Lab.
+The first time you open Fermat, it asks for the folder to keep your books in, unless you chose one in the Windows installer. PDFs already in that folder are listed right away.
 
-![The library, listing a textbook with its cover, author, year and edition.](docs/library-light.png)
+To add more, choose **Add a folder or textbook**, or drag folders and PDFs into the window. They are moved, not copied. Click a book's title to read it.
+
+![The library, with two folders. Each lists a textbook with its cover, author, year and edition.](docs/library-light.png)
 
 ### 2. Add an API key
 
-You can read without a key. To ask questions, you need your own key from Gemini or Claude, because Fermat does not come with one. Open **Settings**, choose the service and paste the key.
+You can read without a key. To ask questions, you need your own key from Gemini or Claude, because Fermat does not come with one. Open **Settings**, then **Answers**, choose the service and paste the key.
 
 - **Gemini** is free up to a daily limit. Get a key at [aistudio.google.com](https://aistudio.google.com/apikey). On the free plan, Google can use what you send to improve its products and people may review it. Google's terms also require you to be 18 or older, and to use a paid plan if you offer an app to people in the European Economic Area, Switzerland or the UK. See [Google's terms](https://ai.google.dev/gemini-api/terms).
 - **Claude** is billed to your Anthropic account. Get a key at [platform.claude.com](https://platform.claude.com/settings/keys).
@@ -93,8 +98,7 @@ On a Mac, use Cmd instead of Ctrl.
 
 | Shortcut               | What it does           |
 | ---------------------- | ---------------------- |
-| Ctrl+O                 | Open a textbook        |
-| Ctrl+Shift+O           | Choose a folder        |
+| Ctrl+O                 | Add a folder or book   |
 | Ctrl+L                 | Go back to the library |
 | Ctrl+F                 | Find in this book      |
 | Ctrl+=, Ctrl+-, Ctrl+0 | Zoom in, out or reset  |
@@ -102,7 +106,7 @@ On a Mac, use Cmd instead of Ctrl.
 
 ## Your data
 
-Notes, labs, settings and the list of textbooks stay in Fermat's data folder on your computer (`%APPDATA%\fermat` on Windows). API keys are encrypted with the system's own key store. When you ask a question, Fermat sends the service you chose (Google or Anthropic) the question, the selected passage, nearby page text, page images and any pages it looks up. The only other thing Fermat does online is look for new versions on GitHub.
+Your textbooks stay in the books folder you chose, even if you update or uninstall Fermat. Settings shows where it is. Notes, labs, settings and the list of textbooks stay in Fermat's data folder on your computer (`%APPDATA%\fermat` on Windows). API keys are encrypted with the system's own key store. When you ask a question, Fermat sends the service you chose (Google or Anthropic) the question, the selected passage, nearby page text, page images and any pages it looks up. The only other thing Fermat does online is look for new versions on GitHub.
 
 ## For developers
 
@@ -123,7 +127,7 @@ npm test
 npm run dist
 ```
 
-`npm run dist` makes an installer for the system you run it on, in `dist/`. GitHub also builds Fermat for Windows, Mac and Linux for each pull request and each change to `main`, and `test/packaged.js` checks that the finished Mac and Linux apps start and open a book.
+`npm run dist` makes an installer for the system you run it on, in `dist/`. GitHub also builds Fermat for Windows, Mac and Linux for each pull request and each change to `main`, and `test/packaged.js` checks that the finished apps start and open a book.
 
 The installer replaces any older version it finds, and keeps notes, settings and API keys. Its pages are in `build/installer/installer.nsh`. The pictures there come from `npx electron scripts/installer-art.js`. The three fonts are Instrument Sans and STIX Two Text (both under the SIL Open Font License), cut down to one weight each and renamed. `test/installer.ps1` checks updating on real Windows, as part of each build.
 
