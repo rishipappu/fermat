@@ -2,7 +2,7 @@
   "name": "fermat",
   "productName": "Fermat",
   "version": "0.6.0",
-  "description": "A desktop reader for math textbooks, with an assistant beside the page",
+  "description": "A desktop app for reading and doing math",
   "homepage": "https://github.com/rishipappu/fermat",
   "desktopName": "fermat.desktop",
   "author": "Rishi Pappu",

@@ -24,10 +24,16 @@ if (mine) {
 }
 
 $('modes').hidden = false;
+const SAID = { lab: 'The lab is a sample from the getting started example.', light: $('said').textContent, dark: $('said').textContent };
 $('modes').addEventListener('click', (event) => {
   const mode = event.target.dataset.mode;
   if (!mode) return;
   for (const button of $('modes').children) button.setAttribute('aria-pressed', button.dataset.mode === mode);
-  $('light').hidden = mode !== 'light';
-  $('dark').hidden = mode !== 'dark';
+  for (const [id, own] of [
+    ['light', 'light'],
+    ['dark', 'dark'],
+    ['labshot', 'lab'],
+  ])
+    $(id).hidden = own !== mode;
+  $('said').textContent = SAID[mode];
 });

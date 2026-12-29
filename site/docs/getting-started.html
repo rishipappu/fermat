@@ -1,0 +1,588 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Getting started example, Fermat docs</title>
+    <meta
+      name="description"
+      content="You will read about Euler’s formula in a real textbook, then use the Lab to solve one homework problem with a graph and prove another. The example uses the same book and homework as the tutorial in Fermat."
+    />
+    <link rel="canonical" href="https://rishipappu.github.io/fermat/docs/getting-started.html" />
+    <meta name="theme-color" content="#641329" />
+    <link rel="icon" href="../icon.svg" type="image/svg+xml" />
+    <link rel="stylesheet" href="../style.css" />
+    <link rel="stylesheet" href="docs.css" />
+    <link rel="stylesheet" href="katex/katex.css" />
+  </head>
+  <body>
+    <a class="skip" href="#main">Skip to the page</a>
+    <header>
+      <div class="wrap">
+        <nav aria-label="Main">
+          <a class="brand" href="../index.html"><img src="../icon.svg" alt="" width="36" height="36" />Fermat</a>
+          <div>
+            <a href="../index.html#features">Reader</a><a href="../index.html#lab">Lab</a>
+            <a href="index.html" aria-current="true">Docs</a>
+            <a href="../index.html#download">Download</a>
+          </div>
+        </nav>
+      </div>
+    </header>
+    <div class="cols">
+      <details class="menu">
+        <summary>All pages</summary>
+        <nav aria-label="Docs, small screen">
+          <h2>Start</h2>
+          <ul>
+            <li><a href="index.html">Overview</a></li>
+            <li><a href="install.html">Install Fermat</a></li>
+            <li><a href="getting-started.html" aria-current="page">Getting started example</a></li>
+          </ul>
+          <h2>Reader</h2>
+          <ul>
+            <li><a href="add-textbooks.html">Add your textbooks</a></li>
+            <li><a href="find-your-way.html">Find your way around</a></li>
+            <li><a href="ask.html">Ask about a passage</a></li>
+            <li><a href="notes.html">Keep useful answers</a></li>
+            <li><a href="settings.html">Make Fermat yours</a></li>
+          </ul>
+          <h2>Lab</h2>
+          <ul>
+            <li><a href="homework.html">Work on homework</a></li>
+            <li><a href="labs.html">Organize your labs</a></li>
+            <li><a href="graphs.html">Draw a graph</a></li>
+            <li><a href="plan.html">Plan a solution</a></li>
+            <li><a href="proof.html">Write a proof</a></li>
+            <li><a href="ask-lab.html">Ask in the Lab</a></li>
+            <li><a href="reader-and-lab.html">Connect Reader and Lab</a></li>
+          </ul>
+          <h2>More</h2>
+          <ul>
+            <li><a href="shortcuts.html">Keyboard shortcuts</a></li>
+            <li><a href="troubleshooting.html">Troubleshooting</a></li>
+          </ul>
+        </nav>
+      </details>
+      <nav class="side" aria-label="Docs">
+        <h2>Start</h2>
+        <ul>
+          <li><a href="index.html">Overview</a></li>
+          <li><a href="install.html">Install Fermat</a></li>
+          <li><a href="getting-started.html" aria-current="page">Getting started example</a></li>
+        </ul>
+        <h2>Reader</h2>
+        <ul>
+          <li><a href="add-textbooks.html">Add your textbooks</a></li>
+          <li><a href="find-your-way.html">Find your way around</a></li>
+          <li><a href="ask.html">Ask about a passage</a></li>
+          <li><a href="notes.html">Keep useful answers</a></li>
+          <li><a href="settings.html">Make Fermat yours</a></li>
+        </ul>
+        <h2>Lab</h2>
+        <ul>
+          <li><a href="homework.html">Work on homework</a></li>
+          <li><a href="labs.html">Organize your labs</a></li>
+          <li><a href="graphs.html">Draw a graph</a></li>
+          <li><a href="plan.html">Plan a solution</a></li>
+          <li><a href="proof.html">Write a proof</a></li>
+          <li><a href="ask-lab.html">Ask in the Lab</a></li>
+          <li><a href="reader-and-lab.html">Connect Reader and Lab</a></li>
+        </ul>
+        <h2>More</h2>
+        <ul>
+          <li><a href="shortcuts.html">Keyboard shortcuts</a></li>
+          <li><a href="troubleshooting.html">Troubleshooting</a></li>
+        </ul>
+      </nav>
+      <main id="main">
+        <h1>Getting started example</h1>
+        <p class="lead">
+          You will read about Euler’s formula in a real textbook, then use the Lab to solve one homework problem with a graph and prove
+          another. The example uses the same book and homework as the tutorial in Fermat.
+        </p>
+        <h2 id="before-you-start">Before you start</h2>
+        <ol>
+          <li><a href="install.html">Install Fermat</a>.</li>
+          <li>
+            Download the two files:
+            <div class="files">
+              <a href="files/levin-discrete-mathematics-3e.pdf" download>Discrete Mathematics<small>The book, 412 pages, 2 MB PDF</small></a
+              ><a href="files/homework-1.md" download>Homework 1<small>Four problems, Markdown</small></a>
+            </div>
+          </li>
+          <li>
+            Add a <a href="install.html#key">Gemini or Claude key</a>. Without one, skip the steps marked
+            <span class="key">needs a key</span>.
+          </li>
+        </ol>
+        <p>
+          The book is <a href="https://discrete.openmathbooks.org">Discrete Mathematics: An Open Introduction</a>, 3rd edition, by Oscar
+          Levin. It is free to use and share under the <a href="https://creativecommons.org/licenses/by-sa/4.0/">CC BY-SA 4.0</a> license.
+          The homework is adapted from it and has the same license.
+        </p>
+
+        <h2 id="part-1-read-about-euler-s-formula">Part 1: read about Euler’s formula</h2>
+        <h3>Add the book</h3>
+        <ol>
+          <li>Choose <b>Reader</b> at the top left, then <b>Add a folder or textbook</b>.</li>
+          <li>Drop the PDF on the box. Pick a folder for it and choose <b>Move to library</b>.</li>
+          <li>Choose <b>Discrete Mathematics</b> in the list to open it.</li>
+        </ol>
+        <h3>Ask about the formula</h3>
+        <ol>
+          <li>
+            In the contents on the left, open <b>Graph Theory</b> and choose <b>Planar Graphs</b>. A graph here is a set of dots joined by
+            lines.
+          </li>
+          <li>Scroll to page 261 and drag across the box <b>Euler’s Formula for Planar Graphs</b>.</li>
+          <li>In the right column, choose <b>Explain this</b>. <span class="key">needs a key</span></li>
+          <li>
+            Click the square with two crossing lines, higher on the same page, and ask how many faces it has.
+            <span class="key">needs a key</span>
+          </li>
+        </ol>
+        <figure>
+          <img
+            src="shots/reader-ask.webp"
+            width="1600"
+            height="1000"
+            alt="Euler’s formula highlighted on page 261 of Discrete Mathematics, with an explanation in the right column."
+          />
+        </figure>
+        <h3>Keep the answer</h3>
+        <ol>
+          <li>Choose the bookmark above the answer.</li>
+          <li>Type a name, or leave it blank and Fermat names it. Choose <b>Save</b>.</li>
+        </ol>
+        <p>The passage is now marked on the page, and its note opens the conversation again.</p>
+        <h3>See how induction works</h3>
+        <p>
+          Type <kbd>178</kbd> in the page box at the top to go to the section on induction, and read how such a proof is built. You will
+          write one in part 2.
+        </p>
+
+        <h2 id="part-2-work-on-the-homework">Part 2: work on the homework</h2>
+        <h3>Open it in the Lab</h3>
+        <ol>
+          <li>Go back to your library, choose <b>Lab</b> at the top left, then <b>New lab</b>.</li>
+          <li>Drop <code>homework-1.md</code> on <b>Document</b> and choose <b>Open lab</b>.</li>
+          <li>
+            Use the arrows above the document to go to problem 3, then set <b>Part</b> to b. It asks how many faces a solid has when 5
+            triangles meet at each corner.
+          </li>
+        </ol>
+        <h3>Find the answer on a graph</h3>
+        <ol>
+          <li>Choose <b>Build a 2D model</b>, then <b>Open a graph</b>.</li>
+          <li>Type <kbd>y=6x/(4+x)</kbd>, press <kbd>Enter</kbd> and type <kbd>y=c</kbd>.</li>
+          <li>Choose <b>c</b> beside “add slider”, and move the slider to 5.</li>
+          <li>Choose the wrench. Set the x axis from 0 to 26 and the y axis from 0 to 8.</li>
+          <li>Read off where the line crosses the curve. That happens at x = 20.</li>
+          <li>Choose <b>Assign a problem</b>, type <kbd>3b</kbd> and choose <b>Assign Problem 3b</b>.</li>
+        </ol>
+        <figure>
+          <img
+            src="shots/lab-graph.webp"
+            width="1600"
+            height="1000"
+            alt="The curve y = 6x / (4 + x) and the line y = 5 crossing at x = 20, with the slider for c at 5."
+          />
+        </figure>
+        <p>
+          The algebra agrees. If
+          <span class="katex"
+            ><span class="katex-mathml"
+              ><math xmlns="http://www.w3.org/1998/Math/MathML"
+                ><semantics
+                  ><mrow
+                    ><mfrac
+                      ><mrow><mn>6</mn><mi>x</mi></mrow
+                      ><mrow><mn>4</mn><mo>+</mo><mi>x</mi></mrow></mfrac
+                    ><mo>=</mo><mn>5</mn></mrow
+                  ><annotation encoding="application/x-tex">\frac{6x}{4 + x} = 5</annotation></semantics
+                ></math
+              ></span
+            ><span class="katex-html" aria-hidden="true"
+              ><span class="katex-base"
+                ><span class="katex-strut" style="height: 1.2484em; vertical-align: -0.4033em"></span
+                ><span class="mord"
+                  ><span class="mopen nulldelimiter"></span
+                  ><span class="mfrac"
+                    ><span class="vlist-t vlist-t2"
+                      ><span class="vlist-r"
+                        ><span class="vlist" style="height: 0.8451em"
+                          ><span style="top: -2.655em"
+                            ><span class="pstrut" style="height: 3em"></span
+                            ><span class="katex-sizing reset-size6 size3 mtight"
+                              ><span class="mord mtight"
+                                ><span class="mord mtight">4</span><span class="mbin mtight">+</span
+                                ><span class="mord mathnormal mtight">x</span></span
+                              ></span
+                            ></span
+                          ><span style="top: -3.23em"
+                            ><span class="pstrut" style="height: 3em"></span
+                            ><span class="frac-line" style="border-bottom-width: 0.04em"></span></span
+                          ><span style="top: -3.394em"
+                            ><span class="pstrut" style="height: 3em"></span
+                            ><span class="katex-sizing reset-size6 size3 mtight"
+                              ><span class="mord mtight"
+                                ><span class="mord mtight">6</span><span class="mord mathnormal mtight">x</span></span
+                              ></span
+                            ></span
+                          ></span
+                        ><span class="vlist-s">​</span></span
+                      ><span class="vlist-r"
+                        ><span class="vlist" style="height: 0.4033em"><span></span></span></span></span></span
+                  ><span class="mclose nulldelimiter"></span></span
+                ><span class="mspace" style="margin-right: 0.2778em"></span><span class="mrel">=</span
+                ><span class="mspace" style="margin-right: 0.2778em"></span></span
+              ><span class="katex-base"><span class="katex-strut" style="height: 0.6444em"></span><span class="mord">5</span></span></span
+            ></span
+          >, then
+          <span class="katex"
+            ><span class="katex-mathml"
+              ><math xmlns="http://www.w3.org/1998/Math/MathML"
+                ><semantics
+                  ><mrow><mn>6</mn><mi>x</mi><mo>=</mo><mn>20</mn><mo>+</mo><mn>5</mn><mi>x</mi></mrow
+                  ><annotation encoding="application/x-tex">6x = 20 + 5x</annotation></semantics
+                ></math
+              ></span
+            ><span class="katex-html" aria-hidden="true"
+              ><span class="katex-base"
+                ><span class="katex-strut" style="height: 0.6444em"></span><span class="mord">6</span><span class="mord mathnormal">x</span
+                ><span class="mspace" style="margin-right: 0.2778em"></span><span class="mrel">=</span
+                ><span class="mspace" style="margin-right: 0.2778em"></span></span
+              ><span class="katex-base"
+                ><span class="katex-strut" style="height: 0.7278em; vertical-align: -0.0833em"></span><span class="mord">20</span
+                ><span class="mspace" style="margin-right: 0.2222em"></span><span class="mbin">+</span
+                ><span class="mspace" style="margin-right: 0.2222em"></span></span
+              ><span class="katex-base"
+                ><span class="katex-strut" style="height: 0.6444em"></span><span class="mord">5</span
+                ><span class="mord mathnormal">x</span></span
+              ></span
+            ></span
+          >, so
+          <span class="katex"
+            ><span class="katex-mathml"
+              ><math xmlns="http://www.w3.org/1998/Math/MathML"
+                ><semantics
+                  ><mrow><mi>x</mi><mo>=</mo><mn>20</mn></mrow
+                  ><annotation encoding="application/x-tex">x = 20</annotation></semantics
+                ></math
+              ></span
+            ><span class="katex-html" aria-hidden="true"
+              ><span class="katex-base"
+                ><span class="katex-strut" style="height: 0.4306em"></span><span class="mord mathnormal">x</span
+                ><span class="mspace" style="margin-right: 0.2778em"></span><span class="mrel">=</span
+                ><span class="mspace" style="margin-right: 0.2778em"></span></span
+              ><span class="katex-base"><span class="katex-strut" style="height: 0.6444em"></span><span class="mord">20</span></span></span
+            ></span
+          >. The solid with 20 triangles is called an icosahedron.
+        </p>
+        <h3>Plan a proof</h3>
+        <p>
+          Problem 2 asks you to prove that
+          <span class="katex"
+            ><span class="katex-mathml"
+              ><math xmlns="http://www.w3.org/1998/Math/MathML"
+                ><semantics
+                  ><mrow
+                    ><msup><mn>2</mn><mn>0</mn></msup
+                    ><mo>+</mo><msup><mn>2</mn><mn>1</mn></msup
+                    ><mo>+</mo><mo>⋯</mo><mo>+</mo><msup><mn>2</mn><mi>n</mi></msup
+                    ><mo>=</mo
+                    ><msup
+                      ><mn>2</mn><mrow><mi>n</mi><mo>+</mo><mn>1</mn></mrow></msup
+                    ><mo>−</mo><mn>1</mn></mrow
+                  ><annotation encoding="application/x-tex">2^0 + 2^1 + \dots + 2^n = 2^{n+1} - 1</annotation></semantics
+                ></math
+              ></span
+            ><span class="katex-html" aria-hidden="true"
+              ><span class="katex-base"
+                ><span class="katex-strut" style="height: 0.8974em; vertical-align: -0.0833em"></span
+                ><span class="mord"
+                  ><span class="mord">2</span
+                  ><span class="msupsub"
+                    ><span class="vlist-t"
+                      ><span class="vlist-r"
+                        ><span class="vlist" style="height: 0.8141em"
+                          ><span style="top: -3.063em; margin-right: 0.05em"
+                            ><span class="pstrut" style="height: 2.7em"></span
+                            ><span class="katex-sizing reset-size6 size3 mtight"><span class="mord mtight">0</span></span></span
+                          ></span
+                        ></span
+                      ></span
+                    ></span
+                  ></span
+                ><span class="mspace" style="margin-right: 0.2222em"></span><span class="mbin">+</span
+                ><span class="mspace" style="margin-right: 0.2222em"></span></span
+              ><span class="katex-base"
+                ><span class="katex-strut" style="height: 0.8974em; vertical-align: -0.0833em"></span
+                ><span class="mord"
+                  ><span class="mord">2</span
+                  ><span class="msupsub"
+                    ><span class="vlist-t"
+                      ><span class="vlist-r"
+                        ><span class="vlist" style="height: 0.8141em"
+                          ><span style="top: -3.063em; margin-right: 0.05em"
+                            ><span class="pstrut" style="height: 2.7em"></span
+                            ><span class="katex-sizing reset-size6 size3 mtight"><span class="mord mtight">1</span></span></span
+                          ></span
+                        ></span
+                      ></span
+                    ></span
+                  ></span
+                ><span class="mspace" style="margin-right: 0.2222em"></span><span class="mbin">+</span
+                ><span class="mspace" style="margin-right: 0.2222em"></span></span
+              ><span class="katex-base"
+                ><span class="katex-strut" style="height: 0.6667em; vertical-align: -0.0833em"></span><span class="minner">⋯</span
+                ><span class="mspace" style="margin-right: 0.2222em"></span><span class="mbin">+</span
+                ><span class="mspace" style="margin-right: 0.2222em"></span></span
+              ><span class="katex-base"
+                ><span class="katex-strut" style="height: 0.6644em"></span
+                ><span class="mord"
+                  ><span class="mord">2</span
+                  ><span class="msupsub"
+                    ><span class="vlist-t"
+                      ><span class="vlist-r"
+                        ><span class="vlist" style="height: 0.6644em"
+                          ><span style="top: -3.063em; margin-right: 0.05em"
+                            ><span class="pstrut" style="height: 2.7em"></span
+                            ><span class="katex-sizing reset-size6 size3 mtight"><span class="mord mathnormal mtight">n</span></span></span
+                          ></span
+                        ></span
+                      ></span
+                    ></span
+                  ></span
+                ><span class="mspace" style="margin-right: 0.2778em"></span><span class="mrel">=</span
+                ><span class="mspace" style="margin-right: 0.2778em"></span></span
+              ><span class="katex-base"
+                ><span class="katex-strut" style="height: 0.8974em; vertical-align: -0.0833em"></span
+                ><span class="mord"
+                  ><span class="mord">2</span
+                  ><span class="msupsub"
+                    ><span class="vlist-t"
+                      ><span class="vlist-r"
+                        ><span class="vlist" style="height: 0.8141em"
+                          ><span style="top: -3.063em; margin-right: 0.05em"
+                            ><span class="pstrut" style="height: 2.7em"></span
+                            ><span class="katex-sizing reset-size6 size3 mtight"
+                              ><span class="mord mtight"
+                                ><span class="mord mathnormal mtight">n</span><span class="mbin mtight">+</span
+                                ><span class="mord mtight">1</span></span
+                              ></span
+                            ></span
+                          ></span
+                        ></span
+                      ></span
+                    ></span
+                  ></span
+                ><span class="mspace" style="margin-right: 0.2222em"></span><span class="mbin">−</span
+                ><span class="mspace" style="margin-right: 0.2222em"></span></span
+              ><span class="katex-base"><span class="katex-strut" style="height: 0.6444em"></span><span class="mord">1</span></span></span
+            ></span
+          >
+          for every natural number
+          <span class="katex"
+            ><span class="katex-mathml"
+              ><math xmlns="http://www.w3.org/1998/Math/MathML"
+                ><semantics
+                  ><mrow><mi>n</mi></mrow
+                  ><annotation encoding="application/x-tex">n</annotation></semantics
+                ></math
+              ></span
+            ><span class="katex-html" aria-hidden="true"
+              ><span class="katex-base"
+                ><span class="katex-strut" style="height: 0.4306em"></span><span class="mord mathnormal">n</span></span
+              ></span
+            ></span
+          >.
+        </p>
+        <ol>
+          <li>Choose <b>+</b> beside the tabs, then <b>Plan a solution</b>. Assign the tab to problem 2.</li>
+          <li>Choose the text tool, click the board, and type <kbd>[]</kbd> and a space to start a checklist.</li>
+          <li>
+            Write your steps, one on each line:
+            <ul class="check">
+              <li>Check the case n = 0.</li>
+              <li>Suppose the formula holds for some n.</li>
+              <li>Add the next power of two to both sides.</li>
+            </ul>
+          </li>
+          <li>Open the <b>…</b> menu and choose <b>Start a proof from the lists</b>.</li>
+        </ol>
+        <figure>
+          <img
+            src="shots/lab-plan.webp"
+            width="1600"
+            height="1000"
+            alt="A whiteboard with the steps of the proof as a checklist, and a drawing of the powers of two as stacks of blocks."
+          />
+        </figure>
+        <h3>Write it up</h3>
+        <ol>
+          <li>Fill in each step in the proof tab, and switch <b>Preview</b> on to see the finished page.</li>
+          <li>Choose <b>Check my proof</b>, and fix what it finds. <span class="key">needs a key</span></li>
+          <li>Choose <b>Export</b>, then <b>PDF</b>.</li>
+        </ol>
+        <details>
+          <summary>Stuck? Show a hint</summary>
+          <p>
+            For
+            <span class="katex"
+              ><span class="katex-mathml"
+                ><math xmlns="http://www.w3.org/1998/Math/MathML"
+                  ><semantics
+                    ><mrow><mi>n</mi><mo>=</mo><mn>0</mn></mrow
+                    ><annotation encoding="application/x-tex">n = 0</annotation></semantics
+                  ></math
+                ></span
+              ><span class="katex-html" aria-hidden="true"
+                ><span class="katex-base"
+                  ><span class="katex-strut" style="height: 0.4306em"></span><span class="mord mathnormal">n</span
+                  ><span class="mspace" style="margin-right: 0.2778em"></span><span class="mrel">=</span
+                  ><span class="mspace" style="margin-right: 0.2778em"></span></span
+                ><span class="katex-base"><span class="katex-strut" style="height: 0.6444em"></span><span class="mord">0</span></span></span
+              ></span
+            >, work out both sides and compare them. For the next step, the left side gains the term
+            <span class="katex"
+              ><span class="katex-mathml"
+                ><math xmlns="http://www.w3.org/1998/Math/MathML"
+                  ><semantics
+                    ><mrow
+                      ><msup
+                        ><mn>2</mn><mrow><mi>n</mi><mo>+</mo><mn>1</mn></mrow></msup
+                      ></mrow
+                    ><annotation encoding="application/x-tex">2^{n+1}</annotation></semantics
+                  ></math
+                ></span
+              ><span class="katex-html" aria-hidden="true"
+                ><span class="katex-base"
+                  ><span class="katex-strut" style="height: 0.8141em"></span
+                  ><span class="mord"
+                    ><span class="mord">2</span
+                    ><span class="msupsub"
+                      ><span class="vlist-t"
+                        ><span class="vlist-r"
+                          ><span class="vlist" style="height: 0.8141em"
+                            ><span style="top: -3.063em; margin-right: 0.05em"
+                              ><span class="pstrut" style="height: 2.7em"></span
+                              ><span class="katex-sizing reset-size6 size3 mtight"
+                                ><span class="mord mtight"
+                                  ><span class="mord mathnormal mtight">n</span><span class="mbin mtight">+</span
+                                  ><span class="mord mtight">1</span></span
+                                ></span
+                              ></span
+                            ></span
+                          ></span
+                        ></span
+                      ></span
+                    ></span
+                  ></span
+                ></span
+              ></span
+            >. By your assumption, the rest of it equals
+            <span class="katex"
+              ><span class="katex-mathml"
+                ><math xmlns="http://www.w3.org/1998/Math/MathML"
+                  ><semantics
+                    ><mrow
+                      ><msup
+                        ><mn>2</mn><mrow><mi>n</mi><mo>+</mo><mn>1</mn></mrow></msup
+                      ><mo>−</mo><mn>1</mn></mrow
+                    ><annotation encoding="application/x-tex">2^{n+1} - 1</annotation></semantics
+                  ></math
+                ></span
+              ><span class="katex-html" aria-hidden="true"
+                ><span class="katex-base"
+                  ><span class="katex-strut" style="height: 0.8974em; vertical-align: -0.0833em"></span
+                  ><span class="mord"
+                    ><span class="mord">2</span
+                    ><span class="msupsub"
+                      ><span class="vlist-t"
+                        ><span class="vlist-r"
+                          ><span class="vlist" style="height: 0.8141em"
+                            ><span style="top: -3.063em; margin-right: 0.05em"
+                              ><span class="pstrut" style="height: 2.7em"></span
+                              ><span class="katex-sizing reset-size6 size3 mtight"
+                                ><span class="mord mtight"
+                                  ><span class="mord mathnormal mtight">n</span><span class="mbin mtight">+</span
+                                  ><span class="mord mtight">1</span></span
+                                ></span
+                              ></span
+                            ></span
+                          ></span
+                        ></span
+                      ></span
+                    ></span
+                  ><span class="mspace" style="margin-right: 0.2222em"></span><span class="mbin">−</span
+                  ><span class="mspace" style="margin-right: 0.2222em"></span></span
+                ><span class="katex-base"><span class="katex-strut" style="height: 0.6444em"></span><span class="mord">1</span></span></span
+              ></span
+            >. What do two copies of
+            <span class="katex"
+              ><span class="katex-mathml"
+                ><math xmlns="http://www.w3.org/1998/Math/MathML"
+                  ><semantics
+                    ><mrow
+                      ><msup
+                        ><mn>2</mn><mrow><mi>n</mi><mo>+</mo><mn>1</mn></mrow></msup
+                      ></mrow
+                    ><annotation encoding="application/x-tex">2^{n+1}</annotation></semantics
+                  ></math
+                ></span
+              ><span class="katex-html" aria-hidden="true"
+                ><span class="katex-base"
+                  ><span class="katex-strut" style="height: 0.8141em"></span
+                  ><span class="mord"
+                    ><span class="mord">2</span
+                    ><span class="msupsub"
+                      ><span class="vlist-t"
+                        ><span class="vlist-r"
+                          ><span class="vlist" style="height: 0.8141em"
+                            ><span style="top: -3.063em; margin-right: 0.05em"
+                              ><span class="pstrut" style="height: 2.7em"></span
+                              ><span class="katex-sizing reset-size6 size3 mtight"
+                                ><span class="mord mtight"
+                                  ><span class="mord mathnormal mtight">n</span><span class="mbin mtight">+</span
+                                  ><span class="mord mtight">1</span></span
+                                ></span
+                              ></span
+                            ></span
+                          ></span
+                        ></span
+                      ></span
+                    ></span
+                  ></span
+                ></span
+              ></span
+            >
+            add up to?
+          </p>
+        </details>
+        <h2 id="what-next">What next</h2>
+        <p>
+          Problem 4 is about an octahedron, so it is a good one for a <a href="graphs.html#3d">3D model</a>. After that,
+          <a href="add-textbooks.html">add a book of your own</a>.
+        </p>
+
+        <nav class="turn" aria-label="Previous and next page">
+          <a href="install.html"><small>Previous</small>Install Fermat</a
+          ><a href="add-textbooks.html"><small>Next</small>Add your textbooks</a>
+        </nav>
+      </main>
+    </div>
+    <footer>
+      <div class="wrap">
+        <p><a href="https://github.com/rishipappu/fermat">Fermat on GitHub</a></p>
+        <p>
+          Screenshots show pages and adapted problems from
+          <a href="https://discrete.openmathbooks.org">Discrete Mathematics: An Open Introduction</a>, 3rd edition, by Oscar Levin, and are
+          shared under the same <a href="https://creativecommons.org/licenses/by-sa/4.0/">CC BY-SA 4.0</a> license. The author isn’t
+          affiliated with Fermat.
+        </p>
+      </div>
+    </footer>
+  </body>
+</html>
