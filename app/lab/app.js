@@ -80,6 +80,7 @@ const App = (() => {
   let reading = false; // the Reader covers the page. A lab can stay open behind it
   $('tolab').onclick = () => home('labs');
   $('toreader').onclick = () => home('books');
+  if (Keys.mac) for (const b of document.querySelectorAll('[title*="(Ctrl+"]')) b.title = b.title.replace('Ctrl+', '⌘');
   $('swap').onclick = (e) => {
     const m = e.target.closest('button')?.dataset.m;
     if (!m || m === menuNow) return;

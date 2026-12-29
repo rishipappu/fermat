@@ -109,7 +109,8 @@
       if (e.key === 'Escape') return wait(null);
       const key = Keys.pressed(e);
       const mine = Fermat.keys.find((k) => k.id === waiting);
-      if (!key || !/^F\d|CmdOrCtrl|Ctrl|Alt/.test(key)) return say('Use Ctrl, Alt or a function key together with another key.', true);
+      if (!key || !/^F\d|CmdOrCtrl|Ctrl|Alt/.test(key))
+        return say(`Use ${Keys.mac ? 'Command, Option' : 'Ctrl, Alt'} or a function key together with another key.`, true);
       if (TAKEN.test(key)) return say(`${Keys.show(key)} is already used for something else. Try another one.`, true);
       const other = Fermat.keys.find(
         (k) => k !== mine && Keys.now(k.id) === key && (k.where === mine.where || k.where === 'Both' || mine.where === 'Both'),

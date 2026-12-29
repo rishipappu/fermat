@@ -100,6 +100,8 @@ test('makes a lab, and keeps it when Fermat closes', async () => {
 
 test('the keyboard can leave the proof editor', async () => {
   const { page } = run;
+  /* in a small window the preview takes the place of the editor */
+  await page.click('#pvb');
   await page.click('#tsrc');
   await page.keyboard.press('End');
   await page.keyboard.press('Enter');
@@ -140,7 +142,7 @@ test('the assistant draws a model and changes it', async () => {
     await page.keyboard.type(text);
     await page.keyboard.press('Enter');
   };
-  await page.keyboard.press('Control+k');
+  await page.keyboard.press('ControlOrMeta+k');
   await say('Show me a wave');
   await page.waitForFunction(() => /Its height is/.test(document.querySelector('#log').textContent));
   assert.equal(await page.textContent('#say'), 'Fermat has answered.');
@@ -180,44 +182,44 @@ test('counts what was used, and stops at the limit that was set', async () => {
   const before = server.calls.length;
   await page.evaluate(() => Chat.ask('One more?'));
   assert.equal(server.calls.length, before);
-  await page.keyboard.press('Control+k');
+  await page.keyboard.press('ControlOrMeta+k');
   await page.waitForSelector('#log >> text=the monthly limit you set');
   await page.locator('#log [data-fix=usage]').last().click();
   await page.fill('#lim-gemini', '');
   await page.press('#lim-gemini', 'Tab');
   await page.waitForFunction(() => !document.querySelector('#used .bad'));
   await done();
-  await page.keyboard.press('Control+k');
+  await page.keyboard.press('ControlOrMeta+k');
 });
 
 test('opens, closes and brings back tabs with the keyboard, also with other keys', async () => {
   const { page } = run;
   const tabs = () => page.locator('#tl .tab').count();
   const before = await tabs();
-  await page.keyboard.press('Control+t');
+  await page.keyboard.press('ControlOrMeta+t');
   assert.equal(await tabs(), before + 1);
-  await page.keyboard.press('Control+w');
+  await page.keyboard.press('ControlOrMeta+w');
   assert.equal(await tabs(), before);
-  await page.keyboard.press('Control+1');
-  await page.keyboard.press('Control+w');
+  await page.keyboard.press('ControlOrMeta+1');
+  await page.keyboard.press('ControlOrMeta+w');
   assert.equal(await tabs(), Math.max(1, before - 1));
-  await page.keyboard.press('Control+Shift+t');
+  await page.keyboard.press('ControlOrMeta+Shift+t');
   assert.equal(await tabs(), before);
   await settings('keys');
   await page.click('#kb-new-tab');
   /* taken by another command, then not a shortcut, then a free one */
-  await page.keyboard.press('Control+w');
+  await page.keyboard.press('ControlOrMeta+w');
   await page.waitForSelector('#keyn >> text=Close the tab');
   await page.keyboard.press('j');
-  await page.waitForSelector('#keyn >> text=Use Ctrl');
+  await page.waitForSelector('#keyn >> text=together with another key');
   await page.keyboard.press('Alt+j');
-  await page.waitForSelector('#keyn >> text=New tab is now Alt+J');
+  await page.waitForSelector(`#keyn >> text=New tab is now ${process.platform === 'darwin' ? '⌥J' : 'Alt+J'}`);
   await done();
-  await page.keyboard.press('Control+t');
+  await page.keyboard.press('ControlOrMeta+t');
   assert.equal(await tabs(), before);
   await page.keyboard.press('Alt+j');
   assert.equal(await tabs(), before + 1);
-  await page.keyboard.press('Control+w');
+  await page.keyboard.press('ControlOrMeta+w');
   const menuKey = () =>
     run.app.evaluate(({ Menu }) => {
       const all = (menu) => menu.items.flatMap((i) => [i, ...(i.submenu ? all(i.submenu) : [])]);
@@ -237,7 +239,7 @@ test('draws new graphs the way the settings say, in degrees too', async () => {
   await page.selectOption('#s-deg', 'true');
   await page.uncheck('[data-pref=grid]');
   await done();
-  await page.keyboard.press('Control+t');
+  await page.keyboard.press('ControlOrMeta+t');
   const now = await page.evaluate(() => {
     const m = Model.cur();
     Model.add('y=\\sin(x)');
@@ -342,7 +344,7 @@ test('keeps books and labs in different folders', async () => {
 
 test('without a graphics card, a slow model gets simpler only while it moves', async () => {
   const { page } = run;
-  await page.keyboard.press('Control+2');
+  await page.keyboard.press('ControlOrMeta+2');
   await model('3d', ['x^2+y^2+z^2=9']);
   assert.match(await page.evaluate(() => Settings.open('about').then(() => document.querySelector('#gpu').textContent)), /did not find/);
   await page.click('#settings [value=ok]');

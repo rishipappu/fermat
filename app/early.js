@@ -72,6 +72,7 @@ const Keys = (() => {
     return [...mods, e.altKey && 'Alt', e.shiftKey && 'Shift', key].filter(Boolean).join('+');
   }
   return {
+    mac,
     now,
     pressed,
     match: (e, id) => pressed(e) === now(id),
