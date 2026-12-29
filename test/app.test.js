@@ -1062,7 +1062,8 @@ test('shows the equations of a highlighted passage, and the place label only whe
     assert.match(await page.textContent('.quote'), /Suppose that[\s\S]*holds here/);
 
     const shown = () => page.evaluate(() => +getComputedStyle(document.querySelector('#here')).opacity > 0.5);
-    await page.locator('#view').hover({ position: { x: 100, y: 200 } });
+    /* at the edge, away from the menu beside the passage */
+    await page.locator('#view').hover({ position: { x: 8, y: 8 } });
     await page.mouse.wheel(0, 900);
     await page.waitForTimeout(250);
     assert.equal(await shown(), false);
