@@ -15,13 +15,15 @@ const Lib = (() => {
     naming = null /* the folder being renamed */,
     only = null /* the one folder that is shown, or null for all of them */,
     closed = new Set(store.get('closed') || []) /* folders whose textbooks are folded away */,
-    popup = { mode: 'add', items: [] } /* what the pop-up is open for: 'add', 'move' or 'new' */,
+    popup = { mode: 'add', items: [] } /* what the pop-up is open for: 'add' or 'move' */,
     root = '',
     trouble = '' /* why the library cannot be listed */,
     back = null /* takes back the last move */,
     run = 0;
   pdfjsLib.GlobalWorkerOptions.workerSrc = 'vendor/pdfjs/pdf.worker.min.mjs';
   let edits = store.get(KEY) || {};
+  let isListed;
+  const listed = new Promise((r) => (isListed = r));
 
   /* read a file in slices, so a large PDF is not loaded whole */
   class Slices extends pdfjsLib.PDFDataRangeTransport {
@@ -130,6 +132,7 @@ const Lib = (() => {
       t = pdfjsLib.getDocument({
         worker: engine(k),
         range,
+        enableHWA: Gpu.on,
         length: f.size,
         disableAutoFetch: true,
         disableStream: true,
@@ -138,6 +141,8 @@ const Lib = (() => {
         standardFontDataUrl: V + 'standard_fonts/',
         wasmUrl: V + 'wasm/',
         iccUrl: V + 'iccs/',
+        /* the names of a book's fonts tell letters in equations from letters in words */
+        fontExtraProperties: k === 'read',
       });
     range.lost = () => t.destroy().catch(() => {});
     return t;
@@ -277,6 +282,56 @@ const Lib = (() => {
     }
   }
 
+  /* the thin horizontal lines on a page, which are fraction bars and the tops of roots */
+  function ruled(ops, v) {
+    const { OPS, Util } = pdfjsLib,
+      saved = [],
+      out = [];
+    let m = v.transform;
+    ops.fnArray.forEach((f, i) => {
+      const a = ops.argsArray[i];
+      if (f === OPS.save) saved.push(m);
+      else if (f === OPS.restore) m = saved.pop() || m;
+      else if (f === OPS.transform) m = Util.transform(m, a);
+      else if (f === OPS.constructPath || f === OPS.paintSolidColorImageMask) {
+        const b = f === OPS.constructPath ? a[2] : [0, 0, 1, 1];
+        if (!b) return;
+        const [x0, x1] = [m[0] * b[0] + m[2] * b[1], m[0] * b[2] + m[2] * b[3]].map((x) => x + m[4]).sort((p, q) => p - q),
+          [y0, y1] = [m[1] * b[0] + m[3] * b[1], m[1] * b[2] + m[3] * b[3]].map((y) => y + m[5]);
+        if (Math.abs(y1 - y0) < 1.2 && x1 - x0 > 2) out.push({ x: x0, r: x1, y: (y0 + y1) / 2 });
+      }
+    });
+    return out;
+  }
+  const LIGATURES = { ﬁ: 'fi', ﬂ: 'fl', ﬀ: 'ff', ﬃ: 'ffi', ﬄ: 'ffl' };
+  /* the pieces of text on a page, joined into lines. Each line keeps the pieces it was made from */
+  function grouped(items, v) {
+    const L = [];
+    let l = null;
+    for (const i of items) {
+      if (!i.str) continue;
+      const t = pdfjsLib.Util.transform(v.transform, i.transform),
+        h = Math.hypot(t[2], t[3]),
+        x = t[4],
+        y = t[5];
+      if (!h || x < -1 || y < 0 || x > v.width || y > v.height || Math.abs(t[1]) > 0.1 * h) continue;
+      const piece = { s: i.str, x, r: x + i.width, y, h, f: i.fontName };
+      if (l && Math.abs(y - l.y) < 0.6 * Math.max(h, l.h) && x >= l.r - 0.35 * l.h && x - l.r < 2.5 * l.h) {
+        if (i.str.trim()) {
+          if (x - l.r > 0.16 * l.h && !/\s$/.test(l.s) && !/^\s/.test(i.str)) l.s += ' ';
+          l.parts.push({ ...piece, at: l.s.length });
+          l.s += i.str;
+          l.r = x + i.width;
+        } else l.s += l.s.endsWith(' ') ? '' : ' ';
+        if (h > l.h) {
+          l.h = h;
+          l.y = y;
+        }
+      } else if (i.str.trim()) L.push((l = { x, y, h, r: x + i.width, s: i.str, f: i.fontName, parts: [{ ...piece, at: 0 }] }));
+    }
+    return L;
+  }
+
   /* a PDF in the shape the reader expects */
   async function openPdf(it) {
     const task = ready(it),
@@ -344,33 +399,59 @@ const Lib = (() => {
       if (b.pages[p]) return b.pages[p];
       const g = await d.getPage(p),
         v = g.getViewport({ scale: 1 }),
-        L = [];
-      let l = null;
-      for (const i of (await g.getTextContent()).items) {
-        if (!i.str) continue;
-        const t = pdfjsLib.Util.transform(v.transform, i.transform),
-          h = Math.hypot(t[2], t[3]),
-          x = t[4],
-          y = t[5];
-        if (!h || x < -1 || y < 0 || x > v.width || y > v.height || Math.abs(t[1]) > 0.1 * h) continue;
-        if (l && Math.abs(y - l.y) < 0.6 * Math.max(h, l.h) && x >= l.r - 0.35 * l.h && x - l.r < 2.5 * l.h) {
-          if (i.str.trim()) {
-            if (x - l.r > 0.16 * l.h && !/\s$/.test(l.s) && !/^\s/.test(i.str)) l.s += ' ';
-            l.s += i.str;
-            l.r = x + i.width;
-          } else l.s += l.s.endsWith(' ') ? '' : ' ';
-          if (h > l.h) {
-            l.h = h;
-            l.y = y;
-          }
-        } else if (i.str.trim()) L.push((l = { x, y, h, r: x + i.width, s: i.str, f: i.fontName }));
-      }
+        L = grouped((await g.getTextContent()).items, v);
       return (b.pages[p] = L.map((l) =>
         [(l.x / v.width) * 100, ((l.y - l.h * 0.78) / v.height) * 100, ((l.r - l.x) / v.width) * 100, (l.h / v.height) * 100]
           .map((n) => +n.toFixed(2))
-          .concat(l.s.trim().replace(/ﬁ/g, 'fi').replace(/ﬂ/g, 'fl').replace(/ﬀ/g, 'ff').replace(/ﬃ/g, 'ffi').replace(/ﬄ/g, 'ffl'), l.f),
+          .concat(
+            l.s.trim().replace(/[ﬀ-ﬄ]/g, (c) => LIGATURES[c]),
+            l.f,
+          ),
       ));
     });
+    /* the letters of a selection on one page, with their places and fonts, and the lines drawn on the page. picked holds
+       [line, from, to] for each line of text */
+    b.letters = async (p, picked) => {
+      const g = await d.getPage(p),
+        v = g.getViewport({ scale: 1 }),
+        [text, ops] = await Promise.all([g.getTextContent(), g.getOperatorList()]),
+        L = grouped(text.items, v),
+        name = (f) => {
+          try {
+            return g.commonObjs.get(f).name || '';
+          } catch {
+            return '';
+          }
+        },
+        pieces = [];
+      for (const [i, from, to] of picked) {
+        const l = L[i];
+        if (!l) continue;
+        /* the reader's text is trimmed, and has two or three letters where the page has one joined letter */
+        let at = 0;
+        const place = [],
+          lead = l.s.length - l.s.trimStart().length;
+        [...l.s.trim()].forEach((c) => {
+          for (let k = 0; k < c.length; k++) place.push(at);
+          at += (LIGATURES[c] || c).length;
+        });
+        for (const q of l.parts) {
+          let s = '',
+            a = -1,
+            z = 0;
+          for (let k = 0; k < q.s.length; k++) {
+            const w = place[q.at + k - lead];
+            if (w === undefined || w < from || w >= to) continue;
+            s += LIGATURES[q.s[k]] || q.s[k];
+            if (a < 0) a = k;
+            z = k + 1;
+          }
+          const w = (q.r - q.x) / q.s.length;
+          if (s) pieces.push({ s, x: q.x + a * w, r: q.x + z * w, y: q.y, h: q.h, font: name(q.f) });
+        }
+      }
+      return { pieces, rules: ruled(ops, v) };
+    };
     b.draw = async (p, c, w, job = {}) => {
       const g = await d.getPage(p),
         v = g.getViewport({ scale: 1 }),
@@ -422,6 +503,89 @@ const Lib = (() => {
       park(it.id, task);
     };
     return b;
+  }
+
+  /* the text of a whole book, from what was read before or from the PDF */
+  async function whole(it) {
+    const [text, info] = await Promise.all([stored('text|' + it.id), stored(it.id)]);
+    if (text?.pages && info) return { pages: text.pages, toc: info.toc || [], label: (p) => info.labels?.[p - 1] || String(p) };
+    const b = await openPdf(it);
+    b.begin();
+    const toc = (await b.late) || b.toc;
+    await b.index(() => {}, { fast: () => true });
+    b.close();
+    return { pages: b.pages, toc, label: b.label };
+  }
+  /* the places in all textbooks that are most about some words. The first words count most */
+  async function search(terms, tell = () => {}) {
+    const flat = (s) => s.toLowerCase().replace(/[’‘]/g, "'").replace(/\s+/g, ' ');
+    const list = terms
+      .map((t) => flat(String(t)).match(/[\p{L}\d']{2,}/gu) || [])
+      .filter((ws) => ws.length)
+      .slice(0, 8)
+      .map((ws, i) => {
+        const stems = ws.map((w) =>
+            w.replace(/(?:ings?|es|s|ed)$/, (e) => (w.length - e.length > 3 ? '' : e)).replace(/[.*+?^${}()|[\]\\]/g, '\\$&'),
+          ),
+          part = stems.map((s) => `(?<![\\p{L}])${s}[\\p{L}']*`);
+        return { w: 1 / (1 + i * 0.3), all: new RegExp(part.join('[^\\p{L}]{1,3}'), 'gu'), each: part.map((p) => new RegExp(p, 'u')) };
+      });
+    const hits = [],
+      books = items.filter((i) => !i.bad);
+    let n = 0;
+    for (const it of books) {
+      tell(books.length > 1 ? `Looking in your textbooks, ${++n} of ${books.length}` : 'Looking in your textbook');
+      let b;
+      try {
+        b = await whole(it);
+      } catch {
+        continue;
+      }
+      const toc = b.toc.length ? b.toc : (store.get('outlines') || {})[it.id]?.toc || [],
+        first = toc.length ? Math.min(...toc.filter((t) => /\d/.test(t[1])).map((t) => t[2]), Infinity) : 1;
+      for (const [k, lines] of Object.entries(b.pages)) {
+        const p = +k,
+          text = flat(lines.map((l) => l[4]).join(' ')),
+          /* what the page belongs to: headings on it, or the last one before it */
+          here = toc.filter((t) => t[2] === p),
+          under = toc.filter((t) => t[2] < p).at(-1);
+        let score = 0,
+          top = null,
+          head = null;
+        for (const t of list) {
+          const c = text.match(t.all)?.length || 0;
+          let s = c ? 4 + Math.min(4, c - 1) * 0.6 : t.each.length > 1 && t.each.every((r) => r.test(text)) ? 1.2 : 0;
+          for (const h of here) {
+            const name = flat(h[1]),
+              k = name.match(t.all) ? 9 : t.each.length > 1 && t.each.every((r) => r.test(name)) ? 5 : 0;
+            if (k) s += k;
+            if (k && k * t.w >= (head?.[1] || 0)) head = [h, k * t.w];
+          }
+          if (s && !top) top = t;
+          score += s * t.w;
+        }
+        /* a table of contents or an index names everything */
+        if (p < first || lines.filter((l) => /(?:\. ?){6}/.test(l[4])).length > 3) score *= 0.15;
+        if (score < 2) continue;
+        const bare = (s) => flat(s).replace(/[^\p{L}]/gu, ''),
+          line =
+            (head && lines.find((l) => l[4].length < 120 && bare(l[4]).endsWith(bare(head[0][1])))) ||
+            lines.find((l) => flat(l[4]).match(top.all)) ||
+            lines.find((l) => top.each.some((r) => r.test(flat(l[4])))),
+          above = here
+            .filter((h) => {
+              const at = lines.find((l) => bare(l[4]).endsWith(bare(h[1])));
+              return at && line && at[1] <= line[1] + 0.5;
+            })
+            .at(-1);
+        hits.push({ it, page: p, label: b.label(p), score, section: (head?.[0] || above || under)?.[1] || '', line });
+      }
+    }
+    hits.sort((a, b) => b.score - a.score);
+    const seen = new Set();
+    return hits
+      .filter((h) => h.score >= hits[0].score * 0.14 && !seen.has(h.it.id + h.section) && seen.add(h.it.id + h.section))
+      .slice(0, 6);
   }
 
   /* the list */
@@ -540,6 +704,11 @@ const Lib = (() => {
     $('nr').onclick = () => go(it);
     drawNotes();
   }
+  const labCount = (n) => {
+    const now = api.labs(),
+      c = (n.labs || []).filter((l) => !now || now.some((x) => x.id === l.id)).length;
+    return c ? `, ${c} ${c === 1 ? 'lab' : 'labs'}` : '';
+  };
   function drawNotes() {
     const all = api.notes(showing.id),
       q = $('nq').value.trim().toLowerCase(),
@@ -573,12 +742,13 @@ const Lib = (() => {
               k = Math.max(0, Math.min(...ws.map((w) => at.toLowerCase().indexOf(w)).filter((i) => i >= 0), 1e9)),
               from = k < 1e9 && k > 50 ? k - 40 : 0;
             h = (from ? '…' : '') + mark(at.slice(from, from + 220));
-          } else {
+          } else if (n.show) h = api.rich(Equations.cut(t, 260));
+          else {
             t = t.length > 260 ? t.slice(0, 260) + '…' : t;
             if (t.split('$').length % 2 === 0) t = t.slice(0, t.lastIndexOf('$')) + '…';
             h = api.md(t);
           }
-          return `<button class="nn" data-n="${esc(n.id)}"><b>${mark(n.name || 'Untitled note')}</b><span>${h}</span><small>Page ${esc(n.pl)}${n.sec ? ', ' + mark(n.sec) : ''}</small></button>`;
+          return `<button class="nn" data-n="${esc(n.id)}"><b>${q ? mark(Equations.bare(n.name || '')) : api.rich(n.name || 'Untitled note')}</b><span>${h}</span><small>Page ${esc(n.pl)}${n.sec ? ', ' + mark(n.sec) : ''}${labCount(n)}</small></button>`;
         })
         .join('') ||
       `<p class="nf">${all.length ? 'No notes match that search.' : 'No notes in this book yet. Open it, ask a question, then choose Save note.'}</p>`;
@@ -659,7 +829,6 @@ const Lib = (() => {
     }));
     root = found.root;
     trouble = found.problem;
-    $('kept').querySelector('span').textContent = root || '';
     if (!root) hello();
     delete $('lm').dataset.done;
     items = found.folders
@@ -740,34 +909,37 @@ const Lib = (() => {
   const sectionOf = (id) => [...$('bl').querySelectorAll('.fo')].find((e) => e.dataset.id === id);
   const focusFolder = (id) => sectionOf(id)?.querySelector('[data-f=menu]')?.focus();
 
-  /* the pop-up that adds, moves and makes folders */
+  /* the pop-up that adds and moves textbooks, and makes folders */
   const WORDS = {
     add: ['Add a folder or textbook', 'Move to library'],
     move: ['Move to a folder', 'Move textbook'],
-    new: ['Make an empty folder', 'Make folder'],
   };
   function openPopup(mode, move = null) {
-    popup = { mode, move, items: popup.mode === 'add' && mode === 'add' && $('adding').open ? popup.items : [] };
-    [$('adh').textContent, $('ado').textContent] = WORDS[mode];
+    popup = { mode, move, items: [] };
+    $('adh').textContent = WORDS[mode][0];
     $('adb').textContent = move ? move.it.title : '';
-    $('adf').innerHTML = '';
+    $('adf').innerHTML = `<option value="${NEW}">${svg('M12 5v14M5 12h14')}New Folder</option>`;
     for (const f of folders) if (f.id && f !== move?.from) $('adf').add(new Option(f.name, f.id));
     if (move?.from.id !== '') $('adf').add(new Option('No folder', ''));
-    $('adf').add(new Option('New folder', NEW));
+    /* a new folder is the first choice, but is only made when it is asked for */
+    $('adf').selectedIndex = 1;
     $('adt').value = $('ade').textContent = '';
     drawPopup();
     if (!$('adding').open) $('adding').showModal();
-    $({ add: 'bf', move: 'adf', new: 'adt' }[mode]).focus();
+    $(mode === 'add' ? 'bf' : 'adf').focus();
   }
+  const TAKEN = 'Your labs are kept in that folder. Choose another one for your books.';
   const UNSAFE = 'That folder is part of Fermat, and is emptied when Fermat is updated or removed. Choose another one.';
   const pdfs = (n) => (n === 1 ? '1 PDF' : `${n} PDFs`);
   function drawPopup() {
     const { mode, items } = popup,
       loose = items.filter((i) => !i.folder).length,
-      asks = mode === 'move' || loose > 0,
-      fresh = mode === 'new' || (asks && $('adf').value === NEW);
+      /* folders that are added keep their own name, so there is nothing to ask when only they are on the list */
+      asks = mode === 'move' || loose > 0 || !items.length,
+      fresh = asks && $('adf').value === NEW,
+      empty = mode === 'add' && !items.length;
     $('adb').hidden = mode !== 'move';
-    $('adz').hidden = $('adl').hidden = $('adx').hidden = mode !== 'add';
+    $('adz').hidden = $('adl').hidden = mode !== 'add';
     $('adz').classList.toggle('small', items.length > 0);
     $('adl').innerHTML = items
       .map(
@@ -776,16 +948,16 @@ const Lib = (() => {
       )
       .join('');
     $('adw').hidden = !asks;
-    $('adq').textContent = mode === 'move' ? 'Folder' : loose === 1 ? 'Folder for the PDF' : `Folder for the ${loose} PDFs`;
     $('adn').hidden = !fresh;
     $('adt').required = fresh;
     $('adk').textContent =
-      mode === 'add'
-        ? `Fermat moves the PDFs into ${root}, so they are no longer where they are now. Nothing is copied, and any other files stay where they are.`
-        : mode === 'new'
+      mode === 'move'
+        ? ''
+        : empty && fresh
           ? `The folder is made in ${root}.`
-          : '';
-    $('ado').disabled = mode === 'add' && !items.length;
+          : `Fermat moves the PDFs into ${root}, so they are no longer where they are now. Nothing is copied, and any other files stay where they are.`;
+    $('ado').textContent = empty && fresh ? 'Make folder' : WORDS[mode][1];
+    $('ado').disabled = empty && !fresh;
   }
   async function offer(asked) {
     const { items, skipped } = await asked;
@@ -803,16 +975,14 @@ const Lib = (() => {
     if (mode === 'add') $('ado').textContent = 'Moving…';
     try {
       if (mode === 'move') await moveBook(move.it, move.from, to);
-      else
-        reveal(await (mode === 'new' ? Fermat.library.createFolder(name) : Fermat.library.add({ keys: items.map((i) => i.key), ...to })));
+      else reveal(await (!items.length ? Fermat.library.createFolder(name) : Fermat.library.add({ keys: items.map((i) => i.key), ...to })));
       $('adding').close();
     } catch (error) {
       console.warn(error);
       $('ade').textContent = 'That did not work. Check that there is enough space, and that no other program is using the file.';
       Fermat.library.list().then(list);
     }
-    $('ado').textContent = WORDS[mode][1];
-    $('ado').disabled = false;
+    drawPopup();
   }
 
   /* changes to books. A file can get another name on the way, and what was saved for it follows */
@@ -872,6 +1042,7 @@ const Lib = (() => {
     $('lub').hidden = !undo;
     $('lu').querySelector('span').textContent = text;
     if (undo) $('lub').focus();
+    fade($('lu'));
   }
   const removeBook = (it, f) =>
     ask(`Remove ${it.title}?`, `The PDF moves to the ${BIN}, so you can still get it back from there. Fermat keeps your notes.`, async () =>
@@ -1000,7 +1171,10 @@ const Lib = (() => {
       setView(b.dataset.v);
     };
     draw();
-    Fermat.library.list().then(list);
+    Fermat.library.list().then((l) => {
+      list(l);
+      isListed();
+    });
     /* files can be added or removed while the app is open */
     addEventListener('focus', async () => {
       if ($('lib').hidden) return;
@@ -1008,9 +1182,8 @@ const Lib = (() => {
       if (f.changed) list(f);
     });
     $('add').onclick = () => openPopup('add');
-    $('bf').onclick = () => offer(Fermat.library.pickFolder());
-    $('b1').onclick = () => offer(Fermat.library.pickBooks());
-    $('adx').onclick = () => openPopup('new');
+    /* the whole box opens the folder picker, apart from the button for single PDFs */
+    $('adz').onclick = (e) => offer(e.target.closest('#b1') ? Fermat.library.pickBooks() : Fermat.library.pickFolder());
     $('adl').onclick = (e) => {
       const b = e.target.closest('[data-k]');
       if (!b) return;
@@ -1054,15 +1227,8 @@ const Lib = (() => {
     });
     $('hec').onclick = async () => {
       const now = await Fermat.library.pickRoot();
-      $('hee').textContent = now?.unsafe ? UNSAFE : '';
+      $('hee').textContent = now?.unsafe ? UNSAFE : now?.taken ? TAKEN : '';
       if (now) drawHello(now);
-    };
-    $('plo').onclick = () =>
-      Fermat.library.openFolder('').then((problem) => ($('keptn').textContent = problem ? Lib.cannotOpen('your books folder', FILES) : ''));
-    $('plc').onclick = async () => {
-      const now = await Fermat.library.pickRoot();
-      $('keptn').textContent = now?.unsafe ? UNSAFE : '';
-      if (now && !now.unsafe) list(await Fermat.library.start());
     };
     $('lux').onclick = () => ($('lu').hidden = true);
     $('lub').onclick = () => {
@@ -1169,7 +1335,15 @@ const Lib = (() => {
   return {
     start,
     open: openPdf,
+    search,
+    find: (id) => items.find((i) => i.id === id && !i.bad),
+    ready: () => listed,
     add: () => openPopup('add'),
+    /* the books folder was changed in the settings */
+    async reload() {
+      if ($('hello').open) $('hello').close();
+      list(await Fermat.library.list());
+    },
     say: (t) => msg(t),
     cannotOpen: (name) => `Fermat could not open ${name}. It may have been moved, renamed or disconnected.`,
     refresh: () => {

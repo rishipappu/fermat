@@ -1,0 +1,499 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <title>Fermat Lab</title>
+    <link rel="icon" href="../icon.svg" type="image/svg+xml" />
+    <meta name="viewport" content="width=device-width,initial-scale=1" />
+    <meta
+      http-equiv="Content-Security-Policy"
+      content="default-src 'none'; script-src 'self' 'wasm-unsafe-eval'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; font-src 'self' data:; connect-src 'self'; frame-src 'self'; worker-src 'self' blob:; form-action 'none'; base-uri 'none'"
+    />
+    <link rel="stylesheet" href="../vendor/fonts.css" />
+    <link rel="stylesheet" href="../vendor/fonts-code.css" />
+    <link rel="stylesheet" href="../vendor/katex/katex.min.css" />
+    <script src="../early.js"></script>
+    <link rel="stylesheet" href="../themes.css" />
+    <link rel="stylesheet" href="style.css" />
+    <link rel="stylesheet" href="app.css" />
+  </head>
+  <body>
+    <main id="start" hidden>
+      <section id="win" aria-labelledby="wh">
+        <h1 id="wh">What would you like to open?</h1>
+        <div id="pick">
+          <button id="toreader">
+            <svg viewBox="0 0 240 150" aria-hidden="true">
+              <rect width="240" height="150" fill="#e8dfe1" />
+              <rect width="52" height="150" fill="#641329" />
+              <g fill="#f0c4cd">
+                <rect x="10" y="18" width="30" height="5" rx="2" />
+                <rect x="10" y="32" width="24" height="5" rx="2" />
+                <rect x="10" y="60" width="28" height="5" rx="2" />
+                <rect x="10" y="74" width="20" height="5" rx="2" />
+              </g>
+              <rect x="6" y="43" width="40" height="11" rx="3" fill="#fde3e8" />
+              <rect x="68" y="14" width="100" height="150" fill="#fff" />
+              <g fill="#6d5059">
+                <rect x="80" y="28" width="46" height="6" rx="2" fill="#26111a" />
+                <rect x="80" y="44" width="76" height="3" />
+                <rect x="80" y="52" width="70" height="3" />
+                <rect x="80" y="100" width="76" height="3" />
+                <rect x="80" y="108" width="64" height="3" />
+                <rect x="80" y="116" width="72" height="3" />
+                <rect x="80" y="124" width="40" height="3" />
+              </g>
+              <rect x="77" y="62" width="82" height="28" fill="#ffe466" />
+              <g fill="#26111a">
+                <rect x="80" y="67" width="76" height="3" />
+                <rect x="80" y="75" width="72" height="3" />
+                <rect x="80" y="83" width="50" height="3" />
+              </g>
+              <rect x="184" width="56" height="150" fill="#fff" />
+              <rect x="192" y="16" width="40" height="20" rx="3" fill="#fff3b0" />
+              <g fill="#dfcfd3">
+                <rect x="192" y="46" width="40" height="4" />
+                <rect x="192" y="55" width="34" height="4" />
+                <rect x="192" y="64" width="38" height="4" />
+              </g>
+              <rect x="192" y="124" width="40" height="14" rx="4" fill="none" stroke="#93727c" />
+            </svg>
+            <b>Reader</b><span>Read a textbook, highlight passages and ask about them.</span>
+          </button>
+          <button id="tolab">
+            <canvas id="wave" aria-hidden="true"></canvas><b>Lab</b><span>Work on homework with graphs, a whiteboard and proofs.</span>
+          </button>
+        </div>
+        <p id="newto">New to Fermat? <button id="learn" class="pl">Take the tutorial</button> with a sample textbook.</p>
+      </section>
+    </main>
+
+    <div id="app" hidden>
+      <header id="bar">
+        <div id="swap" role="group" aria-label="Reader or Lab">
+          <i aria-hidden="true"></i
+          ><button data-m="books">
+            <svg viewBox="0 0 24 24" aria-hidden="true">
+              <path
+                d="M12 6.500C10 5 7 4.500 3.500 4.500v13.500c3.500 0 6.500.5 8.500 2 2-1.500 5-2 8.500-2V4.500C17 4.500 14 5 12 6.500zM12 6.500V20"
+              /></svg
+            >Reader</button
+          ><button data-m="labs">
+            <svg viewBox="0 0 24 24" aria-hidden="true">
+              <path d="M9 3h6M10 3v6l-5.500 9.500A1.700 1.700 0 0 0 6 21h12a1.700 1.700 0 0 0 1.500-2.500L14 9V3M7.500 15h9" /></svg
+            >Lab
+          </button>
+        </div>
+        <button id="back" class="lk" aria-label="Back to your labs">
+          <svg viewBox="0 0 24 24"><path d="M15 5l-7 7 7 7" /></svg><span>Labs</span>
+        </button>
+        <button id="torb" class="lk">
+          <svg viewBox="0 0 24 24" aria-hidden="true">
+            <path
+              d="M12 6.500C10 5 7 4.500 3.500 4.500v13.500c3.500 0 6.500.5 8.500 2 2-1.500 5-2 8.500-2V4.500C17 4.500 14 5 12 6.500zM12 6.500V20"
+            /></svg
+          ><span>Reader</span>
+        </button>
+        <div id="bt">
+          <div><b id="bn" role="heading" aria-level="1"></b><time id="ls"></time></div>
+          <span id="bd"></span>
+        </div>
+        <button id="openf" class="act alt">
+          <svg viewBox="0 0 24 24" aria-hidden="true">
+            <path d="M3.500 18.500v-13h6l2 2.500h7.500v3M3.500 18.500l3-7.500h15l-3 7.500z" /></svg
+          >Open a lab file</button
+        ><button id="new" class="act">
+          <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 5v14M5 12h14" /></svg>New lab</button
+        ><button id="addbook" class="act">
+          <svg viewBox="0 0 24 24"><path d="M12 5v14M5 12h14" /></svg>Add a folder or textbook
+        </button>
+        <div id="labbar">
+          <button id="det" class="ib" aria-label="Edit title and description" title="Edit title and description">
+            <svg viewBox="0 0 24 24"><path d="M4 20l1-5L16.500 3.500l4 4L9 19z M14 6l4 4" /></svg></button
+          ><button id="save" class="ib">
+            <svg viewBox="0 0 24 24"><path d="M5 4h11l4 4v12H4V5a1 1 0 0 1 1-1zM8 4v5h7V4M7.500 20v-6.500h9V20" /></svg>
+          </button>
+          <div id="cols" role="group" aria-label="Columns to show">
+            <button data-c="doc" title="Document">
+              <svg viewBox="0 0 24 24">
+                <rect class="f" x="2" y="4" width="9" height="16" />
+                <rect x="2" y="4" width="20" height="16" rx="2" /></svg
+              ><span>Document</span></button
+            ><button data-c="work" title="Work">
+              <svg viewBox="0 0 24 24">
+                <rect class="f" x="13" y="4" width="9" height="16" />
+                <rect x="2" y="4" width="20" height="16" rx="2" /></svg
+              ><span>Work</span>
+            </button>
+          </div>
+          <button id="ask" aria-expanded="false" aria-controls="talk" title="Ask Fermat">
+            <svg viewBox="0 0 24 24"><path d="M4 5h16v11H11l-4 4v-4H4z" /></svg><span>Ask</span><i></i>
+          </button>
+        </div>
+        <button id="aa" class="ib" title="Switch between serif and sans" aria-label="Switch between serif and sans">Aa</button>
+        <button id="th" class="ib">
+          <svg viewBox="0 0 24 24">
+            <path class="moon" d="M20 14.500A8 8 0 0 1 9.500 4 8 8 0 1 0 20 14.500z" />
+            <g class="sun">
+              <circle cx="12" cy="12" r="4" />
+              <path
+                d="M12 3v2M12 19v2M3 12h2M19 12h2M5.600 5.600l1.500 1.500M16.900 16.900l1.500 1.500M18.400 5.600l-1.500 1.500M7.100 16.900l-1.500 1.500"
+              />
+            </g>
+          </svg>
+        </button>
+        <button id="tutb" class="ib" title="Learn Fermat" aria-label="Learn Fermat">
+          <svg viewBox="0 0 24 24">
+            <circle cx="12" cy="12" r="9" />
+            <path d="M9.500 9.500a2.500 2.500 0 1 1 3.600 2.300c-.8.400-1.100.900-1.100 1.700M12 16.700v.100" />
+          </svg>
+        </button>
+        <button id="set" class="ib set" title="Settings" aria-label="Settings">
+          <svg viewBox="0 0 24 24">
+            <path d="M4 7h9M19 7h1M4 17h1M11 17h9" />
+            <circle cx="16" cy="7" r="2.600" />
+            <circle cx="8" cy="17" r="2.600" />
+          </svg>
+        </button>
+        <button id="net" class="ib"><i></i></button>
+      </header>
+
+      <main id="home" aria-label="Labs">
+        <nav id="hfl" aria-label="Folders"></nav>
+        <div id="hlb">
+          <div id="hlh">
+            <h1 class="sr">Your labs</h1>
+            <label class="sr" for="hq">Search labs and folders</label
+            ><input id="hq" type="search" placeholder="Search labs and folders" autocomplete="off" /><button id="hfold" class="gh"></button
+            ><label class="sr" for="hsort">Sort by</label
+            ><select id="hsort">
+              <option value="saved">Last saved first</option>
+              <option value="title">Sort by title</option>
+              <option value="new">Newest first</option>
+            </select>
+            <div id="hvw" role="group" aria-label="Show labs as">
+              <button data-v="list" aria-label="List view" title="List view">
+                <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 6h11M9 12h11M9 18h11M4 6h.010M4 12h.010M4 18h.010" /></svg></button
+              ><button data-v="grid" aria-label="Grid view" title="Grid view">
+                <svg viewBox="0 0 24 24" aria-hidden="true">
+                  <rect x="4" y="4" width="6.500" height="6.500" rx="1" />
+                  <rect x="13.500" y="4" width="6.500" height="6.500" rx="1" />
+                  <rect x="4" y="13.500" width="6.500" height="6.500" rx="1" />
+                  <rect x="13.500" y="13.500" width="6.500" height="6.500" rx="1" />
+                </svg>
+              </button>
+            </div>
+          </div>
+          <div id="hbl"></div>
+          <p id="hm" role="status"></p>
+        </div>
+      </main>
+      <iframe id="rd" title="Reader" class="off"></iframe>
+      <div id="look0" role="status" hidden>
+        <span></span
+        ><button class="ib" aria-label="Stop looking" title="Stop looking">
+          <svg viewBox="0 0 24 24"><path d="M7 7l10 10M17 7L7 17" /></svg>
+        </button>
+      </div>
+
+      <div id="lab" role="main" aria-label="Lab" hidden>
+        <section id="doc" aria-label="Document">
+          <div id="dh" role="toolbar" aria-label="Problem"></div>
+          <div id="dfind" role="search" hidden>
+            <label class="sr" for="dfq">Find in the document</label
+            ><input id="dfq" type="search" autocomplete="off" placeholder="Find" /><span id="dfn" role="status"></span
+            ><button class="ib" data-d="-1" aria-label="Previous match" title="Previous match">
+              <svg viewBox="0 0 24 24"><path d="M6 15l6-6 6 6" /></svg></button
+            ><button class="ib" data-d="1" aria-label="Next match" title="Next match">
+              <svg viewBox="0 0 24 24"><path d="M6 9l6 6 6-6" /></svg></button
+            ><button class="ib" aria-label="Close" title="Close">
+              <svg viewBox="0 0 24 24"><path d="M7 7l10 10M17 7L7 17" /></svg>
+            </button>
+          </div>
+          <div id="dv">
+            <div id="page" role="region" tabindex="0" aria-label="Text of the document"><div id="pin"></div></div>
+            <div id="rail">
+              <div id="trk">
+                <i id="past"></i>
+                <div
+                  id="knob"
+                  role="scrollbar"
+                  tabindex="0"
+                  aria-controls="page"
+                  aria-orientation="vertical"
+                  aria-label="Scroll the document"
+                  aria-valuemin="0"
+                  aria-valuemax="100"
+                ></div>
+              </div>
+            </div>
+          </div>
+        </section>
+        <section id="work" aria-label="Work">
+          <div id="tabs">
+            <div id="tl"></div>
+            <button class="ib" id="add" aria-label="Open a new tab" title="New tab">
+              <svg viewBox="0 0 24 24"><path d="M12 5v14M5 12h14" /></svg></button
+            ><span class="gap"></span
+            ><button id="asg" aria-haspopup="dialog">
+              <span></span><svg viewBox="0 0 24 24"><path d="M7 10l5 5 5-5" /></svg>
+            </button>
+          </div>
+          <div id="m-new" class="pane" hidden></div>
+          <div id="m-model" class="pane" hidden>
+            <div id="ml"></div>
+            <div id="gw">
+              <section id="xp" aria-label="Expressions">
+                <div id="xt" role="toolbar" aria-label="Expression list">
+                  <button class="ib" data-t="plus" aria-label="Add an item" title="Add an item" aria-haspopup="menu">
+                    <svg viewBox="0 0 24 24"><path d="M12 5v14M5 12h14" /></svg></button
+                  ><span class="gap"></span>
+                  <button class="ib" data-t="undo" aria-label="Undo" title="Undo (Ctrl+Z)">
+                    <svg viewBox="0 0 24 24"><path d="M9 5L4 10l5 5M4 10h10a6 6 0 0 1 0 11h-3" /></svg></button
+                  ><button class="ib" data-t="redo" aria-label="Redo" title="Redo (Ctrl+Y)">
+                    <svg viewBox="0 0 24 24"><path d="M15 5l5 5-5 5M20 10H10a6 6 0 0 0 0 11h3" /></svg></button
+                  ><span class="gap"></span>
+                  <button class="ib" data-t="edit" aria-label="Edit the list" title="Edit the list" aria-pressed="false">
+                    <svg viewBox="0 0 24 24">
+                      <circle cx="12" cy="12" r="3.200" />
+                      <path
+                        d="M10.300 3h3.400l.6 2.600 1.700.95 2.550-.8 1.700 2.950-1.950 1.800v2l1.950 1.800-1.700 2.950-2.550-.8-1.700.95-.6 2.600h-3.400l-.6-2.600-1.700-.95-2.550.8-1.700-2.950 1.950-1.800v-2L3.750 8.700l1.700-2.950 2.550.8 1.700-.95z"
+                        transform="translate(0 .5)"
+                      />
+                    </svg></button
+                  ><button class="ib" data-t="shut" aria-label="Hide the list" title="Hide the list">
+                    <svg viewBox="0 0 24 24"><path d="M12 6l-6 6 6 6M19 6l-6 6 6 6" /></svg>
+                  </button>
+                </div>
+                <div id="tool"></div>
+              </section>
+              <div
+                class="grip"
+                id="g2"
+                role="separator"
+                aria-valuemin="0"
+                aria-valuemax="100"
+                aria-valuenow="50"
+                aria-orientation="vertical"
+                tabindex="0"
+                aria-label="Expression list width"
+              ></div>
+              <div id="stage">
+                <canvas id="cv" tabindex="0" role="img"></canvas>
+                <div id="wait" hidden></div>
+                <button class="ib fl" id="xo" aria-label="Show the list" title="Show the list" hidden>
+                  <svg viewBox="0 0 24 24"><path d="M12 6l6 6-6 6M5 6l6 6-6 6" /></svg>
+                </button>
+                <div id="gt">
+                  <button class="ib fl" id="wr" aria-label="Graph settings" title="Graph settings" aria-expanded="false" aria-controls="gs">
+                    <svg viewBox="0 0 24 24">
+                      <path
+                        d="M14.500 6.500a4 4 0 0 1 5-3.800l-2.700 2.700.4 1.900 1.900.4 2.700-2.700a4.200 4.200 0 0 1-5.600 4.700L8.500 17.400a2.100 2.100 0 0 1-3-3z"
+                        transform="translate(-1 1)"
+                      />
+                    </svg>
+                  </button>
+                  <div id="zoom" class="fl">
+                    <button id="zi" aria-label="Zoom in" title="Zoom in">
+                      <svg viewBox="0 0 24 24"><path d="M6 12h12M12 6v12" /></svg></button
+                    ><button id="zo" aria-label="Zoom out" title="Zoom out">
+                      <svg viewBox="0 0 24 24"><path d="M6 12h12" /></svg>
+                    </button>
+                  </div>
+                  <button class="ib fl" id="zr" aria-label="Fit the graph" title="Fit the graph">
+                    <svg viewBox="0 0 24 24"><path d="M4 11l8-7 8 7M6.500 9.500V20h11V9.500" /></svg>
+                  </button>
+                </div>
+                <section id="gs" aria-label="Graph settings" hidden></section>
+                <p id="hint"></p>
+              </div>
+              <button id="kb" class="fl" aria-label="Show the keypad" title="Keypad" aria-expanded="false" aria-controls="kp">
+                <svg viewBox="0 0 30 24">
+                  <rect x="2" y="6" width="20" height="13" rx="2" />
+                  <path d="M6 10h.010M10 10h.010M14 10h.010M18 10h.010M8 15h8M25 14l2-3 2 3z" />
+                </svg>
+              </button>
+            </div>
+            <div id="ro" role="status"></div>
+            <div id="kp" hidden></div>
+          </div>
+          <div id="m-proof" class="pane" hidden></div>
+          <div id="m-plan" class="pane" hidden></div>
+          <div id="m-cases" class="pane" hidden>
+            <div id="cs0"></div>
+            <aside id="cst" aria-label="Formulas and patterns"></aside>
+          </div>
+        </section>
+        <div
+          class="grip"
+          id="g1"
+          role="separator"
+          aria-valuemin="0"
+          aria-valuemax="100"
+          aria-valuenow="50"
+          aria-orientation="vertical"
+          tabindex="0"
+          aria-label="Document column width"
+        ></div>
+      </div>
+      <section id="talk" aria-label="Assistant" hidden>
+        <header>
+          <b>Assistant</b><span id="tw"></span
+          ><button class="ib" id="tx" aria-label="Close the chat" title="Close (Esc)">
+            <svg viewBox="0 0 24 24"><path d="M7 7l10 10M17 7L7 17" /></svg>
+          </button>
+        </header>
+        <div id="log"></div>
+        <p id="say" class="sr" role="status"></p>
+        <div id="quote" hidden>
+          <span></span><button id="qs" class="gh">Visualize this</button
+          ><button id="qx" class="ib" aria-label="Remove passage" title="Remove passage">
+            <svg viewBox="0 0 24 24"><path d="M7 7l10 10M17 7L7 17" /></svg>
+          </button>
+        </div>
+        <form id="af">
+          <div
+            id="at"
+            class="empty"
+            contenteditable="true"
+            role="textbox"
+            aria-multiline="true"
+            aria-label="Message Fermat"
+            data-ph=""
+          ></div>
+          <button type="button" id="eqb" aria-label="Add an equation" title="Add an equation (or type $)">
+            <svg viewBox="0 0 28 24" aria-hidden="true"><path d="M2 13h3l3.500 7L13 4h13M17 11l6 7M23 11l-6 7" /></svg></button
+          ><button id="as" aria-label="Send" title="Send">
+            <svg viewBox="0 0 24 24"><path d="M12 19V5M5.500 11.500L12 5l6.500 6.500" /></svg>
+          </button>
+        </form>
+      </section>
+      <div id="near" role="toolbar" aria-label="Selected passage" hidden></div>
+      <div id="toast" hidden>
+        <span role="status"></span><button id="tu">Undo</button
+        ><button id="tc" aria-label="Dismiss" title="Dismiss">
+          <svg viewBox="0 0 24 24"><path d="M7 7l10 10M17 7L7 17" /></svg>
+        </button>
+      </div>
+    </div>
+
+    <div id="pbar">
+      <div id="pt" role="toolbar" aria-label="LaTeX">
+        <button data-x="b" class="ib" title="Bold (Ctrl+B)" aria-label="Bold"><b>B</b></button
+        ><button data-x="i" class="ib" title="Emphasis (Ctrl+I)" aria-label="Emphasis"><i>I</i></button
+        ><button data-x="m" class="ib" title="Math in the line (type $)" aria-label="Math in the line">
+          <svg viewBox="0 0 28 24"><path d="M2 13h3l3.500 7L13 4h13M17 11l6 7M23 11l-6 7" /></svg></button
+        ><button data-x="ul" class="ib" title="Bullets" aria-label="Bullets">
+          <svg viewBox="0 0 24 24"><path d="M9 6h11M9 12h11M9 18h11M4 6h.010M4 12h.010M4 18h.010" /></svg></button
+        ><button data-x="ol" class="ib" title="Numbers" aria-label="Numbers">
+          <svg viewBox="0 0 24 24">
+            <path d="M10 6h10M10 12h10M10 18h10M4 4.500l1.500-.8V8M4 14.500c.3-1.600 2.600-1.300 2.300.2L4 18h2.500" />
+          </svg>
+        </button>
+        <button id="ib" class="gh" aria-haspopup="menu">Insert</button>
+      </div>
+      <span class="gap"></span><button id="verr" aria-expanded="false" aria-controls="verrs" hidden></button
+      ><button id="pvb" role="switch" aria-checked="false"><i></i>Preview</button
+      ><button id="exb" class="pri" aria-haspopup="menu">Export</button>
+    </div>
+    <ul id="verrs" hidden></ul>
+    <div id="psp">
+      <div id="texbox">
+        <div id="te">
+          <div id="tew">
+            <pre id="thl"></pre>
+            <label class="sr" for="tsrc">Your proof in LaTeX. Press Escape, then Tab, to leave the editor.</label
+            ><textarea
+              id="tsrc"
+              spellcheck="false"
+              autocapitalize="off"
+              autocomplete="off"
+              placeholder="Write your proof in LaTeX"
+            ></textarea>
+          </div>
+        </div>
+        <div
+          class="grip"
+          id="g4"
+          role="separator"
+          aria-valuemin="0"
+          aria-valuemax="100"
+          aria-valuenow="50"
+          aria-orientation="horizontal"
+          tabindex="0"
+          aria-label="Proof assistant height"
+        ></div>
+        <section id="pa" aria-label="Proof assistant">
+          <div id="pat">
+            <b>Proof assistant</b><button id="pah" class="gh" data-t="Hint">Hint</button
+            ><button id="pac" class="gh" data-t="Check my proof">Check my proof</button
+            ><button id="pax" class="ib">
+              <svg viewBox="0 0 24 24"><path d="M6 9l6 6 6-6" /></svg>
+            </button>
+          </div>
+          <div id="pab" aria-live="polite"></div>
+        </section>
+      </div>
+      <div
+        class="grip"
+        id="g3"
+        role="separator"
+        aria-valuemin="0"
+        aria-valuemax="100"
+        aria-valuenow="50"
+        aria-orientation="vertical"
+        tabindex="0"
+        aria-label="Preview width"
+      ></div>
+      <div id="viewbox">
+        <div id="pv" role="region" tabindex="0" aria-label="Rendered proof"><article class="paper"></article></div>
+      </div>
+    </div>
+    <div id="menu" popover role="menu"></div>
+    <div id="comp" popover="manual" role="listbox" aria-label="LaTeX commands"></div>
+    <div id="plist" popover aria-label="Problems"></div>
+    <div id="alist" popover role="dialog" aria-label="Problem"></div>
+    <div id="hlp" popover aria-label="Highlight"></div>
+    <div id="dset" popover aria-label="Document settings"></div>
+    <dialog id="dlg"><form method="dialog"></form></dialog>
+    <input type="file" id="file" accept=".pdf,.txt,.md,.tex,application/pdf,text/plain" hidden /><input
+      type="file"
+      id="pfile"
+      accept="image/*"
+      hidden
+    /><input type="file" id="ffile" accept=".ttf,.otf,.woff,.woff2" hidden />
+
+    <script src="../vendor/katex/katex.min.js"></script>
+    <script src="../vendor/mathlive.min.js"></script>
+    <script src="../ai.js"></script>
+    <script src="../local.js"></script>
+    <script src="../gpu.js"></script>
+    <script src="../settings-window.js"></script>
+    <script src="../settings.js"></script>
+    <script src="../settings-more.js"></script>
+    <script src="math.js"></script>
+    <script src="latex.js"></script>
+    <script src="fit.js"></script>
+    <script src="rows.js"></script>
+    <script src="gl.js"></script>
+    <script src="scene.js"></script>
+    <script src="homework.js"></script>
+    <script src="base.js"></script>
+    <script src="link.js"></script>
+    <script src="automath.js"></script>
+    <script src="marks.js"></script>
+    <script src="document.js"></script>
+    <script src="texdoc.js"></script>
+    <script src="proof.js"></script>
+    <script src="keypad.js"></script>
+    <script src="model.js"></script>
+    <script src="cases.js"></script>
+    <script src="board.js"></script>
+    <script src="../prompt.js"></script>
+    <script src="chat.js"></script>
+    <script src="flab.js"></script>
+    <script src="shelf.js"></script>
+    <script src="pick.js"></script>
+    <script src="app.js"></script>
+  </body>
+</html>

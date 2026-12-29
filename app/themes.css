@@ -433,3 +433,56 @@
   --toast: #edeeef;
   --toastink: #17191b;
 }
+/* highlight colors. --hl is the color itself, --hledge outlines figures and areas, --hlcue underlines text so that
+   the highlight does not depend on color, and --quote is the same passage in the ask column */
+:root,
+[data-hl] {
+  --hlfill: color-mix(in srgb, rgb(var(--hl)) 40%, #fff);
+  --hlon: color-mix(in srgb, rgb(var(--hl)) 65%, #fff);
+  --hlcue: 0 0 #0000;
+  --hlblend: multiply;
+  --quote: color-mix(in srgb, rgb(var(--hl)) 20%, var(--panel));
+}
+:root,
+[data-hl='yellow'] {
+  --hl: 255 221 0;
+  --hledge: #937000;
+}
+[data-hl='green'] {
+  --hl: 105 218 85;
+  --hledge: #2f7d22;
+}
+[data-hl='blue'] {
+  --hl: 80 180 255;
+  --hledge: #1f6fb5;
+}
+[data-hl='pink'] {
+  --hl: 255 115 175;
+  --hledge: #b5306f;
+}
+/* blue and orange stay apart with every common type of color blindness */
+[data-hl='sky'] {
+  --hl: 86 180 233;
+  --hledge: #00507f;
+  --hlcue: 0 2px #00507f;
+}
+[data-hl='amber'] {
+  --hl: 255 170 0;
+  --hledge: #8a4b00;
+  --hlcue: 0 2px #8a4b00;
+}
+[data-hl='bold'] {
+  --hl: 255 235 0;
+  --hledge: #000;
+  --hlcue: 0 2px #000;
+  --hlfill: rgb(var(--hl));
+  --hlon: rgb(var(--hl));
+}
+/* the page's own black and white swap places under the highlight */
+[data-hl='inverted'] {
+  --hl: 0 0 0;
+  --hledge: #000;
+  --hlfill: #fff;
+  --hlon: #fff;
+  --hlblend: difference;
+}

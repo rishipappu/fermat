@@ -8,59 +8,6 @@
   --chipink: #5c3900;
   --bad: #a3231b;
 }
-/* highlight colors. --hl is the color itself, --hledge outlines figures and areas, --hlcue underlines text so that
-   the highlight does not depend on color, and --quote is the same passage in the ask column */
-:root,
-[data-hl] {
-  --hlfill: color-mix(in srgb, rgb(var(--hl)) 40%, #fff);
-  --hlon: color-mix(in srgb, rgb(var(--hl)) 65%, #fff);
-  --hlcue: 0 0 #0000;
-  --hlblend: multiply;
-  --quote: color-mix(in srgb, rgb(var(--hl)) 20%, var(--panel));
-}
-:root,
-[data-hl='yellow'] {
-  --hl: 255 221 0;
-  --hledge: #937000;
-}
-[data-hl='green'] {
-  --hl: 105 218 85;
-  --hledge: #2f7d22;
-}
-[data-hl='blue'] {
-  --hl: 80 180 255;
-  --hledge: #1f6fb5;
-}
-[data-hl='pink'] {
-  --hl: 255 115 175;
-  --hledge: #b5306f;
-}
-/* blue and orange stay apart with every common type of color blindness */
-[data-hl='sky'] {
-  --hl: 86 180 233;
-  --hledge: #00507f;
-  --hlcue: 0 2px #00507f;
-}
-[data-hl='amber'] {
-  --hl: 255 170 0;
-  --hledge: #8a4b00;
-  --hlcue: 0 2px #8a4b00;
-}
-[data-hl='bold'] {
-  --hl: 255 235 0;
-  --hledge: #000;
-  --hlcue: 0 2px #000;
-  --hlfill: rgb(var(--hl));
-  --hlon: rgb(var(--hl));
-}
-/* the page's own black and white swap places under the highlight */
-[data-hl='inverted'] {
-  --hl: 0 0 0;
-  --hledge: #000;
-  --hlfill: #fff;
-  --hlon: #fff;
-  --hlblend: difference;
-}
 :root {
   --f: 'STIX Two Text', Georgia, serif;
 }
@@ -332,6 +279,41 @@ button {
   display: flex;
   align-items: center;
   gap: 4px;
+}
+#bar #tolab {
+  display: flex;
+  flex: none;
+  align-items: center;
+  gap: 6px;
+  min-height: 36px;
+  margin-right: 8px;
+  padding: 0 11px;
+  border: 1px solid var(--edge);
+  color: var(--blue);
+  font-weight: 600;
+}
+#bar #tolab[hidden] {
+  display: none;
+}
+#bar #tolab:hover {
+  background: var(--hover);
+}
+#tolab svg {
+  width: 19px;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 1.8;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+@media (max-width: 820px) {
+  #tolab span {
+    display: none;
+  }
+  #bar #tolab {
+    margin-right: 0;
+    padding: 0 8px;
+  }
 }
 #nav {
   display: flex;
@@ -731,6 +713,9 @@ button {
 .quote {
   -webkit-line-clamp: 6;
 }
+:is(.quote, .item, .nn, #mt) .katex {
+  font-size: 1.08em;
+}
 .meta {
   color: var(--soft);
   font-size: 13px;
@@ -784,7 +769,7 @@ button {
 .took:empty {
   display: none;
 }
-:is(#settings, #sv) :disabled {
+#sv :disabled {
   opacity: 0.55;
   cursor: default;
 }
@@ -982,8 +967,7 @@ button {
 }
 /* dropdowns */
 select#ls,
-select#no,
-select:is(#adf, #look, #hl, #hlc, #model, #service) {
+select#no {
   appearance: none;
   cursor: pointer;
   font-weight: 500;
@@ -995,79 +979,19 @@ select:is(#adf, #look, #hl, #hlc, #model, #service) {
     border-color 0.12s,
     background-color 0.12s;
 }
-:is(#ls, #no, #adf, #look, #hl, #hlc, #model, #service):hover {
-  border-color: var(--blue);
-  background-color: var(--hover);
-}
 @supports (appearance: base-select) {
   select#ls,
-  select#no,
-  select:is(#adf, #look, #hl, #hlc, #model, #service),
-  :is(#ls, #no, #adf, #look, #hl, #hlc, #model, #service)::picker(select) {
+  select#no {
     appearance: base-select;
   }
   select#ls,
-  select#no,
-  select:is(#adf, #look, #hl, #hlc, #model, #service) {
+  select#no {
     display: flex;
     align-items: center;
   }
-  :is(#ls, #no, #adf, #look, #hl, #hlc, #model, #service)::picker-icon {
+  /* the arrow is part of the background */
+  select::picker-icon {
     display: none;
-  }
-  :is(#ls, #no, #adf, #look, #hl, #hlc, #model, #service)::picker(select) {
-    margin-top: 6px;
-    position-area: bottom span-left;
-    min-width: anchor-size(width);
-    padding: 5px;
-    border: 1px solid var(--line);
-    border-radius: 11px;
-    background: var(--panel);
-    color: var(--ink);
-    box-shadow: 0 10px 30px #0003;
-  }
-  :is(#ls, #no, #adf, #look, #hl, #hlc, #model, #service) option {
-    min-height: 40px;
-    padding: 0 14px 0 10px;
-    border-radius: 7px;
-    font-weight: 500;
-  }
-  :is(#ls, #no, #adf, #look, #hl, #hlc, #model, #service) option:is(:hover, :focus-visible) {
-    background: var(--hover);
-    outline: none;
-  }
-  :is(#ls, #no, #adf, #look, #hl, #hlc, #model, #service) option:checked {
-    color: var(--blue);
-    font-weight: 600;
-  }
-  :is(#ls, #no, #adf, #look, #hl, #hlc, #model, #service) option::checkmark {
-    color: var(--blue);
-  }
-}
-@supports (appearance: base-select) {
-  :is(#hl, #hlc) button,
-  :is(#hl, #hlc) selectedcontent,
-  :is(#hl, #hlc) option {
-    display: flex;
-    align-items: center;
-    gap: 10px;
-    text-align: left;
-  }
-  select#hlc {
-    height: auto;
-    min-height: 44px;
-    padding-block: 5px;
-  }
-  :is(#hl, #hlc)::picker(select) {
-    width: anchor-size(width);
-  }
-  #hlc option:has(small) {
-    white-space: normal;
-    padding-block: 6px;
-  }
-  :is(#hl, #hlc) option::checkmark {
-    order: 1;
-    margin-left: auto;
   }
 }
 /* loading placeholders */
@@ -1192,7 +1116,7 @@ select:is(#adf, #look, #hl, #hlc, #model, #service) {
   gap: 12px 24px;
   padding-right: 164px;
 }
-#lt > div:first-child {
+#lt > div:first-of-type {
   flex: 1 1 340px;
 }
 #lt h1 {
@@ -1216,6 +1140,9 @@ select:is(#adf, #look, #hl, #hlc, #model, #service) {
   font-size: 16px;
   border-radius: 10px;
   border: 1px solid #ffffff80;
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
 }
 #lt .b button:hover {
   background: #ffffff1f;
@@ -1451,7 +1378,8 @@ select:is(#adf, #look, #hl, #hlc, #model, #service) {
   display: grid;
   justify-items: center;
   gap: 4px;
-  padding: 26px 16px 18px;
+  padding: 26px 16px 14px;
+  cursor: pointer;
   border: 2px dashed var(--edge);
   border-radius: 12px;
   text-align: center;
@@ -1462,6 +1390,7 @@ select:is(#adf, #look, #hl, #hlc, #model, #service) {
 #adz.small svg {
   display: none;
 }
+#adz:hover:not(:has(#b1:hover)),
 #adz.over {
   border-color: var(--blue);
   background: var(--hover);
@@ -1479,6 +1408,33 @@ select:is(#adf, #look, #hl, #hlc, #model, #service) {
 #adz svg {
   width: 38px;
   height: 38px;
+}
+#bf {
+  display: grid;
+  justify-items: center;
+  gap: 6px;
+  padding: 4px 10px;
+  border-radius: 8px;
+  color: inherit;
+  font-size: 16px;
+}
+#b1 {
+  min-height: 34px;
+  padding: 0 12px;
+  font-size: 14px;
+}
+#adf option svg {
+  width: 18px;
+  height: 18px;
+  flex: none;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 2.2;
+  stroke-linecap: round;
+}
+#adf option:has(svg) {
+  color: var(--blue);
+  font-weight: 600;
 }
 #adl {
   max-height: 190px;
@@ -1505,15 +1461,14 @@ select:is(#adf, #look, #hl, #hlc, #model, #service) {
   font-size: 13px;
   font-weight: 400;
 }
-:is(#adz, #adl, #adw, #adb, #adx)[hidden] {
+:is(#adz, #adl, #adw, #adb)[hidden] {
   display: none;
 }
 .box .tip {
   margin-top: 12px;
 }
 /* where the books are kept */
-#hep,
-#kept {
+#hep {
   display: flex;
   align-items: center;
   gap: 8px;
@@ -1524,21 +1479,21 @@ select:is(#adf, #look, #hl, #hlc, #model, #service) {
 #hep {
   margin: 16px 0 4px;
 }
-:is(#hep, #kept) span {
+#hep span {
   flex: 1;
   overflow-wrap: anywhere;
 }
-:is(#hep, #kept) button {
+#hep button {
   flex: none;
 }
-:is(#settings, .box) :is(#heo, .check) {
+dialog.box :is(#heo, .check) {
   display: flex;
   align-items: flex-start;
   gap: 10px;
   margin: 14px 0 0;
   font-weight: 500;
 }
-:is(#settings, .box) #heo[hidden] {
+dialog.box #heo[hidden] {
   display: none;
 }
 :is(#heo, .check) input {
@@ -1600,97 +1555,6 @@ select:is(#adf, #look, #hl, #hlc, #model, #service) {
 #opts svg {
   flex: none;
   color: var(--soft);
-}
-/* themes */
-#themes {
-  margin: 16px 0 0;
-  padding: 0;
-  border: 0;
-}
-#themes legend,
-#settings .lab {
-  padding: 0;
-  margin: 16px 0 6px;
-  font: inherit;
-  font-weight: 600;
-}
-#themes legend {
-  margin: 0;
-}
-#settings #themes .tip {
-  margin: 2px 0 8px;
-}
-#themes > div {
-  display: grid;
-  grid-template-columns: repeat(auto-fill, minmax(170px, 1fr));
-  gap: 10px;
-}
-#settings .theme {
-  position: relative;
-  margin: 0;
-  padding: 6px;
-  border: 1px solid var(--line);
-  border-radius: 11px;
-  font-weight: 500;
-  cursor: pointer;
-}
-#settings .theme:hover {
-  border-color: var(--edge);
-}
-#settings .theme:has(:checked) {
-  border-color: var(--blue);
-  box-shadow: 0 0 0 1px var(--blue);
-}
-.theme:has(:focus-visible) {
-  outline: 3px solid var(--focus);
-  outline-offset: 2px;
-}
-.theme input {
-  position: absolute;
-  opacity: 0;
-}
-.theme > span:last-child {
-  display: block;
-  padding: 5px 4px 0;
-}
-.minis {
-  display: flex;
-  gap: 5px;
-}
-/* contents, a page and the ask column, as in the reader */
-.mini {
-  flex: 1;
-  display: grid;
-  grid-template-columns: 24% 1fr 28%;
-  height: 62px;
-  overflow: hidden;
-  border: 1px solid var(--line);
-  border-radius: 7px;
-  background: var(--desk);
-}
-.mini .r {
-  background:
-    linear-gradient(var(--railon) 0 0) 4px 9px / calc(100% - 8px) 5px,
-    repeating-linear-gradient(transparent 0 5px, var(--railsoft) 5px 7px) 6px 17px / 55% 28px,
-    var(--rail);
-  background-repeat: no-repeat;
-}
-.mini .p {
-  margin: 6px 5px 0;
-  border-radius: 2px 2px 0 0;
-  background:
-    linear-gradient(var(--hlfill) 0 0) 5px 18px / calc(100% - 10px) 7px,
-    repeating-linear-gradient(#26262666 0 1.5px, transparent 1.5px 6px) 5px 8px / calc(100% - 10px) 100%,
-    #fff;
-  background-repeat: no-repeat;
-}
-.mini .a {
-  background:
-    linear-gradient(var(--btn) 0 0) 4px 45px / calc(100% - 8px) 10px,
-    linear-gradient(var(--blue) 0 0) 4px 8px / 60% 3px,
-    repeating-linear-gradient(var(--soft) 0 1.5px, transparent 1.5px 6px) 4px 17px / calc(100% - 10px) 20px,
-    var(--panel);
-  background-repeat: no-repeat;
 }
 #adb {
   margin: 0;
@@ -2124,6 +1988,9 @@ button.bt:hover {
 }
 .eq math-field:focus-within {
   box-shadow: 0 0 0 2px var(--focus);
+}
+.eq math-field::part(placeholder) {
+  color: var(--soft, var(--mut));
 }
 .eq math-field::part(menu-toggle),
 .eq math-field::part(virtual-keyboard-toggle) {
@@ -2572,6 +2439,9 @@ kbd {
 [data-mode='dark'] .page > canvas {
   filter: brightness(0.92);
 }
+.dim[data-mode='dark'] .page > canvas {
+  filter: brightness(0.74);
+}
 /* list or grid */
 #vw {
   display: flex;
@@ -2801,6 +2671,11 @@ kbd {
     animation-iteration-count: 1 !important;
   }
 }
+.calm * {
+  transition: none !important;
+  animation-duration: 0.01s !important;
+  animation-iteration-count: 1 !important;
+}
 
 .set svg,
 .th svg {
@@ -2841,7 +2716,7 @@ kbd {
 #nt .th:hover {
   background: #ffffff1f;
 }
-:is(#settings, .box) {
+dialog.box {
   width: min(520px, calc(100vw - 32px));
   padding: 0 24px 22px;
   scroll-padding-top: 72px;
@@ -2851,11 +2726,11 @@ kbd {
   color: var(--ink);
   box-shadow: 0 20px 60px #0006;
 }
-:is(#settings, .box)::backdrop {
+dialog.box::backdrop {
   background: color-mix(in srgb, var(--night) 50%, transparent);
 }
 /* stays in view while the rest scrolls */
-:is(#settings, .box) .top {
+dialog.box .top {
   position: sticky;
   top: 0;
   z-index: 1;
@@ -2866,18 +2741,18 @@ kbd {
   padding: 14px 0 6px;
   background: var(--panel);
 }
-:is(#settings, .box) .x {
+dialog.box .x {
   display: grid;
   place-items: center;
   width: 40px;
   height: 40px;
   color: var(--soft);
 }
-:is(#settings, .box) .x:hover {
+dialog.box .x:hover {
   background: var(--hover);
   color: var(--ink);
 }
-:is(#settings, .box) .x svg {
+dialog.box .x svg {
   width: 20px;
   height: 20px;
   fill: none;
@@ -2885,130 +2760,20 @@ kbd {
   stroke-width: 2;
   stroke-linecap: round;
 }
-:is(#settings, .box) h2 {
+dialog.box h2 {
   margin: 0;
   font:
     600 24px/1.2 'STIX Two Text',
     Georgia,
     serif;
 }
-#settings {
-  width: max(75vw, min(1000px, calc(100vw - 64px)));
-  height: max(75vh, min(640px, calc(100vh - 64px)));
-  max-width: none;
-  max-height: none;
-  padding: 0;
-  overflow: hidden;
-}
-#setf {
-  display: grid;
-  grid-template: auto minmax(0, 1fr) auto / 200px minmax(0, 1fr);
-  height: 100%;
-}
-#settings .top {
-  grid-column: 1/-1;
-  margin: 0;
-  padding: 12px 14px 12px 28px;
-  border-bottom: 1px solid var(--line);
-}
-#settings nav {
-  padding: 16px 12px;
-  overflow: auto;
-  border-right: 1px solid var(--line);
-}
-#settings nav button {
-  display: block;
-  width: 100%;
-  min-height: 42px;
-  padding: 0 16px;
-  text-align: left;
-  font-weight: 500;
-}
-#settings nav button[hidden] {
-  display: none;
-}
-#settings nav button:hover,
-#settings nav [aria-current='true'] {
-  background: var(--hover);
-}
-#settings nav [aria-current='true'] {
-  color: var(--blue);
-  font-weight: 600;
-}
-#parts {
-  overflow: auto;
-  padding: 8px 28px 24px;
-}
-#parts > :is(#books, #answers, #about) {
-  max-width: 660px;
-}
-#parts > [hidden] {
-  display: none;
-}
-#settings .pair {
-  display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(240px, 1fr));
-  gap: 0 20px;
-}
-#look {
-  max-width: 320px;
-}
-#settings > form > .end {
-  grid-column: 1/-1;
-  margin: 0;
-  padding: 12px 28px;
-  border-top: 1px solid var(--line);
-}
-#keydel {
-  margin: 14px 0 0 -10px;
-}
-#keptn:not(:empty) {
-  margin: 8px 0 0;
-  color: var(--bad);
-}
-@media (max-width: 700px) {
-  #setf {
-    grid-template: auto auto minmax(0, 1fr) auto / minmax(0, 1fr);
-  }
-  #settings nav {
-    display: flex;
-    padding: 8px 12px;
-    border-right: 0;
-    border-bottom: 1px solid var(--line);
-  }
-  #settings nav button {
-    flex: none;
-    width: auto;
-    padding: 0 12px;
-  }
-  #parts {
-    padding: 4px 18px 18px;
-  }
-}
-:is(#settings, .box) label {
+dialog.box label {
   display: block;
   font-weight: 600;
   margin: 14px 0 6px;
 }
-#settings .tip {
-  margin: 8px 0 0;
-}
-#keyrow {
-  display: flex;
-  gap: 8px;
-}
-#settings label[hidden],
-#keyrow[hidden] {
-  display: none;
-}
-#key,
 #adf,
-#adt,
-#look,
-#hl,
-#hlc,
-#service,
-#model {
+#adt {
   width: 100%;
   height: 44px;
   font-size: 16px;
@@ -3017,44 +2782,6 @@ kbd {
   background: var(--panel);
   color: var(--ink);
   padding: 0 12px;
-}
-/* a sample of the highlight, as it looks on a white page */
-:is(#hl, #hlc) i {
-  flex: none;
-  padding: 1px 2px;
-  border-radius: 4px;
-  background: #fff;
-  color: #000;
-  font:
-    500 15px/24px 'STIX Two Text',
-    Georgia,
-    serif;
-}
-:is(#hl, #hlc) i::before {
-  content: 'Sample text' / '';
-  padding: 2px 3px;
-  background: var(--hlfill);
-  box-shadow: var(--hlcue);
-}
-:is(#hl, #hlc) [data-hl='inverted']::before {
-  background: #000;
-  color: #fff;
-}
-:is(#hl, #hlc) small {
-  display: block;
-  color: var(--soft);
-  font-size: 13px;
-  font-weight: 400;
-}
-#hlc {
-  line-height: 1.3;
-}
-#version {
-  display: grid;
-  grid-template-columns: 1fr auto;
-  align-items: center;
-  gap: 4px 12px;
-  margin-top: 14px;
 }
 #about h3 {
   margin: 0;
@@ -3086,16 +2813,6 @@ kbd {
   flex: none;
   white-space: nowrap;
   height: 44px;
-}
-#keynote {
-  margin: 8px 0 0;
-  font-weight: 500;
-}
-#keynote:empty {
-  display: none;
-}
-#keynote.bad {
-  color: var(--bad);
 }
 .end [value='ok'] {
   margin-left: auto;
@@ -3146,4 +2863,202 @@ kbd {
   display: block;
   margin-top: 6px;
   font-weight: 600;
+}
+
+/* labs on a note */
+#nlabs {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 7px;
+  margin: 11px 0 4px;
+}
+#nlabs svg {
+  flex: none;
+  width: 17px;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 1.9;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+#nlabs > span {
+  display: flex;
+  max-width: 100%;
+  border: 1px solid var(--line);
+  border-radius: 9px;
+  background: var(--s2);
+}
+#nlabs button {
+  display: flex;
+  align-items: center;
+  gap: 7px;
+  min-width: 0;
+  min-height: 34px;
+  padding: 0 11px;
+  font-weight: 600;
+  color: var(--blue);
+}
+#nlabs button > span {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+#nlabs [data-unlab] {
+  flex: none;
+  padding: 0 8px;
+  color: var(--soft);
+}
+#nlabs [data-addlab] {
+  border: 1px dashed var(--edge);
+  border-radius: 9px;
+}
+#nlabs button:hover {
+  background: var(--hover);
+}
+#opts {
+  max-height: min(400px, calc(100vh - 16px));
+  overflow: auto;
+}
+#opts button > span {
+  overflow: hidden;
+  max-width: 300px;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+#opts svg {
+  width: 19px;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 1.8;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+/* where a concept from the Lab was found */
+#seek {
+  position: absolute;
+  grid-area: 2/2/3/3;
+  z-index: 7;
+  bottom: 18px;
+  left: 50%;
+  translate: -50% 0;
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  width: max-content;
+  max-width: min(640px, calc(100% - 24px));
+  padding: 6px;
+  border: 1px solid var(--edge);
+  border-radius: 13px;
+  background: var(--panel);
+  box-shadow: 0 10px 34px #0004;
+}
+#seek[hidden] {
+  display: none;
+}
+#seek p {
+  margin: 0;
+  padding: 0 12px;
+  min-width: 0;
+  line-height: 1.3;
+}
+#seek p > * {
+  display: block;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+#seek small {
+  color: var(--soft);
+  font-size: 13px;
+}
+#seek > span {
+  color: var(--soft);
+  font-size: 14px;
+  white-space: nowrap;
+}
+#seek button {
+  display: flex;
+  flex: none;
+  align-items: center;
+  gap: 5px;
+  min-height: 40px;
+  padding: 0 10px;
+}
+#seek button:hover {
+  background: var(--hover);
+}
+#seek svg {
+  width: 19px;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 2;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+#seek [data-s='back'] {
+  padding: 0 14px 0 9px;
+  font-weight: 600;
+  color: #fff;
+  background: var(--btn);
+}
+#seek [data-s='back']:hover {
+  filter: brightness(1.12);
+}
+#lbtn {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  margin: 0 auto 0 0;
+}
+#lbtn svg {
+  width: 19px;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 2;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+@media (max-width: 820px) {
+  #app > #seek {
+    grid-area: auto;
+  }
+  #seek [data-s='back'] span,
+  #seek > span {
+    display: none;
+  }
+}
+/* the menu on a highlighted passage */
+#near {
+  position: fixed;
+  z-index: 5;
+  display: flex;
+  padding: 4px;
+  border: 1px solid var(--edge);
+  border-radius: 11px;
+  background: var(--panel);
+  box-shadow: 0 6px 22px #0004;
+}
+#near[hidden] {
+  display: none;
+}
+#near button {
+  display: flex;
+  align-items: center;
+  gap: 7px;
+  min-height: 36px;
+  padding: 0 12px;
+  font-weight: 600;
+  color: var(--blue);
+  white-space: nowrap;
+}
+#near button:hover {
+  background: var(--hover);
+}
+#near svg {
+  width: 17px;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 1.9;
+  stroke-linecap: round;
+  stroke-linejoin: round;
 }

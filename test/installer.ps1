@@ -69,14 +69,19 @@ function Update($oldVersion) {
   $process.Refresh()
   $window = $process.MainWindowHandle
   [Win]::Command($window, 1)
-  $text = WaitFor $process 'Where should your books go?'
+  $text = WaitFor $process 'Where should your work go?'
   $books = "$([Environment]::GetFolderPath('MyDocuments'))\Fermat"
+  $labs = "$([Environment]::GetFolderPath('MyDocuments'))\Fermat Labs"
   Check 'it suggests a books folder outside the program' $text.Contains($books)
+  Check 'it suggests a labs folder beside the books' $text.Contains($labs)
   [Win]::Command($window, 1)
   $text = WaitFor $process 'Fermat is ready'
   Check 'the last page names the books folder' $text.Contains("Your books folder is $books.")
   $answer = [IO.File]::ReadAllText("$env:APPDATA\Fermat\books-folder.txt", [Text.Encoding]::Unicode)
   Check 'the books folder is kept for the app' ($answer -eq $books)
+  Check 'the last page names the labs folder' $text.Contains("Your labs folder is $labs.")
+  $answer = [IO.File]::ReadAllText("$env:APPDATA\Fermat\labs-folder.txt", [Text.Encoding]::Unicode)
+  Check 'the labs folder is kept for the app' ($answer -eq $labs)
   Check 'the last page says the old version is gone' $text.Contains("Version $oldVersion is gone")
   [Win]::Command($window, 2)
   Check 'the installer closes' $process.WaitForExit(20000)
@@ -91,6 +96,11 @@ Check 'the older version is there' ((Installed HKCU) -eq '0.0.1')
 Set-Content 'C:\Books\Fermat\left-behind.txt' 'from the older version'
 Update '0.0.1'
 Check 'the new version is listed in Windows' ((Installed HKCU) -eq $Version)
+$classes = 'HKCU:\Software\Classes'
+Check '.flab points to its ProgID' ((Get-Item "$classes\.flab").GetValue('') -eq 'Fermat.Lab.1')
+Check 'the ProgID has a name' ((Get-Item "$classes\Fermat.Lab.1").GetValue('') -eq 'Fermat lab')
+Check 'the ProgID has an icon' (Test-Path (Get-Item "$classes\Fermat.Lab.1\DefaultIcon").GetValue(''))
+Check 'the ProgID opens Fermat' ((Get-Item "$classes\Fermat.Lab.1\shell\open\command").GetValue('') -eq '"C:\Books\Fermat\Fermat.exe" "%1"')
 Check 'it stays in the same folder' (Test-Path 'C:\Books\Fermat\Fermat.exe')
 Check 'the older files are gone' (!(Test-Path 'C:\Books\Fermat\left-behind.txt'))
 Check 'there is no second copy' (!(Test-Path "$env:LOCALAPPDATA\Programs\Fermat"))
@@ -99,6 +109,7 @@ Check 'notes are kept' ((Get-Content $notes) -eq '["a saved note"]')
 RunSilently 'C:\Books\Fermat\Uninstall Fermat.exe' '/S /currentuser _?=C:\Books\Fermat'
 Check 'uninstalling removes it' (!(Installed HKCU) -and !(Test-Path 'C:\Books\Fermat\Fermat.exe'))
 Check 'uninstalling keeps notes' (Test-Path $notes)
+Check 'uninstalling removes the ProgID' (!(Test-Path "$classes\Fermat.Lab.1") -and !(Test-Path "$classes\Applications\Fermat.exe"))
 
 Write-Host "`nAn older version installed for everyone"
 RunSilently $Old '/S /allusers'

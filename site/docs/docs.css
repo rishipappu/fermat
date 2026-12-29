@@ -1,0 +1,298 @@
+/* The docs pages. The colors and fonts come from ../style.css. */
+.skip {
+  position: absolute;
+  left: -999px;
+}
+.skip:focus {
+  left: 12px;
+  top: 12px;
+  z-index: 1;
+  padding: 8px 14px;
+  background: #fff;
+}
+header a[aria-current] {
+  text-decoration: underline;
+}
+.cols {
+  display: grid;
+  grid-template-columns: 250px minmax(0, 760px);
+  gap: 0 clamp(32px, 6vw, 96px);
+  max-width: 1200px;
+  margin-inline: auto;
+  padding-inline: clamp(20px, 5vw, 72px);
+  box-sizing: content-box;
+}
+.side {
+  display: block;
+  position: sticky;
+  top: 0;
+  align-self: start;
+  max-height: 100vh;
+  padding: 40px 8px 40px 0;
+  overflow-y: auto;
+}
+.side h2,
+.menu h2 {
+  margin: 0 0 4px 12px;
+  color: var(--soft);
+  font:
+    600 15px/1.4 'Instrument Sans',
+    system-ui,
+    sans-serif;
+}
+.side ul,
+.menu ul {
+  margin: 0 0 20px;
+  padding: 0;
+  list-style: none;
+}
+.side a,
+.menu a {
+  display: block;
+  padding: 7px 12px;
+  border-radius: 8px;
+  color: var(--ink);
+  font-size: 16px;
+  line-height: 1.35;
+  text-decoration: none;
+}
+.side a:hover,
+.menu a:hover {
+  background: #f8edef;
+}
+.side a[aria-current],
+.menu a[aria-current] {
+  background: var(--button);
+  color: #fff;
+  font-weight: 600;
+}
+.menu {
+  display: none;
+}
+main {
+  padding: 44px 0 72px;
+}
+main h1 {
+  margin-bottom: 16px;
+  font-size: clamp(34px, 4.4vw, 50px);
+}
+main h2 {
+  margin: 48px 0 12px;
+  font-size: 29px;
+}
+main h3 {
+  margin: 30px 0 10px;
+  font-size: 20px;
+}
+main p,
+main ul,
+main ol {
+  max-width: 41em;
+  margin: 0 0 14px;
+}
+main .lead {
+  margin-bottom: 26px;
+  color: #54363f;
+  font-size: 20px;
+  line-height: 1.5;
+}
+main :is(ul, ol) {
+  padding-left: 1.4em;
+}
+main li {
+  margin-bottom: 8px;
+}
+main ol > li::marker {
+  color: var(--button);
+  font-weight: 700;
+}
+figure {
+  overflow: hidden;
+  margin: 22px 0 28px;
+  border-radius: 12px;
+  box-shadow:
+    0 0 0 1px #26111a29,
+    0 12px 32px #3f0b1a26;
+}
+.scroll {
+  overflow-x: auto;
+  margin: 0 0 20px;
+}
+table {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: 16px;
+}
+th,
+td {
+  padding: 11px 16px 11px 0;
+  border-bottom: 1px solid var(--line);
+  text-align: left;
+  vertical-align: top;
+}
+thead th {
+  border-bottom: 2px solid var(--rail);
+}
+.fix th {
+  width: 44%;
+  font-weight: 600;
+}
+kbd {
+  display: inline-block;
+  padding: 1px 7px;
+  border: 1px solid #c9b3b9;
+  border-bottom-width: 2px;
+  border-radius: 6px;
+  background: #fff;
+  font:
+    500 15px/1.4 ui-monospace,
+    Menlo,
+    Consolas,
+    monospace;
+}
+main code {
+  padding: 1px 6px;
+  border-radius: 5px;
+  background: #f8edef;
+}
+main .note,
+main .care,
+main .try {
+  padding: 16px 20px;
+  border-radius: 12px;
+  background: #f8edef;
+}
+main .care {
+  background: #fff4cf;
+}
+main .try {
+  margin-top: 40px;
+}
+.key {
+  padding: 2px 9px;
+  border-radius: 99px;
+  background: #fff0bd;
+  font-size: 14px;
+  white-space: nowrap;
+}
+.doors,
+.files,
+.lessons {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(250px, 100%), 1fr));
+  gap: 14px;
+}
+.doors a {
+  padding: 22px;
+  border-radius: 14px;
+  background: var(--rail);
+  color: var(--pale);
+  text-decoration: none;
+}
+.doors a:hover {
+  background: var(--deep);
+}
+.doors b {
+  display: block;
+  margin-bottom: 6px;
+  color: #fff;
+  font: 600 23px/1.2 var(--serif);
+}
+.files {
+  margin: 10px 0;
+}
+.files a {
+  padding: 12px 16px;
+  border: 1px solid #93727c;
+  border-radius: 10px;
+  font-weight: 600;
+  text-decoration: none;
+}
+.files a:hover {
+  background: #f8edef;
+}
+.files small,
+.turn small {
+  display: block;
+  color: var(--soft);
+  font-weight: 400;
+  font-size: 14px;
+}
+.lessons h3 {
+  margin: 8px 0;
+}
+.lessons li {
+  margin: 0;
+  padding: 5px 0;
+}
+.check {
+  padding: 0 !important;
+  margin-top: 8px !important;
+  list-style: none;
+}
+.check li::before {
+  content: '';
+  display: inline-block;
+  width: 14px;
+  height: 14px;
+  margin-right: 10px;
+  border: 2px solid var(--button);
+  border-radius: 4px;
+  vertical-align: -2px;
+}
+main details {
+  margin: 20px 0;
+  padding: 0 20px;
+  border: 1px solid var(--line);
+  border-radius: 12px;
+}
+.katex {
+  font-size: 1.08em;
+}
+.katex-display {
+  margin: 4px 0 18px;
+  overflow-x: auto;
+  overflow-y: hidden;
+}
+.turn {
+  align-items: stretch;
+  gap: 14px;
+  margin-top: 56px;
+  padding: 24px 0 0;
+  border-top: 1px solid var(--line);
+}
+.turn a {
+  padding: 6px 0;
+  font-weight: 600;
+  text-decoration: none;
+}
+.turn a:last-child {
+  text-align: right;
+}
+.turn a:hover {
+  text-decoration: underline;
+}
+.turn a[href] + a {
+  margin-left: auto;
+}
+@media (max-width: 860px) {
+  .cols {
+    display: block;
+  }
+  .side {
+    display: none;
+  }
+  .menu {
+    display: block;
+  }
+  .menu nav {
+    display: block;
+    padding: 4px 0 8px;
+  }
+  .menu a {
+    padding: 11px 12px;
+  }
+  main {
+    padding-top: 28px;
+  }
+}

@@ -27,4 +27,26 @@ for (const [folder, family] of [
   await cp(from('@fontsource-variable', folder, 'files'), to('fonts', 'files'), { recursive: true });
   await cp(from('@fontsource-variable', folder, 'LICENSE'), to('fonts', `LICENSE-${folder}`));
 }
+/* only the Lab uses these: the fonts of its LaTeX editor, and one with math symbols */
+let code = '';
+for (const [folder, sheets] of [
+  ['fira-code', ['400.css', '600.css']],
+  ['jetbrains-mono', ['400.css', '600.css']],
+  ['source-code-pro', ['400.css', '600.css']],
+  ['ibm-plex-mono', ['400.css', '600.css']],
+  ['noto-sans-math', ['400.css']],
+]) {
+  for (const sheet of sheets) {
+    const all = await readFile(from('@fontsource', folder, sheet), 'utf8');
+    /* math uses Latin and Greek letters, not Cyrillic or Vietnamese ones */
+    for (const face of all.match(/\/\*[^*]*\*\/\s*@font-face\s*{[^}]*}|@font-face\s*{[^}]*}/g)) {
+      const file = /files\/([\w-]+\.woff2)/.exec(face)[1];
+      if (/-(cyrillic|vietnamese)/.test(file)) continue;
+      code += face.replace(/,\s*url\([^)]*\.woff\)\s*format\([^)]*\)/, '') + '\n';
+      await cp(from('@fontsource', folder, 'files', file), to('fonts', 'files', file));
+    }
+  }
+  await cp(from('@fontsource', folder, 'LICENSE'), to('fonts', `LICENSE-${folder}`));
+}
+await writeFile(to('fonts-code.css'), code.replaceAll('./files/', './fonts/files/'));
 await writeFile(to('fonts.css'), css.replaceAll('./files/', './fonts/files/'));

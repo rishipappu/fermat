@@ -1,0 +1,316 @@
+/* The tutorial: a dimmed window with one lit part, and a card that says what it is for. It uses the app's own colors. */
+#tut {
+  position: fixed;
+  inset: 0;
+  width: auto;
+  height: auto;
+  max-width: none;
+  max-height: none;
+  margin: 0;
+  padding: 0;
+  border: 0;
+  overflow: visible;
+  background: none;
+  pointer-events: none;
+  color: var(--ink);
+  font:
+    15px/1.5 'Instrument Sans',
+    system-ui,
+    sans-serif;
+}
+#tut i.shade {
+  position: fixed;
+  background: rgb(20 6 11 / 0.5);
+  pointer-events: auto;
+}
+/* over what a step points at, only to stop accidental clicks */
+#tut i.shade:last-of-type {
+  background: none;
+}
+#tut .ring {
+  position: fixed;
+  border-radius: 10px;
+  box-shadow:
+    0 0 0 3px var(--panel),
+    0 0 0 6px var(--focus);
+}
+#tut .card {
+  position: fixed;
+  width: min(344px, calc(100vw - 24px));
+  padding: 18px 20px 14px;
+  border-radius: 14px;
+  background: var(--panel);
+  box-shadow: 0 14px 44px rgb(20 6 11 / 0.38);
+  pointer-events: auto;
+}
+@media (prefers-reduced-motion: no-preference) {
+  #tut .card {
+    transition:
+      left 0.22s ease,
+      top 0.22s ease;
+  }
+}
+#tut .count {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  margin: -6px -10px 2px 0;
+  color: var(--soft);
+  font-size: 13px;
+}
+#tut h2 {
+  margin: 0 0 6px;
+  font:
+    600 20px/1.25 'STIX Two Text',
+    Georgia,
+    serif;
+  outline: none;
+  text-wrap: balance;
+}
+#tut p {
+  margin: 0 0 8px;
+}
+#tut kbd {
+  padding: 1px 5px;
+  border: 1px solid var(--edge);
+  border-radius: 5px;
+  font: inherit;
+  font-size: 13px;
+}
+#tut .turn {
+  margin: 12px 0 4px;
+  padding: 9px 12px;
+  border-radius: 9px;
+  background: var(--hover);
+  font-weight: 600;
+}
+#tut .turn.ok {
+  color: var(--blue);
+}
+#tut .row {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  margin: 12px -8px 0;
+}
+#tut .row .pri {
+  margin-left: auto;
+}
+#tut .x {
+  display: grid;
+  place-items: center;
+  width: 36px;
+  height: 36px;
+  color: var(--soft);
+}
+#tut .x:hover {
+  background: var(--hover);
+}
+#tut .x svg {
+  width: 18px;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 2;
+  stroke-linecap: round;
+}
+/* welcome, and the list of lessons */
+dialog.learn {
+  width: min(760px, calc(100vw - 32px));
+  max-height: calc(100vh - 32px);
+  padding: 0;
+  border: 0;
+  border-radius: 16px;
+  overflow: hidden;
+  background: var(--panel);
+  color: var(--ink);
+  box-shadow: 0 24px 70px rgb(20 6 11 / 0.45);
+}
+dialog.learn[open] {
+  display: grid;
+  grid-template-columns: 264px minmax(0, 1fr);
+}
+dialog.learn::backdrop {
+  background: rgb(20 6 11 / 0.55);
+}
+.learn .art {
+  display: flex;
+  flex-direction: column;
+  justify-content: flex-end;
+  gap: 14px;
+  padding: 26px;
+  background: var(--deep);
+  color: #fbe3e8;
+}
+.learn .art svg {
+  display: block;
+  width: 100%;
+}
+.learn .art p {
+  margin: 0;
+  font-size: 14px;
+  line-height: 1.45;
+}
+.learn .in {
+  display: flex;
+  flex-direction: column;
+  padding: 26px 28px 20px;
+  overflow: auto;
+}
+.learn h2 {
+  margin: 0 0 8px;
+  font:
+    600 29px/1.15 'STIX Two Text',
+    Georgia,
+    serif;
+  outline: none;
+}
+.learn h3 {
+  margin: 14px 0 2px;
+  font-size: 14px;
+  font-weight: 600;
+  color: var(--soft);
+}
+.learn .in > p {
+  margin: 0 0 12px;
+  max-width: 46ch;
+}
+.learn ul {
+  margin: 0 -10px;
+  padding: 0;
+  list-style: none;
+}
+.learn li button {
+  display: grid;
+  grid-template-columns: 24px minmax(0, 1fr) auto;
+  align-items: center;
+  gap: 10px;
+  width: 100%;
+  min-height: 40px;
+  padding: 5px 10px;
+  text-align: left;
+}
+.learn li button:hover {
+  background: var(--hover);
+}
+.learn li small {
+  color: var(--soft);
+  font-size: 13px;
+}
+.learn li b {
+  font-weight: 600;
+}
+.learn li svg {
+  width: 22px;
+  fill: none;
+  stroke: var(--edge);
+  stroke-width: 2;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+.learn li .fin svg {
+  fill: var(--btn);
+  stroke: #fff;
+}
+.learn .end {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin-top: auto;
+  padding-top: 18px;
+}
+.learn .end .pri {
+  min-height: 40px;
+  padding: 0 20px;
+}
+@media (max-width: 640px) {
+  dialog.learn[open] {
+    grid-template-columns: 1fr;
+    overflow: auto;
+  }
+  .learn .art {
+    display: none;
+  }
+}
+/* the clicked figure keeps its outline: the look of the app's windows also reached it */
+.hl.box {
+  width: auto;
+  padding: 0;
+  border: 2.5px solid var(--hledge);
+  border-radius: 5px;
+  background: none !important;
+  box-shadow: none !important;
+}
+/* the switch between the Reader and the Lab, and the button that opens the lessons */
+.swap {
+  display: flex;
+  gap: 3px;
+  padding: 3px;
+  border-radius: 11px;
+  background: rgb(255 255 255 / 0.14);
+}
+.swap button {
+  min-height: 38px;
+  padding: 0 20px;
+  color: #fff;
+  font-weight: 600;
+}
+.swap button[aria-pressed='true'] {
+  background: #fff;
+  color: var(--deep);
+}
+.swap button:focus-visible {
+  outline-color: var(--railfocus);
+}
+#lt > div.swap:first-of-type {
+  flex: none;
+}
+#lt > .b {
+  margin-left: auto;
+}
+#lt {
+  padding-right: 206px;
+}
+#lt .set.tutb {
+  right: 104px;
+}
+#lt .th {
+  right: 146px;
+}
+#lt :is(.set, .th, .net) {
+  top: 20px;
+}
+/* the Lab uses the same short names for other things, so the card and the list set all of it themselves */
+#tut .x {
+  position: static;
+  min-height: 0;
+  padding: 0;
+  border: 0;
+  border-radius: 8px;
+  background: none;
+  box-shadow: none;
+}
+#tut .x:hover {
+  background: var(--hover);
+}
+#tut .ghost,
+.learn .ghost {
+  opacity: 1;
+  color: var(--ink);
+}
+.learn .art svg {
+  stroke: none;
+}
+/* in a low window the lessons scroll, and the buttons stay in reach */
+dialog.learn[open] {
+  grid-template-rows: minmax(0, 1fr);
+}
+.learn .in {
+  min-height: 0;
+  padding-bottom: 0;
+}
+.learn .in .end {
+  position: sticky;
+  bottom: 0;
+  padding-bottom: 20px;
+  background: var(--panel);
+}

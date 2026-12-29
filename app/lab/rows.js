@@ -1,0 +1,146 @@
+/* The rows of a graph: what each one is (an expression, a slider, a value, a table or a note), and definitions such as f(x)=x^2 or b=2a,
+   which are written into the other rows before those are read. */
+const Rows = (() => {
+  const PAREN = '(?:\\\\left)?\\(',
+    CLOSE = '(?:\\\\right)?\\)',
+    HEAD = new RegExp(`^\\s*([A-Za-z])\\s*${PAREN}\\s*([a-z](?:\\s*,\\s*[a-z])*)\\s*${CLOSE}\\s*=([\\s\\S]+)$`),
+    VAL = /^\s*([A-Za-z])\s*=([\s\S]+)$/,
+    NUM = /^\s*-?\s*(\d+\.?\d*|\.\d+)\s*$/;
+  const cut = (s) => String(s).match(/\\[A-Za-z]+|\\.|[^\\]/g) || [];
+  /* replaces defined letters and functions in a piece of LaTeX */
+  function write(s, defs, deep = 0) {
+    if (deep > 6) throw Error('This definition refers to itself');
+    const T = cut(s),
+      out = [];
+    for (let i = 0; i < T.length; i++) {
+      if (/^\\(operatorname|text|mathrm|begin|end|mathbf)$/.test(T[i])) {
+        do out.push(T[i]);
+        while (T[i++] !== '}' && i < T.length);
+        i--;
+        continue;
+      }
+      const d = defs[T[i]],
+        sub = T[i - 1] === '_' || T[i + 1] === '_' || (T[i - 1] === '{' && T[i - 2] === '_');
+      if (!d || sub) {
+        out.push(T[i]);
+        continue;
+      }
+      if (!d.args) {
+        out.push('\\left(', write(d.body, defs, deep + 1), '\\right)');
+        continue;
+      }
+      let j = i + 1;
+      while (T[j] === ' ') j++;
+      if (T[j] === '\\left') j++;
+      if (T[j] !== '(') {
+        out.push(T[i]);
+        continue;
+      }
+      const args = [''];
+      let n = 1;
+      for (j++; j < T.length; j++) {
+        if (T[j] === '(') n++;
+        if (T[j] === ')' && !--n) break;
+        if (T[j] === ',' && n === 1) args.push('');
+        else args[args.length - 1] += T[j] + (/^\\[A-Za-z]+$/.test(T[j]) ? ' ' : '');
+      }
+      args[args.length - 1] = args.at(-1).replace(/\\right\s*$/, '');
+      if (args.length !== d.args.length) throw Error(`${T[i]} takes ${d.args.length} ${d.args.length === 1 ? 'value' : 'values'}`);
+      const mine = Object.fromEntries(d.args.map((a, k) => [a, '\\left(' + write(args[k], defs, deep + 1) + '\\right)']));
+      /* the body is read with its own letters first */
+      const body = cut(write(d.body, Object.fromEntries(Object.entries(defs).filter(([k]) => !d.args.includes(k))), deep + 1));
+      out.push('\\left(', ...body.map((t, k) => (mine[t] && body[k - 1] !== '_' ? mine[t] : t)), '\\right)');
+      i = j;
+    }
+    return out.map((t, k) => (/^\\[A-Za-z]+$/.test(t) && /^[A-Za-z]/.test(out[k + 1] || '') ? t + ' ' : t)).join('');
+  }
+  const points = (t) =>
+    t.r
+      .map((r) => r.map((c) => String(c ?? '').trim()))
+      .filter((r) => r.every((c) => c !== ''))
+      .map((r) => `(${r.join(',')})`)
+      .join(',');
+  const kept = new Map();
+  function of(m) {
+    const dim = m.view === '3d' ? 3 : 2,
+      OWN = dim === 3 ? 'xyzrei' : 'xyrei',
+      env = Object.fromEntries(Object.entries(m.vars || {}).map(([k, v]) => [k, v.v])),
+      src = (m.exprs || []).map((x) => (x.note !== undefined ? '' : x.table ? points(x.table) : x.latex || '')),
+      deg = !!m.axes?.deg,
+      key =
+        dim +
+        (deg ? '°' : '') +
+        (m.exprs || []).map((x) => (x.note !== undefined ? 'n' : x.table ? 't' : 'x')).join('') +
+        src.join('\u0001') +
+        Object.keys(env);
+    let l = kept.get(key);
+    if (!l) {
+      const defs = {},
+        twice = new Set();
+      src.forEach((s) => {
+        const h = HEAD.exec(s),
+          v = !h && VAL.exec(s);
+        const k = h ? h[1] : v && !OWN.includes(v[1]) && !NUM.test(v[2]) ? v[1] : '';
+        if (!k) return;
+        if (defs[k]) twice.add(k);
+        else defs[k] = h ? { args: h[2].split(',').map((a) => a.trim()), body: h[3] } : { body: v[2] };
+      });
+      l = src.map((s, i) => {
+        const x = m.exprs[i];
+        if (x.note !== undefined) return { type: 'note' };
+        if (!s.trim()) return { type: x.table ? 'table' : 'empty' };
+        try {
+          const h = HEAD.exec(s),
+            v = !h && VAL.exec(s);
+          const num = /^[^=<>]+=([\s\S]+)$/.exec(s);
+          if (num && NUM.test(num[1])) {
+            const a = Tex.read(s, dim, deg);
+            if (a.type === 'assign') return { type: 'slider', key: a.key, v: +num[1].replace(/\s/g, '') };
+          }
+          if (v && !OWN.includes(v[1])) {
+            if (twice.has(v[1])) throw Error(`${v[1]} is defined more than once`);
+            const f = Tex.plain(write(v[2], defs), deg);
+            return { type: 'value', f, need: Formula.parse(f).free };
+          }
+          if (h && twice.has(h[1])) throw Error(`${h[1]} is defined more than once`);
+          const full = h
+              ? s.slice(0, s.length - h[3].length) +
+                write(h[3], Object.fromEntries(Object.entries(defs).filter(([k]) => !h[2].includes(k))))
+              : write(s, defs),
+            r = Tex.read(full, dim, deg);
+          if (r.type === 'assign') return { type: 'value', f: r.expr, need: [] };
+          if (
+            !/[=<>,]|\\[lg](e|t|eq)(?![a-z])/.test(s) &&
+            r.type === (dim === 3 ? 'surface' : 'curve') &&
+            !Formula.parse(r.expr).free.some((c) => 'xyrθ'.includes(c))
+          )
+            return { type: 'value', f: r.expr, need: r.vars };
+          return { type: x.table ? 'table' : 'expr', r, need: r.vars, full };
+        } catch (e) {
+          return { type: 'expr', bad: e.message };
+        }
+      });
+      if (kept.size > 60) kept.clear();
+      kept.set(key, l);
+    }
+    return l.map((k) => (k.need?.length ? { ...k, miss: k.need.filter((c) => !(c in env)) } : k));
+  }
+  const ready = (k) => k.r && !k.miss?.length;
+  return {
+    of,
+    ready,
+    value(k, m) {
+      try {
+        const v = Formula.value(k.f, Object.fromEntries(Object.entries(m.vars || {}).map(([q, x]) => [q, x.v])));
+        return isFinite(v) ? v : null;
+      } catch {
+        return null;
+      }
+    },
+    /* the model with only what can be drawn, for fitting the axes */
+    drawn: (m) => {
+      const l = of(m);
+      return { ...m, exprs: (m.exprs || []).map((x, i) => ({ ...x, latex: l[i].full })).filter((x, i) => ready(l[i]) && !x.hide) };
+    },
+  };
+})();

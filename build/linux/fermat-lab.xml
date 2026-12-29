@@ -1,0 +1,9 @@
+<?xml version="1.0" encoding="utf-8"?>
+<mime-info xmlns="http://www.freedesktop.org/standards/shared-mime-info">
+  <mime-type type="application/x-fermat-lab">
+    <comment>Fermat lab</comment>
+    <sub-class-of type="application/zip"/>
+    <glob pattern="*.flab"/>
+    <icon name="application-x-fermat-lab"/>
+  </mime-type>
+</mime-info>

@@ -2,6 +2,7 @@ const { after, before, test } = require('node:test');
 const assert = require('node:assert/strict');
 const fs = require('node:fs/promises');
 const path = require('node:path');
+const { PDFDocument, StandardFonts } = require('pdf-lib');
 const { fakeModel, fakeServer, launch, makeBook, tempDir } = require('./helpers');
 const { Library } = require('../src/library');
 
@@ -26,6 +27,11 @@ after(async () => {
   await fs.rm(dir, { recursive: true, force: true, maxRetries: 5 });
 });
 
+/* the button is on the page around the Reader */
+const add = async () => {
+  await run.page.outer.click('#addbook');
+  await run.page.waitForSelector('#adding[open]');
+};
 const rows = () => run.page.locator('.bk');
 /* chooses from the menu of a textbook or a folder */
 const option = async (of, words) => {
@@ -52,7 +58,7 @@ test('lists the textbooks in a folder, with their details', async () => {
   library = path.join(data, 'Fermat');
   await page.waitForFunction((place) => document.querySelector('#hep span').textContent === place, library);
   await page.click('#heg');
-  await page.click('#add');
+  await add();
   assert.equal(await page.isDisabled('#ado'), true);
   await page.click('#bf');
   await page.waitForSelector('#adl >> text=A new folder with 2 PDFs');
@@ -82,10 +88,10 @@ test('makes and renames folders, on the disk too', async () => {
   const alone = path.join(dir, 'graphs.pdf');
   await makeBook(alone, { title: 'Graphs Alone', author: 'Di Example', topic: 'Graphs' });
   await choose(alone);
-  await page.click('#add');
+  await add();
   await page.click('#b1');
   await page.waitForSelector('#adl >> text=graphs.pdf');
-  assert.deepEqual(await page.locator('#adf option').allInnerTexts(), ['Maths books', 'No folder', 'New folder']);
+  assert.deepEqual(await page.locator('#adf option').allInnerTexts(), ['New Folder', 'Maths books', 'No folder']);
   await page.selectOption('#adf', '/new');
   await page.click('#ado');
   assert.equal(await page.isVisible('#adding'), true);
@@ -100,8 +106,9 @@ test('makes and renames folders, on the disk too', async () => {
   await folderNamed('Math 184 - Homework');
   await fs.access(path.join(library, 'Math 184 - Homework', 'graphs.pdf'));
 
-  await page.click('#add');
-  await page.click('#adx');
+  await add();
+  assert.equal(await page.isDisabled('#ado'), true);
+  await page.selectOption('#adf', '/new');
   await page.fill('#adt', 'Empty');
   await page.click('#ado');
   await folderNamed('Empty');
@@ -274,15 +281,14 @@ test('shows one folder, folds folders away, and searches folders and textbooks',
 
 test('changes the theme', async () => {
   const { page } = run;
-  const colors = () => page.evaluate(() => document.documentElement.dataset.colors);
-  await page.click('#lt .set');
-  await page.click('[data-part=books]');
-  assert.equal(await page.innerText('#kept span'), library);
-  await page.click('[data-part=looks]');
-  assert.equal(await page.locator('.theme').count(), 8);
-  await page.check('.theme [value=blue]', { force: true });
-  assert.equal(await colors(), 'blue');
-  await page.click('#settings .x');
+  await page.outer.click('#set');
+  await page.outer.click('[data-part=folders]');
+  assert.equal(await page.outer.innerText('#bkept span'), library);
+  await page.outer.click('[data-part=looks]');
+  assert.equal(await page.outer.locator('.theme').count(), 8);
+  await page.outer.check('.theme [value=blue]', { force: true });
+  await page.waitForFunction(() => document.documentElement.dataset.colors === 'blue');
+  await page.outer.click('#settings .x0');
 });
 
 test('opens a book, builds its contents and searches it', async () => {
@@ -299,14 +305,14 @@ test('opens a book, builds its contents and searches it', async () => {
 });
 
 const addKey = async (key) => {
-  await run.page.fill('#key', key);
-  await run.page.click('#keysave');
+  await run.page.outer.fill('#key', key);
+  await run.page.outer.click('#keysave');
 };
 const useService = async (name) => {
   const { page } = run;
   await page.click('#bar .set');
-  await page.click('[data-part=answers]');
-  await page.selectOption('#service', name);
+  await page.outer.click('[data-part=answers]');
+  await page.outer.selectOption('#service', name);
   await page.waitForFunction((n) => AI.current().id === n, name);
 };
 const lastAnswer = () => run.page.locator('#mb [data-m]').last();
@@ -316,13 +322,13 @@ test('offers the model on this computer, without a key', async () => {
   await page.waitForSelector('#care >> text=Fermat is AI and can make mistakes');
   await page.waitForSelector('#mb [data-local] >> text=It is free and private, and needs no account.');
   await ask('What is a group?');
-  await page.waitForSelector('#settings[open]');
-  assert.equal(await page.inputValue('#service'), 'local');
-  assert.equal(await page.isVisible('#key'), false);
-  assert.equal(await page.isVisible('#keylabel'), false);
-  assert.equal(await page.isVisible('#keydel'), false);
+  await page.outer.waitForSelector('#settings[open]');
+  assert.equal(await page.outer.inputValue('#service'), 'local');
+  assert.equal(await page.outer.isVisible('#key'), false);
+  assert.equal(await page.outer.isVisible('#keylabel'), false);
+  assert.equal(await page.outer.isVisible('#keydel'), false);
   assert.equal(server.downloads.asked.length, 0);
-  await page.click('#settings [value=ok]');
+  await page.outer.click('#settings [value=ok]');
 });
 
 const chat = (selector) => run.page.locator(`#mb [data-local] ${selector}`);
@@ -420,43 +426,43 @@ test('explains what went wrong with the model, and starts it again', async () =>
 
 const openSettings = async () => {
   await run.page.click('#bar .set');
-  await run.page.click('[data-part=answers]');
+  await run.page.outer.click('[data-part=answers]');
 };
 
 test('keeps a second model beside the first, and deletes what is not wanted', async () => {
   const { page } = run;
   await openSettings();
-  await page.selectOption('#model', 'small');
+  await page.outer.selectOption('#model', 'small');
   await state('absent');
-  await page.click('#localbox button');
+  await page.outer.click('#localbox button');
   await state('ready');
-  await page.click('#keydel');
-  await page.waitForSelector('text=The download was deleted');
+  await page.outer.click('#keydel');
+  await page.outer.waitForSelector('text=The download was deleted');
   assert.deepEqual((await fs.readdir(path.join(data, 'model'))).sort(), ['big', 'llama-test']);
-  await page.selectOption('#model', 'big');
+  await page.outer.selectOption('#model', 'big');
   await state('ready');
-  await page.click('#keydel');
+  await page.outer.click('#keydel');
   await state('absent');
   await assert.rejects(fs.access(path.join(data, 'model')));
-  await page.click('#settings [value=ok]');
+  await page.outer.click('#settings [value=ok]');
 });
 
 test('can use a Gemini key instead, and rejects a wrong one', async () => {
   const { page } = run;
   await page.click('#del');
   await page.click('#mb >> text=Use a Gemini or Claude key instead');
-  await page.selectOption('#service', 'gemini');
-  await page.click('#settings [value=ok]');
+  await page.outer.selectOption('#service', 'gemini');
+  await page.outer.click('#settings [value=ok]');
   await page.waitForSelector('text=add your Gemini API key first');
   await ask('What is a group?');
-  await page.waitForSelector('#settings[open]');
-  assert.equal(await page.inputValue('#service'), 'gemini');
-  assert.equal(await page.isVisible('[data-for=claude]'), false);
+  await page.outer.waitForSelector('#settings[open]');
+  assert.equal(await page.outer.inputValue('#service'), 'gemini');
+  assert.equal(await page.outer.isVisible('[data-for=claude]'), false);
   await addKey('wrong-google-key');
-  await page.waitForSelector('#keynote.bad >> text=Google did not accept');
+  await page.outer.waitForSelector('#keynote.bad >> text=Google did not accept');
   await addKey('good-google-key');
-  await page.waitForSelector('text=Your key works');
-  await page.click('#settings [value=ok]');
+  await page.outer.waitForSelector('text=Your key works');
+  await page.outer.click('#settings [value=ok]');
   assert.equal((await fs.readFile(path.join(data, 'answers.json'), 'utf8')).includes('good-google-key'), false);
 });
 
@@ -490,10 +496,10 @@ test('answers a question with Gemini, letting it search the book', async () => {
 
 test('explains failed Gemini questions in plain words', async () => {
   const failures = [
-    [{ status: 429, type: 'quota_exceeded' }, /used today’s Gemini questions/],
+    [{ status: 429, type: 'quota_exceeded' }, /used today’s questions/],
     [{ status: 429, type: 'rate_limit_exceeded' }, /reached its limit for now/],
     [{ text: 'Half an', error: { code: 'recitation', message: 'Blocked' } }, /could not answer that question/],
-    [{ text: 'Half an', cut: true }, /could not reach Gemini/],
+    [{ text: 'Half an', cut: true }, /could not connect/],
     [{ status: 400, type: 'invalid_request', message: 'Too long.' }, /could not take that question: Too long\./],
   ];
   for (const [reply, words] of failures) {
@@ -509,12 +515,12 @@ test('explains failed Gemini questions in plain words', async () => {
 test('switches to Claude with its own key', async () => {
   const { page } = run;
   await useService('claude');
-  assert.equal(await page.isVisible('[data-for=gemini]'), false);
+  assert.equal(await page.outer.isVisible('[data-for=gemini]'), false);
   await addKey('sk-ant-wrong-key');
-  await page.waitForSelector('#keynote.bad >> text=Anthropic did not accept');
+  await page.outer.waitForSelector('#keynote.bad >> text=Anthropic did not accept');
   await addKey('sk-ant-good-key');
-  await page.waitForSelector('text=Your key works');
-  await page.click('#settings [value=ok]');
+  await page.outer.waitForSelector('text=Your key works');
+  await page.outer.click('#settings [value=ok]');
 
   replies.push(
     { text: 'Let me look.', tool: { name: 'search_book', input: { query: 'Theorem 8' } } },
@@ -532,11 +538,11 @@ test('switches to Claude with its own key', async () => {
 
   replies.push({ status: 400, type: 'invalid_request_error', message: 'Your credit balance is too low.' });
   await ask('Again?');
-  await page.waitForSelector('.err >> text=Your credit balance is too low.');
+  await page.waitForSelector('.err >> text=Your credit balance is too low');
 
   await useService('gemini');
-  assert.match(await page.getAttribute('#key', 'placeholder'), /ending in -key/);
-  await page.click('#settings [value=ok]');
+  assert.match(await page.outer.getAttribute('#key', 'placeholder'), /ending in -key/);
+  await page.outer.click('#settings [value=ok]');
 });
 
 const goTo = async (n) => {
@@ -664,6 +670,54 @@ test('brings back a deleted note', async () => {
   await page.waitForSelector('#mt >> text=Two pages of groups');
 });
 
+test('a note opens a new lab, the lab finds the concept in a textbook, and each leads back to the other', async () => {
+  const { page } = run;
+  const { outer } = page;
+  await page.click('[data-addlab]');
+  await page.getByRole('menuitem', { name: 'New lab with this passage' }).click();
+  await page.waitForSelector('[data-lab]', { state: 'attached' });
+  assert.equal(await page.locator('[data-lab]').count(), 1);
+  /* whether the new lab opens at once or from the note, the note leads to it */
+  if (await outer.evaluate(() => App.reading)) await page.click('[data-lab]');
+  await outer.waitForFunction(() => App.lab?.doc && !App.reading);
+  /* back to the Reader, where the lab stays one press away */
+  await outer.click('#torb');
+  await page.waitForSelector('#tolab:not([hidden])');
+  await page.click('#tolab');
+  await outer.waitForFunction(() => App.lab && !App.reading);
+  replies.push({ text: '["about rings", "rings"]' });
+  await outer.evaluate(() => Link.find('Which of these are rings?', [[0, 0, 5]]));
+  await page.waitForSelector('#seek:not([hidden]) >> text=Rings in Depth');
+  await page.click('#seek [data-s=back]');
+  await outer.waitForFunction(() => App.lab && !App.reading);
+  await outer.click('#torb');
+  await page.click('#lbar');
+});
+
+test('a book opens at the zoom that was chosen, and again when Fermat starts', async () => {
+  let { page } = run;
+  await page.outer.click('#set');
+  await page.outer.click('[data-part=reads]');
+  await page.outer.selectOption('#s-zoom', '1.5');
+  await page.outer.check('[data-pref=reopen]');
+  await page.outer.check('[data-pref=dim]');
+  await page.outer.click('#settings [value=ok]');
+  await page.waitForFunction(() => document.documentElement.classList.contains('dim'));
+  await openGroups();
+  await page.waitForFunction(() => document.querySelector('#zl').textContent.includes('150'));
+  await run.app.close();
+  run = await launch({ data, url: server.url });
+  ({ page } = run);
+  await page.waitForSelector('.page.ready canvas');
+  await page.click('.set:visible');
+  await page.outer.click('[data-part=reads]');
+  await page.outer.selectOption('#s-zoom', { index: 0 });
+  await page.outer.uncheck('[data-pref=reopen]');
+  await page.outer.uncheck('[data-pref=dim]');
+  await page.outer.click('#settings [value=ok]');
+  await page.locator('.item', { hasText: 'Two pages of groups' }).click();
+});
+
 test('selects an area with the keyboard', async () => {
   const { page } = run;
   await page.focus('#area');
@@ -688,11 +742,10 @@ test('offline view keeps notes and hides questions', async () => {
 test('remembers dark mode and the grid after a restart', async () => {
   let { page } = run;
   await page.click('#lbar');
-  const paper = () => run.page.evaluate(() => getComputedStyle(document.querySelector('#lib')).backgroundColor);
+  const before = await run.page.evaluate(() => getComputedStyle(document.querySelector('#lib')).backgroundColor);
   const start = await page.evaluate(() => document.documentElement.dataset.mode);
-  const before = await paper();
-  await page.click('#lt .th');
-  assert.notEqual(await paper(), before);
+  await page.outer.click('#th');
+  await page.waitForFunction((was) => getComputedStyle(document.querySelector('#lib')).backgroundColor !== was, before);
   await page.click('[data-v=grid]');
   assert.deepEqual(run.errors, []);
   await run.app.close();
@@ -700,40 +753,41 @@ test('remembers dark mode and the grid after a restart', async () => {
   ({ page } = run);
   await page.waitForSelector('#ll.grid .bk');
   assert.notEqual(await page.evaluate(() => document.documentElement.dataset.mode), start);
-  await page.click('#lt .set');
-  assert.equal(await page.evaluate(() => document.documentElement.dataset.hl), 'yellow');
-  await page.click('[data-part=looks]');
-  await page.selectOption('#hl', 'blue');
-  assert.equal(await page.evaluate(() => document.documentElement.dataset.hl), 'blue');
+  await page.outer.click('#set');
+  /* the Reader hears of it a moment later */
+  const inUse = (color) => page.waitForFunction((c) => document.documentElement.dataset.hl === c, color);
+  await inUse('yellow');
+  await page.outer.click('[data-part=looks]');
+  await page.outer.selectOption('#hl', 'blue');
+  await inUse('blue');
   await page.waitForTimeout(600);
   assert.equal(JSON.parse(await fs.readFile(path.join(data, 'library', 'highlight.json'), 'utf8')), 'blue');
   /* a colorblind-friendly color is used instead of the regular one, which comes back with None */
-  const inUse = () => page.evaluate(() => document.documentElement.dataset.hl);
-  await page.selectOption('#hlc', 'amber');
-  assert.equal(await inUse(), 'amber');
-  assert.equal(await page.inputValue('#hl'), 'blue');
-  await page.selectOption('#hlc', '');
-  assert.equal(await inUse(), 'blue');
-  await page.selectOption('#hlc', 'inverted');
-  await page.selectOption('#hl', 'pink');
-  assert.equal(await inUse(), 'pink');
-  assert.equal(await page.inputValue('#hlc'), '');
+  await page.outer.selectOption('#hlc', 'amber');
+  await inUse('amber');
+  assert.equal(await page.outer.inputValue('#hl'), 'blue');
+  await page.outer.selectOption('#hlc', '');
+  await inUse('blue');
+  await page.outer.selectOption('#hlc', 'inverted');
+  await page.outer.selectOption('#hl', 'pink');
+  await inUse('pink');
+  assert.equal(await page.outer.inputValue('#hlc'), '');
   /* the x and a click outside close the window, and a click inside does not */
-  const isOpen = () => page.evaluate(() => document.getElementById('settings').open);
-  await page.click('#settings .x');
+  const isOpen = () => page.outer.evaluate(() => document.getElementById('settings').open);
+  await page.outer.click('#settings .x0');
   assert.equal(await isOpen(), false);
-  await page.click('#lt .set');
-  const box = await page.locator('#settings').boundingBox();
+  await page.outer.click('#set');
+  const box = await page.outer.locator('#settings').boundingBox();
   await page.mouse.click(box.x + 5, box.y + 150);
   assert.equal(await isOpen(), true);
   await page.mouse.click(box.x - 20, box.y + 150);
   assert.equal(await isOpen(), false);
-  await page.click('#lt .set');
-  await page.click('[data-part=about]');
-  assert.equal(await page.innerText('#ver'), `Fermat ${await run.app.evaluate(({ app }) => app.getVersion())}`);
-  await page.click('[data-part=looks]');
-  await page.selectOption('#look', 'auto');
-  assert.equal(await page.inputValue('#look'), 'auto');
+  await page.outer.click('#set');
+  await page.outer.click('[data-part=about]');
+  assert.equal(await page.outer.innerText('#ver'), `Fermat ${await run.app.evaluate(({ app }) => app.getVersion())}`);
+  await page.outer.click('[data-part=looks]');
+  await page.outer.selectOption('#look', 'auto');
+  assert.equal(await page.outer.inputValue('#look'), 'auto');
   await page.waitForFunction((mode) => document.documentElement.dataset.mode === mode, start);
   await page.keyboard.press('Escape');
   await page.click('[data-v=list]');
@@ -760,25 +814,24 @@ test('keeps the notes of a book whose title changes', async () => {
 test('says when a new version is ready, and offers to restart', async () => {
   const { app, page } = run;
   const tell = (state) =>
-    app.evaluate(
-      ({ BrowserWindow }, s) =>
-        BrowserWindow.getAllWindows()[0].webContents.send('updates:status', { version: '1.0.0', next: '1.1.0', percent: 40, state: s }),
-      state,
-    );
+    app.evaluate(({ BrowserWindow }, s) => {
+      for (const frame of BrowserWindow.getAllWindows()[0].webContents.mainFrame.framesInSubtree)
+        frame.send('updates:status', { version: '1.0.0', next: '1.1.0', percent: 40, state: s });
+    }, state);
   await page.click('#bar .set');
-  await page.click('[data-part=about]');
+  await page.outer.click('[data-part=about]');
   await tell('downloading');
-  await page.waitForSelector('#updn >> text=Downloading version 1.1.0… 40%');
-  assert.equal(await page.isDisabled('#upd'), true);
+  await page.outer.waitForSelector('#updn >> text=Downloading version 1.1.0… 40%');
+  assert.equal(await page.outer.isDisabled('#upd'), true);
   await tell('ready');
-  await page.waitForSelector('#upd >> text=Restart to update');
-  assert.match(await page.getAttribute('#bar .set', 'aria-label'), /1\.1\.0 is ready/);
+  await page.outer.waitForSelector('#upd >> text=Restart to update');
+  await page.waitForSelector('#bar .set[aria-label*="1.1.0 is ready"]');
   await page.keyboard.press('Escape');
   await page.click('#bar .set');
-  await page.waitForFunction(() => document.activeElement.id === 'upd');
+  await page.outer.waitForFunction(() => document.activeElement.id === 'upd');
   await tell('current');
-  await page.waitForSelector('#updn >> text=You have the latest version');
-  assert.equal(await page.getAttribute('#bar .set', 'aria-label'), 'Settings');
+  await page.outer.waitForSelector('#updn >> text=You have the latest version');
+  await page.waitForSelector('#bar .set[aria-label=Settings]');
   await page.keyboard.press('Escape');
 });
 
@@ -808,6 +861,37 @@ test('the page cannot read files outside the library', async () => {
     errors.filter((e) => !/404/.test(e)),
     [],
   );
+});
+
+test('quick changes of the colors settle, in the Reader and around it', async () => {
+  const { app, page } = await launch({ data: await tempDir() });
+  try {
+    const look = () => [document.documentElement.dataset.mode, document.documentElement.dataset.colors].join();
+    await page.outer.evaluate(() => {
+      for (const c of ['teal', 'olive', 'teal', 'blue']) (Colors.set(c), Theme.set(c === 'teal' ? 'dark' : 'light'));
+    });
+    await page.evaluate(async () => {
+      for (const c of ['teal', 'olive', 'teal', 'blue']) {
+        Colors.set(c);
+        Theme.set(c === 'teal' ? 'dark' : 'light');
+        await new Promise((ok) => setTimeout(ok));
+      }
+    });
+    await page.outer.waitForTimeout(500);
+    /* nothing is still going back and forth */
+    const count = () => {
+      window.told = 0;
+      new MutationObserver(() => window.told++).observe(document.documentElement, { attributes: true });
+    };
+    await page.evaluate(count);
+    await page.outer.evaluate(count);
+    await page.outer.waitForTimeout(500);
+    assert.equal((await page.evaluate(() => window.told)) + (await page.outer.evaluate(() => window.told)), 0);
+    assert.equal(await page.evaluate(look), 'light,blue');
+    assert.equal(await page.outer.evaluate(look), 'light,blue');
+  } finally {
+    await app.close();
+  }
 });
 
 test('keeps the Claude key and model that version 0.1 saved', async (t) => {
@@ -843,20 +927,21 @@ test('offers Gemini and Claude, and no model on this computer', async (t) => {
     await page.waitForSelector('#mb .setup >> text=add your Gemini API key first. It is free with a Google account.');
     assert.equal(await page.locator('#mb [data-local]').count(), 0);
     await page.click('#mb .setup button');
-    assert.equal(await page.inputValue('#service'), 'gemini');
-    assert.deepEqual(await page.locator('#service option').evaluateAll((all) => all.map((o) => o.value)), ['gemini', 'claude']);
-    assert.equal(await page.isVisible('#localbox'), false);
-    assert.equal(await page.isVisible('#key'), true);
-    assert.doesNotMatch(await page.innerText('#answers'), /on this computer|download/i);
+    await page.outer.waitForSelector('#settings[open]');
+    assert.equal(await page.outer.inputValue('#service'), 'gemini');
+    assert.deepEqual(await page.outer.locator('#service option').evaluateAll((all) => all.map((o) => o.value)), ['gemini', 'claude']);
+    assert.equal(await page.outer.isVisible('#localbox'), false);
+    assert.equal(await page.outer.isVisible('#key'), true);
+    assert.doesNotMatch(await page.outer.innerText('#answers'), /on this computer|download/i);
     await assert.rejects(page.evaluate(() => Fermat.ai.setService('local')));
     await fs.access(path.join(fresh, 'model'));
 
     if (!(await other.app.evaluate(({ safeStorage }) => safeStorage.isEncryptionAvailable()))) return t.diagnostic('no key store here');
-    await page.selectOption('#service', 'claude');
+    await page.outer.selectOption('#service', 'claude');
     await page.waitForFunction(() => AI.current().id === 'claude');
-    await page.fill('#key', 'sk-ant-good-key');
-    await page.click('#keysave');
-    await page.waitForSelector('text=Your key works');
+    await page.outer.fill('#key', 'sk-ant-good-key');
+    await page.outer.click('#keysave');
+    await page.outer.waitForSelector('text=Your key works');
     await other.app.close();
     const { keys, models } = JSON.parse(await fs.readFile(answers, 'utf8'));
     await fs.writeFile(answers, JSON.stringify({ service: 'local', models, keys }));
@@ -941,4 +1026,53 @@ test('brings the books of version 0.4.1 into the books folder', async () => {
   await assert.rejects(one.renameFolder('../Algebra', 'x'));
   await assert.rejects(async () => one.removeFolder('..'));
   await fs.rm(old, { recursive: true, force: true });
+});
+
+test('shows the equations of a highlighted passage, and the place label only when asked', async () => {
+  const fresh = await tempDir();
+  const shelf = path.join(fresh, 'Fermat');
+  await fs.mkdir(shelf);
+  const doc = await PDFDocument.create();
+  const words = await doc.embedFont(StandardFonts.TimesRoman);
+  const letters = await doc.embedFont(StandardFonts.TimesRomanItalic);
+  const signs = await doc.embedFont(StandardFonts.Symbol);
+  for (let p = 0; p < 6; p++) {
+    const page = doc.addPage([432, 648]);
+    page.drawText('Suppose that', { x: 50, y: 500, size: 12, font: words });
+    page.drawText('x', { x: 122, y: 500, size: 12, font: letters });
+    page.drawText('2', { x: 128, y: 504.5, size: 8, font: words });
+    page.drawText('≤', { x: 136, y: 500, size: 12, font: signs });
+    page.drawText('π', { x: 147, y: 500, size: 12, font: signs });
+    page.drawText('holds here.', { x: 158, y: 500, size: 12, font: words });
+  }
+  await fs.writeFile(path.join(shelf, 'a.pdf'), await doc.save());
+  await fs.writeFile(path.join(fresh, 'textbooks.json'), JSON.stringify({ root: shelf }));
+  const one = await launch({ data: fresh, url: server.url });
+  try {
+    const { page } = one;
+    await page.locator('.bt').click();
+    await page.waitForSelector('.page[data-p="1"].ready .tl span');
+    await page.evaluate(() => {
+      const all = document.querySelectorAll('.page[data-p="1"] .tl span');
+      getSelection().setBaseAndExtent(all[0].firstChild, 0, all[all.length - 1].firstChild, all[all.length - 1].textContent.length);
+    });
+    await page.waitForSelector('.quote .katex');
+    const latex = await page.locator('.quote annotation').first().textContent();
+    assert.match(latex, /x\^\{?2\}?\s*\\le\s*\\pi/);
+    assert.match(await page.textContent('.quote'), /Suppose that[\s\S]*holds here/);
+
+    const shown = () => page.evaluate(() => +getComputedStyle(document.querySelector('#here')).opacity > 0.5);
+    /* at the edge, away from the menu beside the passage */
+    await page.locator('#view').hover({ position: { x: 8, y: 8 } });
+    await page.mouse.wheel(0, 900);
+    await page.waitForTimeout(250);
+    assert.equal(await shown(), false);
+    const lane = await page.locator('#here').evaluate((el) => el.parentElement.getBoundingClientRect().toJSON());
+    await page.mouse.move(lane.x + lane.width / 2, lane.y + lane.height * 0.7);
+    await page.waitForTimeout(400);
+    assert.equal(await shown(), true);
+  } finally {
+    await one.app.close();
+    await fs.rm(fresh, { recursive: true, force: true, maxRetries: 5 });
+  }
 });

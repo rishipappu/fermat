@@ -309,6 +309,34 @@ button {
   color: #54363f;
 }
 
+/* the Lab */
+#lab {
+  padding-block: clamp(56px, 7vw, 96px);
+  background: #f8edef;
+}
+#lab .wrap {
+  display: grid;
+  gap: clamp(48px, 6vw, 80px);
+}
+#lab .top {
+  align-items: end;
+}
+#lab .top p {
+  max-width: 34em;
+}
+#lab .tile img {
+  max-width: 100%;
+}
+#lab .point h3 {
+  font: 600 32px/1.15 var(--serif);
+}
+#lab .pair .tile {
+  height: auto;
+}
+#lab .button {
+  justify-self: start;
+}
+
 /* API keys */
 #key {
   padding-block: clamp(56px, 7vw, 96px);

@@ -1,0 +1,357 @@
+/* What the Lab needs only in the app: the shared settings window, and saving a proof as a PDF. */
+/* the Reader's highlight colors */
+:root,
+[data-hl='yellow'] {
+  --hl: 255 221 0;
+}
+[data-hl='green'] {
+  --hl: 105 218 85;
+}
+[data-hl='blue'] {
+  --hl: 80 180 255;
+}
+[data-hl='pink'] {
+  --hl: 255 115 175;
+}
+[data-hl='sky'] {
+  --hl: 86 180 233;
+}
+[data-hl='amber'] {
+  --hl: 255 170 0;
+}
+[data-hl='bold'] {
+  --hl: 255 235 0;
+}
+[data-hl='inverted'] {
+  --hl: 0 0 0;
+}
+:root[data-mode='dark'] {
+  --sbrest: #ffffff1f;
+  --ok: #8fd6b0;
+  --warn: #4c3512;
+  --warnink: #ffe2a3;
+  --bad: #ffb4a8;
+  --note: #4a4212;
+  --typ: #7fd0d2;
+}
+:root[data-font='serif'] {
+  --ui: var(--serif);
+}
+math-field::part(placeholder) {
+  color: var(--soft);
+}
+/* a proof saved as a PDF. Nothing else on the page is printed */
+@media print {
+  @page {
+    size: letter;
+    background: #fff;
+    margin: 0.9in 0.75in;
+  }
+  html,
+  body {
+    height: auto;
+    overflow: visible;
+    background: #fff !important;
+  }
+  body > :not(.export) {
+    display: none !important;
+  }
+  .export {
+    position: static;
+    width: auto;
+    font-size: 11.5pt;
+  }
+  .export :is(.eqd, .flt, tr, h1, h2, h3, h4) {
+    break-inside: avoid;
+  }
+  .export :is(h1, h2, h3, h4) {
+    break-after: avoid;
+  }
+  .export p {
+    orphans: 2;
+    widows: 2;
+  }
+}
+.export {
+  width: 672px;
+}
+#parts select {
+  min-width: 250px;
+  max-width: 100%;
+  height: 38px;
+}
+#parts input:not([type='radio'], [type='checkbox']) {
+  height: 38px;
+  padding: 0 10px;
+}
+#ms {
+  width: 90px;
+}
+#parts > section > .gh {
+  margin-top: 9px;
+}
+/* the settings window is the Reader's, so it uses the Reader's names for buttons */
+#settings .ghost {
+  opacity: 1;
+  min-height: 38px;
+  padding: 0 12px;
+  border: 1px solid var(--edge);
+  color: var(--blue);
+  font-weight: 600;
+}
+.ghost:hover:enabled {
+  background: var(--hover);
+}
+#settings .pl {
+  display: inline;
+  width: auto;
+  height: auto;
+  min-height: 0;
+  border: 0;
+  background: none;
+  padding: 0;
+  color: var(--blue);
+  font: inherit;
+  font-weight: 600;
+  text-decoration: underline;
+}
+.x0 {
+  width: 36px;
+  height: 36px;
+  padding: 8px;
+}
+.x0:hover {
+  background: var(--hover);
+}
+.x0 svg {
+  display: block;
+}
+.pair {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 0 16px;
+}
+.pair select {
+  width: 100%;
+  min-width: 0 !important;
+}
+#keyrow {
+  display: flex;
+  gap: 8px;
+}
+#key {
+  flex: 1;
+}
+#keynote,
+#updn {
+  margin: 6px 0;
+  color: var(--soft);
+}
+#keynote:empty {
+  display: none;
+}
+.bad {
+  color: var(--bad);
+}
+#version .ghost {
+  margin: 6px 0;
+}
+#hl option,
+#hlc option {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 7px 10px;
+}
+:is(#hl, #hlc) i {
+  flex: none;
+  padding: 1px 2px;
+  border-radius: 4px;
+  background: #fff;
+  color: #000;
+  font:
+    500 15px/24px 'STIX Two Text',
+    Georgia,
+    serif;
+}
+:is(#hl, #hlc) i::before {
+  content: 'Sample text' / '';
+  padding: 2px 3px;
+  background: var(--hlfill);
+  box-shadow: var(--hlcue);
+}
+:is(#hl, #hlc) [data-hl='inverted']::before {
+  background: #000;
+  color: #fff;
+}
+#hlc small {
+  display: block;
+  color: var(--soft);
+}
+.set {
+  position: relative;
+}
+.set.new::after {
+  content: '';
+  position: absolute;
+  top: 4px;
+  right: 4px;
+  width: 9px;
+  height: 9px;
+  border-radius: 50%;
+  background: var(--focus);
+  box-shadow: 0 0 0 2px var(--panel);
+}
+
+/* the settings window */
+#parts > section {
+  max-width: 600px;
+}
+#parts h3.lab {
+  font: inherit;
+  font-weight: 600;
+  margin: 16px 0 6px;
+}
+#parts .tip {
+  margin: 6px 0 0;
+}
+#parts :is(p, label):not(.ck, .tip, .theme) {
+  margin-top: 13px;
+}
+#parts .ck {
+  margin-top: 9px;
+}
+#parts ul.tip {
+  padding-left: 20px;
+}
+#parts li + li {
+  margin-top: 3px;
+}
+.kept {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 4px 4px 4px 12px;
+  border: 1px solid var(--edge);
+  border-radius: 9px;
+}
+.kept span {
+  flex: 1;
+  overflow-wrap: anywhere;
+}
+#parts .note {
+  margin: 8px 0 0;
+}
+#parts .note:empty {
+  display: none;
+}
+.use {
+  padding: 4px 14px 14px;
+  border: 1px solid var(--line);
+  border-radius: 10px;
+}
+.use + .use {
+  margin-top: 10px;
+}
+.use h4 {
+  margin: 8px 0 0;
+  font: inherit;
+  font-weight: 600;
+}
+#parts .use p {
+  margin: 2px 0 0;
+}
+.use progress {
+  width: 100%;
+  height: 8px;
+  margin-top: 8px;
+  accent-color: var(--blue);
+}
+#keyl ul {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+}
+#keyl li {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  margin: 0;
+  padding: 3px 0;
+  border-bottom: 1px solid var(--line);
+}
+#keyl .ghost {
+  min-height: 32px;
+  min-width: 96px;
+}
+#keyl kbd {
+  font: inherit;
+}
+#sent pre {
+  max-height: 260px;
+  overflow: auto;
+  margin: 8px 0 0;
+  padding: 10px 12px;
+  border: 1px solid var(--line);
+  border-radius: 9px;
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+  font-size: 13px;
+}
+#sure0 {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+  margin-top: 9px;
+}
+#sure0[hidden] {
+  display: none;
+}
+#parts :is(section, fieldset, .use) > label:not(.ck),
+#parts .pair label {
+  display: block;
+  font-weight: 600;
+  margin: 13px 0 5px;
+}
+#parts .tip + .ghost,
+#parts .tip + label:not(.ck) {
+  margin-top: 13px;
+}
+#settings .x0 {
+  min-height: 0;
+  border: 0;
+  border-radius: 8px;
+  display: grid;
+  place-items: center;
+  padding: 0;
+}
+#settings .x0 svg {
+  width: 20px;
+  height: 20px;
+}
+#keyl kbd {
+  padding: 0;
+  border: 0;
+  background: none;
+  box-shadow: none;
+}
+#parts .theme {
+  margin: 0;
+}
+:is(#hl, #hlc) > button,
+:is(#hl, #hlc) selectedcontent {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+:is(#hl, #hlc) selectedcontent small {
+  display: none;
+}
+:is(#hl, #hlc) > button {
+  padding: 0;
+}
+#parts #themes .tip {
+  margin-bottom: 9px;
+}

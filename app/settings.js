@@ -1,7 +1,7 @@
-/* The settings window: what answers, its model, and its API key or download. */
+/* The settings window: what answers, its model, and its API key or download. settings-more.js has the other parts. */
 const Settings = (() => {
   const $ = (id) => document.getElementById(id);
-  const api = { open, onchange: null };
+  const api = { open, onchange: null, onshow: {} };
 
   function note(text, bad = false) {
     $('keynote').textContent = text;
@@ -11,6 +11,7 @@ const Settings = (() => {
   function draw() {
     const s = AI.current();
     $('look').value = Theme.choice();
+    $('opens').value = ['reader', 'lab'].includes(store.get('opens')) ? store.get('opens') : 'last';
     $('themes').querySelector(`[value=${Colors.choice()}]`).checked = true;
     drawHighlight();
     if (!AI.offers('local')) $('service').querySelector('[value=local]')?.remove();
@@ -47,11 +48,12 @@ const Settings = (() => {
     await AI.refresh();
     draw();
     note('');
+    drawGpu();
     if (!$('settings').open) $('settings').showModal();
-    const part = wanted || ($('bar').querySelector('.set.new') ? 'about' : AI.current().ready ? 'looks' : 'answers');
+    const part = wanted || ($('set').classList.contains('new') ? 'about' : AI.current().ready ? 'looks' : 'answers');
     show(part);
     const answers = AI.current().id === 'local' ? $('localbox').querySelector('button') : $('key');
-    (part === 'answers' ? answers : $(part === 'about' ? 'upd' : 'look'))?.focus();
+    (part === 'answers' ? answers : part === 'about' ? $('upd') : $(part).querySelector('select, input, button'))?.focus();
   }
 
   /* one part of the settings at a time */
@@ -61,6 +63,8 @@ const Settings = (() => {
       $(b.dataset.part).hidden = b.dataset.part !== part;
     }
     $('parts').scrollTop = 0;
+    api.onshow[part]?.();
+    $('settings').querySelector(`[data-part=${part}]`).scrollIntoView({ block: 'nearest', inline: 'nearest' });
   }
 
   /* why a key was not saved */
@@ -94,8 +98,10 @@ const Settings = (() => {
     );
   }
 
+  for (const b of $('settings').querySelectorAll('[data-go]')) b.onclick = () => show(b.dataset.go);
   $('settings').querySelector('nav').onclick = (e) => e.target.dataset.part && show(e.target.dataset.part);
   $('look').addEventListener('change', () => Theme.set($('look').value));
+  $('opens').addEventListener('change', () => store.set('opens', $('opens').value));
   /* a small picture of the app in each theme, in light and in dark */
   const picture = (name, mode) =>
     `<span class="mini" data-colors="${name}" data-mode="${mode}"><i class="r"></i><i class="p"></i><i class="a"></i></span>`;
@@ -161,6 +167,7 @@ const Settings = (() => {
     const before = AI.current();
     AI.update(status);
     const now = AI.current();
+    if (now.id !== before.id || now.ready !== before.ready) api.onchange?.();
     if (now.id !== 'local') return;
     Local.draw();
     if (now.state === before.state) return;
@@ -168,6 +175,14 @@ const Settings = (() => {
     api.onchange?.();
   });
 
+  /* what draws the pages and the models */
+  const drawGpu = () =>
+    Gpu.ready.then((on) => {
+      const name = Gpu.name();
+      $('gpu').textContent = on
+        ? `Fermat found your graphics card${name ? ` (${name})` : ''} and draws pages and models with it.`
+        : 'Fermat did not find a graphics card it can use, so your processor draws pages and models. Models get simpler while they move if that keeps them smooth.';
+    });
   /* the version, and what is happening with updates */
   const UPDATE = {
     idle: () => 'Fermat looks for a new version once a week and updates itself.',
@@ -191,11 +206,7 @@ const Settings = (() => {
     $('upd').disabled = ['checking', 'downloading', 'installing'].includes(u.state);
     $('upd').hidden = u.state === 'unsupported';
     $('upd').onclick = ready ? Fermat.updates.install : Fermat.updates.check;
-    for (const b of document.querySelectorAll('.set')) {
-      b.classList.toggle('new', ready);
-      b.title = ready ? `Settings. Version ${u.next} is ready` : 'Settings';
-      b.setAttribute('aria-label', b.title);
-    }
+    markSettings(u);
   }
   Fermat.updates.onStatus(drawUpdate);
   Fermat.updates.status().then(drawUpdate);

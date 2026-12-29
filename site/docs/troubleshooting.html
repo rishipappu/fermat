@@ -1,0 +1,238 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Troubleshooting, Fermat docs</title>
+    <meta name="description" content="Find what you see, then try what is beside it." />
+    <link rel="canonical" href="https://rishipappu.github.io/fermat/docs/troubleshooting.html" />
+    <meta name="theme-color" content="#641329" />
+    <link rel="icon" href="../icon.svg" type="image/svg+xml" />
+    <link rel="stylesheet" href="../style.css" />
+    <link rel="stylesheet" href="docs.css" />
+  </head>
+  <body>
+    <a class="skip" href="#main">Skip to the page</a>
+    <header>
+      <div class="wrap">
+        <nav aria-label="Main">
+          <a class="brand" href="../index.html"><img src="../icon.svg" alt="" width="36" height="36" />Fermat</a>
+          <div>
+            <a href="../index.html#features">Reader</a><a href="../index.html#lab">Lab</a>
+            <a href="index.html" aria-current="true">Docs</a>
+            <a href="../index.html#download">Download</a>
+          </div>
+        </nav>
+      </div>
+    </header>
+    <div class="cols">
+      <details class="menu">
+        <summary>All pages</summary>
+        <nav aria-label="Docs, small screen">
+          <h2>Start</h2>
+          <ul>
+            <li><a href="index.html">Overview</a></li>
+            <li><a href="install.html">Install Fermat</a></li>
+            <li><a href="getting-started.html">Getting started example</a></li>
+          </ul>
+          <h2>Reader</h2>
+          <ul>
+            <li><a href="add-textbooks.html">Add your textbooks</a></li>
+            <li><a href="find-your-way.html">Find your way around</a></li>
+            <li><a href="ask.html">Ask about a passage</a></li>
+            <li><a href="notes.html">Keep useful answers</a></li>
+            <li><a href="settings.html">Make Fermat yours</a></li>
+          </ul>
+          <h2>Lab</h2>
+          <ul>
+            <li><a href="homework.html">Work on homework</a></li>
+            <li><a href="labs.html">Organize your labs</a></li>
+            <li><a href="graphs.html">Draw a graph</a></li>
+            <li><a href="plan.html">Plan a solution</a></li>
+            <li><a href="proof.html">Write a proof</a></li>
+            <li><a href="ask-lab.html">Ask in the Lab</a></li>
+            <li><a href="reader-and-lab.html">Connect Reader and Lab</a></li>
+          </ul>
+          <h2>More</h2>
+          <ul>
+            <li><a href="shortcuts.html">Keyboard shortcuts</a></li>
+            <li><a href="troubleshooting.html" aria-current="page">Troubleshooting</a></li>
+          </ul>
+        </nav>
+      </details>
+      <nav class="side" aria-label="Docs">
+        <h2>Start</h2>
+        <ul>
+          <li><a href="index.html">Overview</a></li>
+          <li><a href="install.html">Install Fermat</a></li>
+          <li><a href="getting-started.html">Getting started example</a></li>
+        </ul>
+        <h2>Reader</h2>
+        <ul>
+          <li><a href="add-textbooks.html">Add your textbooks</a></li>
+          <li><a href="find-your-way.html">Find your way around</a></li>
+          <li><a href="ask.html">Ask about a passage</a></li>
+          <li><a href="notes.html">Keep useful answers</a></li>
+          <li><a href="settings.html">Make Fermat yours</a></li>
+        </ul>
+        <h2>Lab</h2>
+        <ul>
+          <li><a href="homework.html">Work on homework</a></li>
+          <li><a href="labs.html">Organize your labs</a></li>
+          <li><a href="graphs.html">Draw a graph</a></li>
+          <li><a href="plan.html">Plan a solution</a></li>
+          <li><a href="proof.html">Write a proof</a></li>
+          <li><a href="ask-lab.html">Ask in the Lab</a></li>
+          <li><a href="reader-and-lab.html">Connect Reader and Lab</a></li>
+        </ul>
+        <h2>More</h2>
+        <ul>
+          <li><a href="shortcuts.html">Keyboard shortcuts</a></li>
+          <li><a href="troubleshooting.html" aria-current="page">Troubleshooting</a></li>
+        </ul>
+      </nav>
+      <main id="main">
+        <h1>Troubleshooting</h1>
+        <p class="lead">Find what you see, then try what is beside it.</p>
+        <h2 id="installing-and-updating">Installing and updating</h2>
+        <div class="scroll">
+          <table class="fix">
+            <tbody>
+              <tr>
+                <th>Windows warns about the installer</th>
+                <td>Choose <b>More info</b>, then <b>Run anyway</b>. Fermat is not code-signed yet.</td>
+              </tr>
+              <tr>
+                <th>Your Mac will not open Fermat</th>
+                <td>
+                  Try to open it once. Then go to <b>System Settings</b>, <b>Privacy &amp; Security</b> and choose <b>Open Anyway</b>.
+                </td>
+              </tr>
+              <tr>
+                <th>Fermat can only update itself from your Applications folder</th>
+                <td>Close Fermat, move it to <b>Applications</b> and open it from there.</td>
+              </tr>
+            </tbody>
+          </table>
+        </div>
+        <h2 id="keys-and-answers">Keys and answers</h2>
+        <div class="scroll">
+          <table class="fix">
+            <tbody>
+              <tr>
+                <th>Google or Anthropic did not accept this key</th>
+                <td>Copy the whole key again, and check that it belongs to the service you chose.</td>
+              </tr>
+              <tr>
+                <th>You have used today’s questions for this model</th>
+                <td>
+                  With a Gemini key, there is a daily limit. Try the other model in <b>Settings</b>, <b>Answers</b>. The limit resets at
+                  midnight Pacific time.
+                </td>
+              </tr>
+              <tr>
+                <th>Your account has reached its limit for now</th>
+                <td>Wait a minute, then ask again.</td>
+              </tr>
+              <tr>
+                <th>Your Anthropic account needs credit</th>
+                <td>Add credit in your Anthropic account.</td>
+              </tr>
+              <tr>
+                <th>You have reached your limit</th>
+                <td>You set a monthly limit. Raise it in <b>Settings</b>, <b>Usage</b>.</td>
+              </tr>
+              <tr>
+                <th>Fermat will not write out the solution</th>
+                <td>
+                  That is how it works. It gives hints, explanations and pictures, and the solution is up to you. <b>Style of help</b> in
+                  <b>Settings</b>, <b>Answers</b> can make the help more detailed.
+                </td>
+              </tr>
+              <tr>
+                <th>Fermat could not get an answer</th>
+                <td>Check your connection, then choose <b>Try again</b>.</td>
+              </tr>
+              <tr>
+                <th>The question box is gone</th>
+                <td>You are offline. Choose the dot at the top to go back online.</td>
+              </tr>
+            </tbody>
+          </table>
+        </div>
+        <h2 id="books">Books</h2>
+        <div class="scroll">
+          <table class="fix">
+            <tbody>
+              <tr>
+                <th>You cannot highlight text, or search finds nothing</th>
+                <td>The PDF is probably a scan, which is a picture of each page. Use <b>Select an area</b> instead.</td>
+              </tr>
+              <tr>
+                <th>This PDF is locked with a password</th>
+                <td>Remove the password with the program that made the PDF.</td>
+              </tr>
+              <tr>
+                <th>The title or author is wrong</th>
+                <td>Open the three dots beside the book and choose <b>Edit details</b>.</td>
+              </tr>
+              <tr>
+                <th>The PDF is missing from Downloads</th>
+                <td>Fermat moved it to your books folder. The three dots beside the book can show you the file.</td>
+              </tr>
+              <tr>
+                <th>Fermat could not change a book</th>
+                <td>Close any other program that has the PDF open, then try again.</td>
+              </tr>
+            </tbody>
+          </table>
+        </div>
+        <h2 id="lab">Lab</h2>
+        <div class="scroll">
+          <table class="fix">
+            <tbody>
+              <tr>
+                <th>No problems were found in this document</th>
+                <td>
+                  The file is probably a scan, or its problems have no numbers. You can still open tabs and describe a problem in words.
+                </td>
+              </tr>
+              <tr>
+                <th>There is no <b>Part</b> menu</th>
+                <td>The problem has no parts.</td>
+              </tr>
+              <tr>
+                <th>Your tabs or your document are gone</th>
+                <td>One side is hidden. Choose <b>Document</b> or <b>Work</b> at the top.</td>
+              </tr>
+              <tr>
+                <th>A drawing is missing from the proof preview</th>
+                <td>The preview does not show TikZ or most LaTeX packages. Export the LaTeX and use a LaTeX program.</td>
+              </tr>
+            </tbody>
+          </table>
+        </div>
+        <h2 id="still-stuck">Still stuck?</h2>
+        <p>
+          <a href="https://github.com/rishipappu/fermat/issues">Open an issue on GitHub</a>. Say what you did, what you saw, and your
+          version number from <b>Settings</b>, <b>About</b>. Issues are public, so leave out your key and anything private.
+        </p>
+
+        <nav class="turn" aria-label="Previous and next page">
+          <a href="shortcuts.html"><small>Previous</small>Keyboard shortcuts</a>
+        </nav>
+      </main>
+    </div>
+    <footer>
+      <div class="wrap">
+        <p><a href="https://github.com/rishipappu/fermat">Fermat on GitHub</a></p>
+        <p>
+          Screenshots show pages and adapted problems from
+          <a href="https://discrete.openmathbooks.org">Discrete Mathematics: An Open Introduction</a>, 3rd edition, by Oscar Levin, and are
+          shared under the same <a href="https://creativecommons.org/licenses/by-sa/4.0/">CC BY-SA 4.0</a> license. The author isn’t
+          affiliated with Fermat.
+        </p>
+      </div>
+    </footer>
+  </body>
+</html>

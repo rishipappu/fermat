@@ -406,6 +406,8 @@
     },
     updates: { status: async () => ({ version: '', state: 'unsupported' }), check: () => {}, install: () => {}, onStatus: () => {} },
     openKeyPage: () => {},
+    /* the prototype is the Reader alone */
+    gpu: async () => false,
     onCommand: () => {},
   };
 }
