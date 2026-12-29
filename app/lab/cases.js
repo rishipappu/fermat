@@ -1,7 +1,7 @@
 /* Small cases: values worked out by hand beside values of formulas, with the patterns in them. */
 const Cases = (() => {
   let on = null;
-  const START = { 2: ['2^n', 'T(n)=\\operatorname{fib}(n+1)'], 3: ['P_n=(k-1)^n+(-1)^n(k-1)'], 4: ['n^2'], 5: ['L(n,n)=\\binom{2n}{n}'] };
+  const START = { 2: ['2^n'], 3: ['P_n=(k-1)^n+(-1)^n(k-1)'], 4: ['n^2'] };
   const blank = (s) => ({
     from: s?.id === 3 ? 3 : 0,
     to: s?.id === 3 ? 10 : 8,
@@ -13,7 +13,7 @@ const Cases = (() => {
   /* the right side of the formula, as a sequence in n */
   const read = (latex) => {
     const at = latex.lastIndexOf('='),
-      r = Tex.read('a_n=' + latex.slice(at + 1), 2);
+      r = Tex.read('a_n=' + latex.slice(at + 1), 2, Prefs.get('deg'));
     if (r.type !== 'points') throw Error('Use a formula in n');
     return r;
   };
@@ -119,15 +119,15 @@ const Cases = (() => {
           return null;
         }
       });
-    $('m-cases').innerHTML =
-      `<div id="cs0"><h2>Small cases${on.prob ? ` for ${esc(on.prob)}` : ''}</h2><p>Work out the first few by hand, then add a formula and see if they agree.</p><table><thead><tr><th scope="col">${rich('$n$', true)}</th><th scope="col">By hand</th>${c.cols.map((x) => `<th scope="col"><span>${rich(`$${x.latex}$`, true)}<button class="cx" data-x="${x.id}" aria-label="Remove this formula" title="Remove">${CROSS}</button></span></th>`).join('')}</tr></thead><tbody>${rows(
+    $('cs0').innerHTML =
+      `<h2>Small cases${on.prob ? ` for ${esc(on.prob)}` : ''}</h2><p>Work out the first few by hand, then add a formula and see if they agree.</p><table><thead><tr><th scope="col" aria-label="n">${rich('$n$', true)}</th><th scope="col">By hand</th>${c.cols.map((x) => `<th scope="col"><span>${rich(`$${x.latex}$`, true)}<button class="cx" data-x="${x.id}" aria-label="Remove this formula" title="Remove">${CROSS}</button></span></th>`).join('')}</tr></thead><tbody>${rows(
         c,
       )
         .map(
           (n, i) =>
             `<tr><th scope="row">${n}</th><td><input data-n="${n}" inputmode="decimal" autocomplete="off" aria-label="By hand, n = ${n}" value="${esc(c.mine[n] ?? '')}"></td>${vals.map((v) => `<td>${v ? say(v[i]) || '–' : '?'}</td>`).join('')}</tr>`,
         )
-        .join('')}</tbody></table></div>`;
+        .join('')}</tbody></table>`;
   }
   function side(i) {
     const c = i.cases,
@@ -151,26 +151,29 @@ const Cases = (() => {
           ],
         ]);
       } catch {}
-    return `<h2>Small cases</h2><form id="cf0"><math-field id="cq" aria-label="Formula in n" placeholder="\\text{A formula in }n"></math-field><button class="pri">Add</button><p id="ce" role="alert"></p></form>
+    return `<h2>Formulas</h2><form id="cf0"><math-field id="cq" aria-label="Formula in n" placeholder="\\text{A formula in }n"></math-field><button class="pri">Add</button><p id="ce" role="alert"></p></form>
       <div class="f"><label for="ca0">Values of ${letter('n')}</label><span><input type="number" id="ca0" data-n0="from" value="${c.from}" aria-label="n from"> to <input type="number" data-n0="to" value="${c.to}" aria-label="n to"></span></div>
       ${v.map((k) => `<div class="f"><label for="cv-${k}">${letter(k)}</label><input type="number" step="any" id="cv-${k}" data-cv="${esc(k)}" value="${c.vars[k] ?? 2}"></div>`).join('')}
       <h3>Patterns in these values</h3>${out.length ? `<ul class="pat">${out.map(([n, l]) => `<li><b>${rich(n, true)}</b>${l.map((x) => rich(x, true)).join(' ')}</li>`).join('')}</ul><p>A pattern in a few values is a guess, not a proof.</p>` : '<p>They appear here as the table fills up.</p>'}
       <div class="btns"><button class="gh" data-do="plotcases" ${out.length ? '' : 'disabled'}>Plot this</button></div>`;
   }
-  $('m-cases').addEventListener('input', (e) => {
+  const side0 = () => {
+    if (on) $('cst').innerHTML = side(on);
+  };
+  $('cs0').addEventListener('input', (e) => {
     const n = e.target.dataset.n;
     if (n === undefined) return;
     on.cases.mine[n] = e.target.value;
     touch();
-    App.side();
+    side0();
   });
-  $('m-cases').addEventListener('keydown', (e) => {
+  $('cs0').addEventListener('keydown', (e) => {
     if (!/^(Enter|ArrowDown|ArrowUp)$/.test(e.key) || e.target.dataset.n === undefined) return;
     e.preventDefault();
-    const l = [...$('m-cases').querySelectorAll('[data-n]')];
+    const l = [...$('cs0').querySelectorAll('[data-n]')];
     l[l.indexOf(e.target) + (e.key === 'ArrowUp' ? -1 : 1)]?.focus();
   });
-  $('m-cases').onclick = (e) => {
+  $('cs0').onclick = (e) => {
     const b = e.target.closest('[data-x]'),
       c = on.cases;
     if (!b) return;
@@ -179,7 +182,7 @@ const Cases = (() => {
       [g] = c.cols.splice(k, 1),
       again = () => {
         touch();
-        if (on === i) (draw(), App.side());
+        if (on === i) (draw(), side0());
       };
     again();
     toast('Removed the formula', () => {
@@ -187,13 +190,23 @@ const Cases = (() => {
       again();
     });
   };
-  return {
+  $('cst').addEventListener('change', (e) => api.change(e.target));
+  $('cst').addEventListener('submit', (e) => {
+    e.preventDefault();
+    api.submit();
+  });
+  $('cst').addEventListener('keydown', (e) => {
+    if (e.target.id === 'cq' && e.key === 'Enter') (e.preventDefault(), api.submit());
+  });
+  $('cst').addEventListener('click', (e) => e.target.closest('[data-do=plotcases]') && App.plotCases(on));
+  const api = {
     blank,
-    side,
     show(i) {
       on = i;
       draw();
+      side0();
     },
+    assigned: () => draw(),
     hide() {
       on = null;
     },
@@ -208,7 +221,7 @@ const Cases = (() => {
       on.cases.cols.push({ id: uid(), latex: s });
       touch();
       draw();
-      App.side();
+      side0();
       $('cq').focus();
     },
     change(t) {
@@ -216,14 +229,14 @@ const Cases = (() => {
         x = +t.value;
       if (t.dataset.n0) {
         const n = { from: c.from, to: c.to, [t.dataset.n0]: Math.round(x) };
-        if (!isFinite(x) || n.to < n.from) return (toast('The second number must be larger.'), App.side());
-        if (n.to - n.from > 40) return (toast('The table can hold up to 41 values.'), App.side());
+        if (!isFinite(x) || n.to < n.from) return (toast('The second number must be larger.'), side0());
+        if (n.to - n.from > 40) return (toast('The table can hold up to 41 values.'), side0());
         Object.assign(c, n);
       } else if (t.dataset.cv && isFinite(x)) c.vars[t.dataset.cv] = x;
       else return;
       touch();
       draw();
-      App.side();
+      side0();
     },
     edit(l, from, to) {
       const c = on.cases;
@@ -233,7 +246,7 @@ const Cases = (() => {
       if (n.to >= n.from && n.to - n.from <= 40) Object.assign(c, n);
       touch();
       draw();
-      App.side();
+      side0();
     },
     /* the table as expressions for a 2D model */
     plot(i) {
@@ -272,4 +285,5 @@ const Cases = (() => {
         .join('. ')}`;
     },
   };
+  return api;
 })();

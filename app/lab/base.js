@@ -1,4 +1,5 @@
 /* Shared helpers, saved labs, files and the Lab's own settings. */
+let lab = null;
 const $ = (id) => document.getElementById(id);
 const esc = (s) => String(s).replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c]);
 const copy = (x) => JSON.parse(JSON.stringify(x));
@@ -116,6 +117,8 @@ function selected(root) {
   return box.textContent.replace(/\s+/g, ' ').trim().slice(0, 1500);
 }
 
+const keyName = (id) => Keys.show(Keys.now(id));
+
 /* ---- keeping things ---- */
 /* the size of columns and other small choices */
 const Keep = {
@@ -127,26 +130,63 @@ const Keep = {
     store.set('lab', Keep.all);
   },
 };
-/* saved labs. The main process keeps each one in a file of its own */
+const BIN = /Windows/.test(navigator.userAgent) ? 'Recycle Bin' : 'Trash';
+/* saved labs. The main process keeps each one as a .flab file in the labs folder, and a lab's folder there in lab.folder */
 const Labs = (() => {
-  const all = Fermat.labs.load();
-  let list = all || [];
-  return {
+  const api = {
     /* nothing was ever saved on this computer */
-    first: !all,
+    first: false,
+    folders: [],
+    root: '',
+    problem: '',
+    bad: [],
     list: () => copy(list),
+    /* a file can come from anyone, so what is in it is checked first. The answer is kept until the file changes */
     find: (id) => copy(list.find((l) => l.id === id) || null),
+    /* reads the folder again. True when something in it changed */
+    refresh() {
+      const now = Fermat.labs.load(),
+        was = JSON.stringify([list, api.folders, api.problem, api.root]);
+      const seen = new Map();
+      list = now.labs.flatMap((l) => {
+        const text = JSON.stringify(l);
+        let good = checked.get(text);
+        try {
+          good ??= { ...Flab.check(l), folder: l.folder, saved: true };
+        } catch (e) {
+          console.warn(e);
+          now.bad.push({ name: l.title || 'A lab', why: 'It is damaged.' });
+          return [];
+        }
+        seen.set(text, good);
+        return [copy(good)];
+      });
+      checked = seen;
+      Object.assign(api, { first: now.first, folders: now.folders, root: now.root, problem: now.problem, bad: now.bad });
+      return was !== JSON.stringify([list, api.folders, api.problem, api.root]);
+    },
     /* true when it was written */
     put(l) {
       if (!Fermat.labs.save(l.id, JSON.stringify(l))) return false;
       list = [copy(l), ...list.filter((x) => x.id !== l.id)];
+      api.first = false;
       return true;
     },
-    drop(id) {
-      list = list.filter((l) => l.id !== id);
-      Fermat.labs.remove(id);
+    /* true once its file is in the trash */
+    async drop(id) {
+      try {
+        await Fermat.labs.remove(id);
+        list = list.filter((l) => l.id !== id);
+        return true;
+      } catch (e) {
+        console.warn(e);
+        return false;
+      }
     },
   };
+  let list = [],
+    checked = new Map();
+  return api;
 })();
 /* documents, pictures and fonts, as bytes. One that could not be written stays open until Fermat closes */
 const Files = (() => {
@@ -167,8 +207,7 @@ const Files = (() => {
 
 /* figures in proofs, named {fig-id} in the LaTeX: pictures kept as files, and in memory while a lab is open */
 const Figs = (() => {
-  const mem = new Map(),
-    OK = /^data:image\/(png|jpeg);base64,[\w+/=]+$/;
+  const mem = new Map();
   const ids = (x) => [...new Set([...JSON.stringify(x ?? '').matchAll(/\(img:([\w-]+)|\{fig-(\w+)\}/g)].map((m) => m[1] || m[2]))];
   /* any picture becomes a PNG or JPEG of a sensible size */
   const redraw = (img, W = img.naturalWidth || 800, H = img.naturalHeight || 600) => {
@@ -186,6 +225,7 @@ const Figs = (() => {
   return {
     ids,
     src: (id) => mem.get(id) || '',
+    redraw,
     async read(f) {
       const u = URL.createObjectURL(f),
         i = new Image();
@@ -201,18 +241,18 @@ const Figs = (() => {
       const id = uid();
       mem.set(id, url);
       (lab.figs ??= []).push(id);
-      if (!(await Files.set('img:' + id, new TextEncoder().encode(url))))
+      if (!(await Files.set('img:' + id, Uint8Array.fromBase64(url.slice(url.indexOf(',') + 1)))))
         toast('The figure is in your proof, but it could not be saved on this computer.');
       return id;
     },
     async load(l) {
       await Promise.all(
-        ids(l.items)
+        ids(l)
           .filter((id) => !mem.has(id))
           .map(async (id) => {
             const f = await Files.get('img:' + id),
-              u = f ? new TextDecoder().decode(f) : '';
-            if (OK.test(u)) mem.set(id, u);
+              type = f && (f[0] === 0xff ? 'jpeg' : f[0] === 0x89 ? 'png' : '');
+            if (type) mem.set(id, `data:image/${type};base64,${f.toBase64()}`);
           }),
       );
     },
@@ -231,14 +271,20 @@ function toast(text, back) {
   undoIt = back;
   $('toast').hidden = !text;
   $('toast').firstElementChild.textContent = text;
-  $('toast').lastElementChild.hidden = !back;
-  if (text) toastT = setTimeout(() => ($('toast').hidden = true), back ? 12000 : 6000);
+  $('tu').hidden = !back;
+  /* it goes away by itself, but not while the pointer rests on it */
+  const end = () => {
+    if ($('toast').matches(':hover')) toastT = setTimeout(end, 1500);
+    else $('toast').hidden = true;
+  };
+  if (text) toastT = setTimeout(end, 5000);
 }
-$('toast').lastElementChild.onclick = () => {
+$('tu').onclick = () => {
   const f = undoIt;
   toast('');
   f?.();
 };
+$('tc').onclick = () => toast('');
 
 /* ---- a question in a window. Resolves to the value of the button, with the fields ---- */
 function ask$({ title, body = '', buttons, focus }) {
@@ -254,7 +300,7 @@ function ask$({ title, body = '', buttons, focus }) {
         ok({
           did: d.returnValue || 'no',
           ...Object.fromEntries(
-            [...f.querySelectorAll('input,textarea')].filter((x) => x.type !== 'file').map((x) => [x.name, x.value.trim()]),
+            [...f.querySelectorAll('input,textarea,select')].filter((x) => x.type !== 'file').map((x) => [x.name, x.value.trim()]),
           ),
         })),
   );
@@ -270,15 +316,35 @@ $('dlg').addEventListener('keydown', (e) => {
 /* a small menu under a button */
 function menu(at, items) {
   const m = $('menu');
-  m.innerHTML = items.map(([t, , c], i) => `<button role="menuitem" data-i="${i}" class="${c || ''}">${esc(t)}</button>`).join('');
+  if (reopened(m, at)) return;
+  m.innerHTML = items
+    .map(
+      ([t, , c, d], i) =>
+        `<button role="menuitem" data-i="${i}" class="${c || ''}">${d ? `<svg viewBox="0 0 24 24" aria-hidden="true"><path d="${d}"/></svg>` : ''}${esc(t)}</button>`,
+    )
+    .join('');
   m.onclick = (e) => {
-    const i = e.target.dataset.i;
+    const i = e.target.closest('button')?.dataset.i;
     if (i !== undefined) (m.hidePopover(), items[i][1]());
   };
   m.showPopover();
   under(m, at);
   m.firstElementChild.focus();
 }
+/* a press on the button of an open menu closes it, and does not open it again */
+const shutAt = new WeakMap();
+function reopened(m, by) {
+  const was = shutAt.get(m);
+  if (was && was.by === by && performance.now() - was.t < 300 && was.pointer) return (shutAt.delete(m), true);
+  m.onbeforetoggle = (e) => {
+    by.setAttribute('aria-expanded', e.newState === 'open');
+    if (e.newState === 'closed') shutAt.set(m, { by, t: performance.now(), pointer: by.contains(pressed) });
+  };
+  return false;
+}
+let pressed = null; // what the pointer went down on last
+addEventListener('pointerdown', (e) => (pressed = e.target), true);
+addEventListener('keydown', () => (pressed = null), true);
 function under(m, at) {
   const r = at.getBoundingClientRect(),
     b = m.getBoundingClientRect();
@@ -293,7 +359,26 @@ $('menu').onkeydown = (e) => {
 
 /* ---- settings ---- */
 /* the theme, highlight color and font are the same as in the Reader. Only the LaTeX editor has settings of its own */
-const Conf = { mono: 'Fira Code', msize: 14, nums: true, fonts: [], ...Keep.get('editor', {}) };
+const Conf = {
+  mono: 'Fira Code',
+  msize: 14,
+  nums: true,
+  fonts: [],
+  ...Keep.get('editor', {}),
+  /* white on black would hide the text of a document under it */
+  get hl() {
+    return Highlight.now() === 'inverted' ? 'bold' : Highlight.now();
+  },
+};
+const HL = {
+  yellow: ['Yellow', '255 221 0'],
+  green: ['Green', '105 218 85'],
+  blue: ['Blue', '80 180 255'],
+  pink: ['Pink', '255 115 175'],
+  sky: ['Blue, underlined (colorblind-friendly)', '86 180 233'],
+  amber: ['Orange, underlined (colorblind-friendly)', '255 170 0'],
+  bold: ['High-contrast yellow (colorblind-friendly)', '255 235 0'],
+};
 const PRESET = ['Fira Code', 'JetBrains Mono', 'Source Code Pro', 'IBM Plex Mono'],
   LOCAL = ['Consolas', 'Cascadia Code', 'Menlo', 'Monaco', 'SF Mono', 'Ubuntu Mono', 'Courier New'];
 /* a font is on this computer when text in it is not the width of the font behind it */
@@ -311,14 +396,18 @@ function applyConf() {
   $('th').title = $('th').ariaLabel = Theme.now() === 'dark' ? 'Switch to light mode' : 'Switch to dark mode';
   $('aa').title = $('aa').ariaLabel = `Use a ${r.dataset.font === 'serif' ? 'sans-serif' : 'serif'} font beside your work`;
   onLook.forEach((f) => f());
+  if (typeof Link !== 'undefined') Link.look();
 }
 function setConf(o) {
   Object.assign(Conf, o);
-  Keep.set('editor', Conf);
+  const { mono, msize, nums, fonts } = Conf;
+  Keep.set('editor', { mono, msize, nums, fonts });
   applyConf();
 }
 /* drawings take their colors from the page, so they are drawn again when those change */
-new MutationObserver(applyConf).observe(document.documentElement, { attributeFilter: ['data-mode', 'data-colors', 'data-font'] });
+new MutationObserver(applyConf).observe(document.documentElement, {
+  attributeFilter: ['data-mode', 'data-colors', 'data-font', 'data-hl'],
+});
 /* fonts the reader uploaded */
 const fontsReady = Promise.all(
   (Conf.fonts || []).map(async (n) => {
@@ -377,9 +466,24 @@ $('th').onclick = () => Theme.set(Theme.now() === 'dark' ? 'light' : 'dark');
 function net() {
   const on = navigator.onLine;
   document.documentElement.classList.toggle('offline', !on);
-  $('net').title = $('net').ariaLabel = on ? 'Online' : 'Offline. Your work still saves, but the assistant can’t answer';
+  $('net').title = $('net').ariaLabel = on ? 'Online' : 'Offline. Your work still saves, but Fermat can’t answer';
 }
 addEventListener('online', net);
 addEventListener('offline', net);
 $('net').onclick = () => toast($('net').title + '.');
 net();
+
+/* a divider says where it stands, as a share of the space it divides */
+for (const g of document.querySelectorAll('.grip')) {
+  const say = () => {
+    const a = g.getBoundingClientRect(),
+      b = g.parentElement.getBoundingClientRect(),
+      up = g.getAttribute('aria-orientation') === 'horizontal';
+    if (b.width && b.height)
+      g.setAttribute(
+        'aria-valuenow',
+        Math.min(100, Math.max(0, Math.round(up ? ((b.bottom - a.top) / b.height) * 100 : ((a.left - b.left) / b.width) * 100))),
+      );
+  };
+  for (const e of ['focus', 'keydown', 'pointerup']) g.addEventListener(e, () => requestAnimationFrame(say));
+}

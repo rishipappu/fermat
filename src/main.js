@@ -3,15 +3,22 @@ const fs = require('node:fs/promises');
 const path = require('node:path');
 const { Store, writeSafely } = require('./store');
 const { Labs } = require('./labs');
+const backup = require('./backup');
+const { KEYS, keysNow } = require('./keys');
+const { Practice } = require('./practice');
+const { Unreadable } = require('./zip');
 const { Library } = require('./library');
 const { Answers } = require('./ai');
 const { Local } = require('./local');
 const { Updates, findUpdater } = require('./updates');
 
 const PAGE = path.join(__dirname, '..', 'app');
-const PLACES = { start: 'fermat://app/start.html', reader: 'fermat://app/index.html', lab: 'fermat://app/lab/index.html' };
+/* the page with the Lab, and the Reader in a frame inside it */
+const HOME = 'fermat://app/lab/index.html';
+const READER = 'fermat://app/index.html';
+const PLACES = ['start', 'books', 'book', 'labs', 'lab'];
 /* what the Lab can save outside its own folder */
-const TYPE_NAMES = { pdf: 'PDF', tex: 'LaTeX file', zip: 'LaTeX file with its figures' };
+const TYPE_NAMES = { fermat: 'Fermat backup', flab: 'Fermat lab', pdf: 'PDF', tex: 'LaTeX file', zip: 'LaTeX file with its figures' };
 const TYPES = {
   '.html': 'text/html; charset=utf-8',
   '.css': 'text/css; charset=utf-8',
@@ -20,6 +27,7 @@ const TYPES = {
   '.svg': 'image/svg+xml',
   '.woff2': 'font/woff2',
   '.wasm': 'application/wasm',
+  '.pdf': 'application/pdf',
 };
 
 /* tests and development use their own data folder and server */
@@ -54,13 +62,26 @@ let library;
 let labs;
 let answers;
 let updates;
+let practice;
+/* .flab files that were opened before the page could show them */
+let waiting = [];
+/* what is on the screen, one of PLACES */
+let place = 'start';
+let listening = false;
 
 if (!app.requestSingleInstanceLock()) app.quit();
 else {
-  app.on('second-instance', () => {
+  open(labFiles(process.argv));
+  app.on('second-instance', (_event, argv, from) => {
+    open(labFiles(argv, from));
     if (!win) return;
     if (win.isMinimized()) win.restore();
     win.focus();
+  });
+  /* macOS */
+  app.on('open-file', (event, file) => {
+    event.preventDefault();
+    open(labFiles([file]));
   });
   app.whenReady().then(start);
 }
@@ -71,6 +92,16 @@ app.on('window-all-closed', () => {
 app.on('activate', () => {
   if (app.isReady() && store && !BrowserWindow.getAllWindows().length) createWindow();
 });
+/* the choices in the settings that the window and its menu follow */
+let keys = keysNow();
+const textSize = () => Math.min(1.5, Math.max(0.8, Number(store.load().prefs?.text) || 1));
+function prefer() {
+  keys = keysNow(store.load().prefs?.keys);
+  win?.webContents.setZoomFactor(textSize());
+  drawMenu();
+}
+/* for the window in front: the reader's own, or the tutorial's */
+const drawMenu = () => Menu.setApplicationMenu(menu(practice?.focused ? practice.place : place));
 /* the window's own title bar and menus follow the light or dark choice made in the page */
 function matchTheme() {
   const choice = store.load().theme;
@@ -87,11 +118,19 @@ const localFolder = (data) =>
 async function start() {
   const data = app.getPath('userData');
   store = new Store(path.join(data, 'library'));
-  labs = new Labs(path.join(data, 'labs'));
   matchTheme();
   const places = ['home', 'documents', 'desktop', 'downloads'].map((name) => app.getPath(name));
   library = new Library(path.join(data, 'textbooks.json'), {
     suggested: path.join(!app.isPackaged && process.env.FERMAT_DATA ? data : places[1], 'Fermat'),
+    labs: () => labs?.root,
+    crowded: places,
+    program: programFolder(),
+    trash: (file) => shell.trashItem(file),
+  });
+  labs = new Labs(path.join(data, 'labs'), {
+    config: path.join(data, 'labs.json'),
+    suggested: path.join(!app.isPackaged && process.env.FERMAT_DATA ? data : places[1], 'Fermat Labs'),
+    books: () => library.root,
     crowded: places,
     program: programFolder(),
     trash: (file) => shell.trashItem(file),
@@ -99,19 +138,36 @@ async function start() {
   const local = localFiles
     ? new Local(localFolder(data), require(localFiles), {
         get: (url, options) => net.fetch(url, options),
-        onChange: () => win?.webContents.send('ai:status', answers.status()),
+        onChange: () => tell('ai:status', answers.status()),
       })
     : null;
   answers = new Answers(data, local, { baseURL });
-  updates = new Updates(data, app.getVersion(), findUpdater(), (status) => win?.webContents.send('updates:status', status));
+  updates = new Updates(data, app.getVersion(), findUpdater(), (status) => tell('updates:status', status));
   await library.load();
   await library.installed(path.join(data, 'books-folder.txt'));
+  labs.installed(path.join(data, 'labs-folder.txt'));
+  practice = new Practice(path.join(data, 'tutorial.json'), { serve: servePage, options: windowOptions, onChange: drawMenu });
   protocol.handle('fermat', servePage);
   session.defaultSession.setPermissionRequestHandler((_contents, permission, done) => done(permission === 'clipboard-sanitized-write'));
   connect();
   createWindow();
   updates.start();
 }
+
+/* to the Lab and to the Reader in it */
+function tell(channel, value, except) {
+  for (const frame of win?.webContents.mainFrame.framesInSubtree || []) if (frame !== except) frame.send(channel, value);
+}
+
+/* ---- .flab files that Fermat is opened with ---- */
+function labFiles(argv, from = process.cwd()) {
+  return argv.filter((arg) => /\.flab$/i.test(arg) && !arg.startsWith('-')).map((file) => path.resolve(from, file));
+}
+function open(files) {
+  if (listening && files.length) win?.webContents.send('labs:opened', bring(files));
+  else waiting.push(...files);
+}
+const bring = (files, folder) => files.map((file) => labs.bring(file, folder));
 
 /* what is replaced by an update and deleted when Fermat is removed */
 function programFolder() {
@@ -144,10 +200,41 @@ function connect() {
   ipcMain.on('store:load', (event) => {
     event.returnValue = own(event) ? store.load() : {};
   });
-  on('store:set', (key, json) => {
+  ipcMain.on('store:set', (event, key, json) => {
+    if (!own(event)) return;
     store.set(key, json);
     if (key === 'theme') matchTheme();
+    if (key !== 'prefs') return;
+    prefer();
+    tell('store:changed', { key, value: JSON.parse(json) }, event.senderFrame);
   });
+  ipcMain.on('keys', (event) => {
+    event.returnValue = own(event) ? KEYS : [];
+  });
+  handle('backup', () => saveAs(`Fermat backup ${new Date().toLocaleDateString('sv')}.fermat`, () => backup.make({ store, labs })));
+  handle('restore', async () => {
+    const [file] = await ask({
+      title: 'Choose a Fermat backup',
+      defaultPath: app.getPath('documents'),
+      properties: ['openFile'],
+      filters: [{ name: 'Fermat backup', extensions: ['fermat'] }],
+    });
+    if (!file) return null;
+    try {
+      const done = backup.restore(file, { store, labs });
+      matchTheme();
+      prefer();
+      return done;
+    } catch (error) {
+      console.error(`Could not restore a backup: ${error.message}`);
+      return { why: error instanceof Unreadable ? error.message : 'The file could not be read.' };
+    }
+  });
+
+  const ask = async (options) => {
+    const { canceled, filePaths } = await dialog.showOpenDialog(win, options);
+    return canceled ? [] : filePaths;
+  };
 
   /* the Lab saves before its page goes away, so these answer at once */
   const now = (channel, run) =>
@@ -156,21 +243,61 @@ function connect() {
     });
   now('labs:load', () => labs.load());
   now('labs:save', (id, json) => labs.save(id, json));
-  on('labs:remove', (id) => labs.remove(id));
+  for (const name of ['remove', 'move', 'createFolder', 'renameFolder', 'contents', 'removeFolder'])
+    handle(`labs:${name}`, (...args) => labs[name](...args));
+  handle('labs:show', (id) => shell.showItemInFolder(labs.find(id).file));
+  handle('labs:save-copy', (id) => {
+    const { file } = labs.find(id);
+    return saveAs(path.basename(file), () => fs.readFile(file));
+  });
+  handle('labs:open-root', (folder = '') => {
+    labs.settle();
+    return shell.openPath(path.join(labs.root, labs.folder(folder)));
+  });
+  handle('labs:pick-root', async () => {
+    const [folder] = await ask({
+      title: 'Choose where Fermat keeps your labs',
+      defaultPath: labs.root || app.getPath('documents'),
+      properties: ['openDirectory', 'createDirectory'],
+    });
+    return folder ? labs.choose(folder) : null;
+  });
+  handle('labs:pick', async (folder) =>
+    bring(
+      await ask({
+        title: 'Open a lab',
+        defaultPath: app.getPath('downloads'),
+        properties: ['openFile', 'multiSelections'],
+        filters: [{ name: 'Fermat labs', extensions: ['flab'] }],
+      }),
+      folder,
+    ),
+  );
+  handle('labs:drop', (paths, folder) =>
+    bring(
+      paths.filter((file) => /\.flab$/i.test(file)),
+      folder,
+    ),
+  );
+  handle('labs:waiting', () => {
+    listening = true;
+    return bring(waiting.splice(0));
+  });
   handle('labs:read-file', (key) => labs.readFile(key));
   handle('labs:write-file', (key, bytes) => labs.writeFile(key, bytes));
   on('labs:remove-file', (key) => labs.removeFile(key));
-  on('go', (place) => go(place));
+  on('place', (name) => {
+    if (!PLACES.includes(name)) return;
+    place = name;
+    drawMenu();
+  });
+  on('learn', learn);
   handle('gpu', () => hasGPU);
   handle('save-file', (name, bytes) => saveAs(name, () => bytes));
   handle('save-pdf', (name) => saveAs(`${name}.pdf`, () => win.webContents.printToPDF({ preferCSSPageSize: true, printBackground: true })));
 
   handle('library:list', () => library.list());
   handle('library:read', (file, from, to) => library.read(file, from, to));
-  const ask = async (options) => {
-    const { canceled, filePaths } = await dialog.showOpenDialog(win, options);
-    return canceled ? [] : filePaths;
-  };
   handle('library:setup', () => library.setup());
   handle('library:pick-root', async () => {
     const [folder] = await ask({
@@ -210,14 +337,25 @@ function connect() {
   });
 
   handle('ai:status', () => answers.status());
-  handle('ai:set-service', (service) => answers.setService(service));
-  handle('ai:set-key', (service, key) => answers.setKey(service, key));
-  handle('ai:clear-key', (service) => answers.clearKey(service));
-  handle('ai:set-model', (service, model) => answers.setModel(service, model));
+  /* the Reader and the Lab both show what answers */
+  for (const [channel, name] of [
+    ['ai:set-service', 'setService'],
+    ['ai:set-key', 'setKey'],
+    ['ai:clear-key', 'clearKey'],
+    ['ai:set-model', 'setModel'],
+    ['ai:set-limit', 'setLimit'],
+  ])
+    handle(channel, async (...args) => {
+      const result = await answers[name](...args);
+      tell('ai:status', await answers.status());
+      return result;
+    });
+  handle('ai:last', () => answers.last);
   ipcMain.handle('ai:ask', (event, id, request) => {
     if (!own(event)) throw new Error('Not allowed');
     return answers.ask(id, request, (message) => {
-      if (!event.sender.isDestroyed()) event.sender.send('ai:event', { id, ...message });
+      if (!event.sender.isDestroyed() && event.senderFrame && !event.senderFrame.detached)
+        event.senderFrame.send('ai:event', { id, ...message });
     });
   });
   on('ai:download', () => answers.local?.download(answers.models.local));
@@ -230,12 +368,6 @@ function connect() {
   on('updates:install', () => updates.install());
   on('open-key-page', (service) => shell.openExternal(answers.keyPage(service)));
 }
-
-/* the Reader, the Lab, or the window that asks which of them to open */
-function go(place) {
-  if (win && Object.hasOwn(PLACES, place)) win.loadURL(PLACES[place]);
-}
-const placeOf = (url) => Object.keys(PLACES).find((place) => url === PLACES[place]) || 'start';
 
 /* asks where to save a file. Resolves to the name it was given, or nothing when nobody chose one */
 async function saveAs(name, make) {
@@ -251,58 +383,85 @@ async function saveAs(name, make) {
   return path.basename(filePath);
 }
 
+const windowOptions = () => ({
+  width: 1280,
+  height: 860,
+  minWidth: 560,
+  minHeight: 480,
+  show: false,
+  backgroundColor: nativeTheme.shouldUseDarkColors ? '#170e11' : '#e8dfe1',
+  autoHideMenuBar: true,
+  icon: path.join(__dirname, '..', 'build', 'icon.png'),
+  webPreferences: {
+    zoomFactor: textSize(),
+    preload: path.join(__dirname, 'preload.js'),
+    contextIsolation: true,
+    sandbox: true,
+    nodeIntegration: false,
+    /* the preload script also runs in the Reader's frame. It is the app's own page, as messages are checked to be */
+    nodeIntegrationInSubFrames: true,
+    spellcheck: process.platform !== 'linux',
+  },
+});
+
+/* the tutorial, which looks the way the reader set up their own window */
+async function learn() {
+  const { theme, colors, font, prefs = {} } = store.load();
+  const { calm, dim, text } = prefs || {};
+  practice.open({ look: { theme, colors, font, prefs: { calm, dim, text } }, keys: KEYS, gpu: await hasGPU });
+}
+
 async function createWindow() {
   const placeFile = path.join(app.getPath('userData'), 'window.json');
-  const place = JSON.parse(await fs.readFile(placeFile, 'utf8').catch(() => '{}'));
+  const box = JSON.parse(await fs.readFile(placeFile, 'utf8').catch(() => '{}'));
   win = new BrowserWindow({
-    width: place.width || 1360,
-    height: place.height || 880,
-    minWidth: 560,
-    minHeight: 480,
-    show: false,
-    backgroundColor: nativeTheme.shouldUseDarkColors ? '#170e11' : '#e8dfe1',
-    autoHideMenuBar: true,
-    icon: path.join(__dirname, '..', 'build', 'icon.png'),
-    webPreferences: {
-      preload: path.join(__dirname, 'preload.js'),
-      contextIsolation: true,
-      sandbox: true,
-      nodeIntegration: false,
-      spellcheck: process.platform !== 'linux',
-    },
+    ...windowOptions(),
+    width: box.width || 1360,
+    height: box.height || 880,
   });
-  if (place.maximized) win.maximize();
+  if (box.maximized) win.maximize();
   win.once('ready-to-show', () => win.show());
   win.webContents.setWindowOpenHandler(() => ({ action: 'deny' }));
-  win.webContents.on('will-navigate', (event) => event.preventDefault());
-  win.webContents.on('did-start-loading', () => answers.cancelAll());
-  win.webContents.on('did-navigate', (_event, url) => Menu.setApplicationMenu(menu(placeOf(url))));
+  win.webContents.on('will-frame-navigate', (event) => {
+    /* the page may load itself again, which it does after a backup is restored */
+    if (event.url !== (event.isMainFrame ? win.webContents.getURL() : READER)) event.preventDefault();
+  });
+  win.webContents.on('did-start-navigation', (event) => {
+    if (!event.isMainFrame || event.isSameDocument) return;
+    listening = false;
+    answers.cancelAll();
+  });
   win.on('close', () => {
     const { width, height } = win.getNormalBounds();
     writeSafely(placeFile, JSON.stringify({ width, height, maximized: win.isMaximized() }));
     answers.cancelAll();
     store.flush();
   });
+  win.on('focus', drawMenu);
   win.on('closed', () => {
     win = null;
+    practice.close();
   });
-  const opens = store.load().opens;
-  go(['reader', 'lab'].includes(opens) ? opens : 'start');
+  place = 'start';
+  keys = keysNow(store.load().prefs?.keys);
+  drawMenu();
+  win.loadURL(HOME);
 }
 
+/* place: what is on the screen, one of PLACES */
 function menu(place) {
   const mac = process.platform === 'darwin';
-  const command = (label, name, accelerator) => ({ label, accelerator, click: () => win?.webContents.send('command', name) });
-  const settings = command('Settings…', 'settings', 'CmdOrCtrl+,');
-  const open = (label, to) => (place === to ? [] : [{ label, click: () => go(to) }]);
-  const reader = place === 'reader';
-  const lab = place === 'lab';
-  const zoom = [
-    command(lab ? 'Zoom in on the homework' : 'Zoom in', 'zoom-in', 'CmdOrCtrl+='),
-    command(lab ? 'Zoom out of the homework' : 'Zoom out', 'zoom-out', 'CmdOrCtrl+-'),
-    command('Actual size', 'zoom-reset', 'CmdOrCtrl+0'),
-    { type: 'separator' },
-  ];
+  const command = (label, name, key = name) => ({
+    label,
+    accelerator: keys[key],
+    click: (_item, to) => (to ?? win)?.webContents.send('command', name),
+  });
+  /* the page listens for these keys itself, so the menu only shows them */
+  const shown = (label, name) => ({ ...command(label, name), registerAccelerator: false });
+  const line = { type: 'separator' };
+  const settings = command('Settings…', 'settings');
+  const [start, books, book, menuOfLabs, lab] = PLACES.map((name) => name === place);
+  const document = lab ? ' the document' : '';
   return Menu.buildFromTemplate([
     ...(mac
       ? [
@@ -310,11 +469,11 @@ function menu(place) {
             label: 'Fermat',
             submenu: [
               { role: 'about' },
-              { type: 'separator' },
-              ...(place === 'start' ? [] : [settings, { type: 'separator' }]),
+              line,
+              ...(start ? [] : [settings, line]),
               { role: 'hide' },
               { role: 'unhide' },
-              { type: 'separator' },
+              line,
               { role: 'quit' },
             ],
           },
@@ -323,30 +482,53 @@ function menu(place) {
     {
       label: '&File',
       submenu: [
-        ...(reader
-          ? [command('Add a folder or textbook…', 'add', 'CmdOrCtrl+O'), command('Back to the library', 'library', 'CmdOrCtrl+L')]
-          : []),
-        ...(lab ? [command('New lab…', 'new-lab', 'CmdOrCtrl+N'), command('Back to your labs', 'library', 'CmdOrCtrl+L')] : []),
-        ...(place === 'start' ? [] : [{ type: 'separator' }]),
-        ...open('Open the Reader', 'reader'),
-        ...open('Open the Lab', 'lab'),
-        ...open('Back to the start', 'start'),
-        ...(mac || place === 'start' ? [] : [{ type: 'separator' }, settings]),
-        { type: 'separator' },
-        { role: mac ? 'close' : 'quit' },
+        ...(books || book ? [command('Add a folder or textbook…', 'add')] : []),
+        ...(book ? [command('Back to the library', 'library')] : []),
+        ...(menuOfLabs || lab ? [command('New lab…', 'new-lab'), command('Open a .flab file…', 'open-lab')] : []),
+        ...(lab ? [shown('Save the lab', 'save'), command('Back to your labs', 'library')] : []),
+        ...(start ? [] : [line]),
+        ...(menuOfLabs || lab || start ? [command('Open the Reader', 'reader', start ? '' : 'swap')] : []),
+        ...(books || book || start ? [command('Open the Lab', 'lab', start ? '' : 'swap')] : []),
+        ...(mac || start ? [] : [line, settings]),
+        line,
+        /* Ctrl+W and Cmd+W close a tab in the Lab, so they never close all of Fermat */
+        mac ? { role: 'close', accelerator: 'Cmd+Shift+W' } : { role: 'quit' },
       ],
     },
     { role: 'editMenu' },
+    ...(lab
+      ? [
+          {
+            label: '&Tab',
+            submenu: [
+              shown('New tab', 'new-tab'),
+              shown('Close the tab', 'close-tab'),
+              shown('Open a closed tab again', 'reopen-tab'),
+              line,
+              shown('Next tab', 'next-tab'),
+              shown('Previous tab', 'previous-tab'),
+            ],
+          },
+        ]
+      : []),
     {
       label: '&View',
       submenu: [
-        ...(reader ? [command('Find in this book', 'find', 'CmdOrCtrl+F'), { type: 'separator' }] : []),
-        ...(place === 'start' ? [] : zoom),
+        ...(book ? [command('Find in this book', 'find'), line] : []),
+        ...(lab ? [shown('Find in the document', 'find'), line] : []),
+        ...(book || lab
+          ? [
+              command(`Zoom in${lab ? ` on${document}` : ''}`, 'zoom-in'),
+              command(`Zoom out${lab ? ` of${document}` : ''}`, 'zoom-out'),
+              command('Actual size', 'zoom-reset'),
+              line,
+            ]
+          : []),
         { role: 'togglefullscreen' },
         ...(app.isPackaged ? [] : [{ role: 'reload' }, { role: 'toggleDevTools' }]),
       ],
     },
-    { role: 'windowMenu' },
-    ...(mac ? [] : [{ role: 'help', submenu: [{ role: 'about' }] }]),
+    { label: '&Window', role: 'window', submenu: [{ role: 'minimize' }, ...(mac ? [{ role: 'zoom' }, line, { role: 'front' }] : [])] },
+    { role: 'help', submenu: [{ label: 'Learn Fermat', click: learn }, ...(mac ? [] : [{ role: 'about' }])] },
   ]);
 }

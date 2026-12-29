@@ -6,7 +6,7 @@ const connect = (key, baseURL = 'https://api.anthropic.com') => new Anthropic({ 
 /* listing models is free, so it is a safe way to check a key */
 const check = (key, baseURL) => connect(key, baseURL).models.list({ limit: 1 });
 
-async function converse({ key, baseURL, model, messages, images, tools, effort, rounds, onText, onBusy, runTool, signal }) {
+async function converse({ key, baseURL, model, messages, images, tools, effort, rounds, onText, onBusy, onUsage, runTool, signal }) {
   const client = connect(key, baseURL);
   const turns = messages.map(({ role, content }) => ({ role, content }));
   if (images.length) {
@@ -43,6 +43,12 @@ async function converse({ key, baseURL, model, messages, images, tools, effort, 
       if (text.trim()) onText(before + text);
     });
     const reply = await stream.finalMessage();
+    onUsage({
+      read: reply.usage.input_tokens,
+      cached: reply.usage.cache_read_input_tokens,
+      stored: reply.usage.cache_creation_input_tokens,
+      written: reply.usage.output_tokens,
+    });
     if (text.trim()) before += `${text.trim()}\n\n`;
 
     if (reply.stop_reason === 'refusal') return { error: { code: 'refused' } };

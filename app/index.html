@@ -17,14 +17,8 @@
   </head>
   <body>
     <main id="lib">
-      <div id="lt">
-        <button id="tostart" aria-label="Back to the start" title="Back to the start">
-          <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M15 5l-7 7 7 7" /></svg>Start
-        </button>
-        <div>
-          <h1><img class="ic" src="icon.svg" alt="" />Fermat</h1>
-          <p>Your textbooks, in real folders on your computer.</p>
-        </div>
+      <!-- the bar of the page around this one takes the place of these -->
+      <div id="lt" hidden>
         <div class="b">
           <button class="w" id="add">
             <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 5v14M5 12h14" /></svg>Add a folder or textbook
@@ -52,7 +46,7 @@
         <nav id="fl" aria-label="Folders"></nav>
         <div id="lb">
           <div id="lh">
-            <h2 class="sr">Your textbooks</h2>
+            <h1 class="sr">Your textbooks</h1>
             <label class="sr" for="lq">Search textbooks and folders</label
             ><input id="lq" type="search" placeholder="Search textbooks and folders" autocomplete="off" /><button
               class="ghost"
@@ -121,7 +115,9 @@
     <div id="app" hidden>
       <nav id="rail" aria-label="Contents">
         <div id="brand">
-          <img class="ic" src="icon.svg" alt="" /><b>Fermat</b><button class="aa">Aa</button><button id="lbtn">Library</button>
+          <button id="lbtn">
+            <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M15 5l-7 7 7 7" /></svg>Library</button
+          ><button class="aa">Aa</button>
         </div>
         <div id="cols" role="group" aria-label="Columns to show">
           <button data-c="toc" aria-pressed="true">
@@ -153,6 +149,11 @@
         </button>
         <button id="lbar">
           <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M15 5l-7 7 7 7" /></svg>Library
+        </button>
+        <button id="tolab" hidden>
+          <svg viewBox="0 0 24 24" aria-hidden="true">
+            <path d="M9 3h6M10 3v6l-5.500 9.500a1.700 1.700 0 0 0 1.500 2.500h12a1.700 1.700 0 0 0 1.500-2.500L14 9V3M7.500 15h9" /></svg
+          ><span>Lab</span>
         </button>
         <div id="bk">
           <img id="bc" alt="" hidden />
@@ -217,6 +218,8 @@
         <div id="knob"></div>
         <div id="here"></div>
       </div>
+      <div id="near" role="toolbar" aria-label="Highlighted passage" hidden></div>
+      <div id="seek" role="region" aria-label="Found in your textbooks" hidden></div>
       <aside id="margin" aria-label="Margin">
         <div id="mh">
           <div id="mtop">

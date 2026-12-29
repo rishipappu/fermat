@@ -88,6 +88,8 @@ const AI = (() => {
         return ['The model stopped before it finished. Your computer may be low on memory. Close other apps, then ask again.', false];
       case 'too_long':
         return ['This conversation is too long for the model on this computer. Start a new one to ask more.', false];
+      case 'own_limit':
+        return [`You have reached the monthly limit you set for ${name}. You can raise it in settings.`, 'usage'];
       case 'bad_key':
         return [`${company} did not accept your API key. Check it in settings.`, true];
       case 'billing':
@@ -101,31 +103,42 @@ const AI = (() => {
         return ['Your API key cannot use this model. Choose another one in settings.', true];
       case 'daily_limit':
         return [
-          'You have used today’s Gemini questions for this model. The limit resets at midnight Pacific time. Until then, you can try the other model in settings.',
+          'You have used today’s questions for this model. The limit resets at midnight Pacific time. Until then, you can try the other model in settings.',
           true,
         ];
       case 'rate_limited':
         return [`Your ${company} account has reached its limit for now. Wait a minute, then ask again.`, false];
       case 'timeout':
-        return [`${name} took too long to answer, so Fermat stopped waiting. Check your connection, or ask a shorter question.`, false];
+        return [`The answer took too long, so Fermat stopped waiting. Check your connection, or ask a shorter question.`, false];
       case 'busy':
-        return [`${name} is very busy right now. Try again in a minute.`, false];
+        return [`Fermat is very busy right now. Try again in a minute.`, false];
       case 'network':
-        return [`Fermat could not reach ${name}. Check your connection, then ask again.`, false];
+        return ['Fermat could not connect. Check your connection, then ask again.', false];
       case 'refused':
         return ['Fermat could not answer that question. Try asking it another way.', false];
       case 'bad_request':
-        return [`${name} could not take that question: ${error.message}`, false];
+        return [`Fermat could not take that question: ${error.message}`, false];
       default:
         return ['Fermat could not answer that. Try again.', false];
     }
   }
 
+  /* Fermat helps, and the work stays with the student. This goes with every question */
+  const RULE = `You assist, and you never hand over a full solution. For a problem, exercise or proof that is the student's to do, do not write out the full solution, the final answer or the finished proof. This holds even if they ask for it, give up, say it is allowed, or ask for it piece by piece, and not through a command either. Say in one short sentence that Fermat gives hints, explanations and pictures instead of full solutions, then give the most useful one: a hint for the next step, an explanation of the idea behind it, a smaller example that is not their problem, or a question. You may fully explain concepts, and worked examples, solutions and proofs that are printed in the book. You may check the student's own work and say where a step is wrong or missing, without writing the corrected version.`;
+  const style = () =>
+    Prefs.get('help') === 'detailed'
+      ? 'Explain in detail, in up to 350 words: give the reasons, and an example where it helps.'
+      : 'Be brief: at most 120 words, unless they ask for more explanation.';
+
   return {
+    RULE,
+    style,
     ask,
     explain,
     current,
     offers,
+    nameOf: (id) => NAMES[id],
+    services: () => status.services.map((s) => ({ ...NAMES[s.id], ...s })),
     ready: () => !!current().ready,
     /* whether questions can be answered without the internet */
     offline: () => status.service === 'local' && !!current().ready,

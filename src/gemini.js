@@ -9,7 +9,7 @@ function connect(key, baseUrl = 'https://generativelanguage.googleapis.com') {
 /* listing models does not use up any questions, so it is a safe way to check a key */
 const check = (key, baseURL) => connect(key, baseURL).models.list({ config: { pageSize: 1 } });
 
-async function converse({ key, baseURL, model, messages, images, tools, effort, rounds, onText, onBusy, runTool, signal }) {
+async function converse({ key, baseURL, model, messages, images, tools, effort, rounds, onText, onBusy, onUsage, runTool, signal }) {
   const client = connect(key, baseURL);
   const steps = messages.map(({ role, content }) => ({
     type: role === 'user' ? 'user_input' : 'model_output',
@@ -43,6 +43,8 @@ async function converse({ key, baseURL, model, messages, images, tools, effort, 
       },
     );
     const reply = await collect(stream, (text) => onText(before + text), onBusy);
+    const { total_input_tokens: read = 0, total_tokens: all = 0 } = reply.usage;
+    onUsage({ read, written: all - read });
     if (reply.text.trim()) before += `${reply.text.trim()}\n\n`;
 
     const calls = reply.steps.filter((step) => step.type === 'function_call');
@@ -74,12 +76,14 @@ async function collect(stream, onText, onBusy) {
   const open = new Map();
   let text = '';
   let status = '';
+  let usage = {};
   for await (const event of stream) {
     onBusy();
     if (event.event_type === 'error') throw Object.assign(new Error(event.error?.message || 'Stream error'), { error: event });
     if (event.event_type === 'interaction.completed') {
       status = event.interaction.status;
-      if (status === 'failed') throw new Error('Gemini could not finish the answer');
+      usage = event.interaction.usage || {};
+      if (status === 'failed') throw new Error('Fermat could not finish the answer');
     }
     if (event.event_type === 'step.start') {
       const step = structuredClone(event.step);
@@ -104,7 +108,7 @@ async function collect(stream, onText, onBusy) {
     if (text.trim()) onText(text);
   }
   if (!status) throw Object.assign(new Error('The connection closed early'), { name: 'APIConnectionError' });
-  return { steps, text, status };
+  return { steps, text, status, usage };
 }
 
 function parse(json) {

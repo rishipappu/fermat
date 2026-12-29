@@ -16,6 +16,7 @@ const KEYS = [
   'colors',
   'closed',
   'opens',
+  'prefs',
   'lab',
 ];
 
@@ -24,6 +25,8 @@ class Store {
     this.dir = dir;
     this.waiting = new Map();
     this.timer = null;
+    /* true from a restored backup until the page has read it, so the page cannot write what it had before over it */
+    this.closed = false;
     fs.mkdirSync(dir, { recursive: true });
   }
 
@@ -33,6 +36,7 @@ class Store {
 
   load() {
     this.flush();
+    this.closed = false;
     const all = {};
     for (const key of KEYS) {
       const value = this.read(key);
@@ -58,9 +62,20 @@ class Store {
   }
 
   set(key, json) {
-    if (!KEYS.includes(key) || typeof json !== 'string') return;
+    if (this.closed || !KEYS.includes(key) || typeof json !== 'string') return;
     this.waiting.set(key, json);
     this.timer ??= setTimeout(() => this.flush(), 400);
+  }
+
+  /* puts other notes and settings in place of these, which are kept in a folder beside them */
+  replace(values) {
+    this.flush();
+    fs.cpSync(this.dir, path.join(path.dirname(this.dir), `${path.basename(this.dir)}-before-restore`), { recursive: true, force: true });
+    for (const key of KEYS) {
+      if (Object.hasOwn(values, key)) writeSafely(this.file(key), JSON.stringify(values[key]));
+      else for (const name of [this.file(key), `${this.file(key)}.bak`]) fs.rmSync(name, { force: true });
+    }
+    this.closed = true;
   }
 
   flush() {
@@ -77,9 +92,10 @@ class Store {
   }
 }
 
-function writeSafely(file, data) {
-  fs.writeFileSync(`${file}.new`, data, { flush: true });
-  fs.renameSync(`${file}.new`, file);
+/* part: what the file is called until it is complete */
+function writeSafely(file, data, part = `${file}.new`) {
+  fs.writeFileSync(part, data, { flush: true });
+  fs.renameSync(part, file);
 }
 
-module.exports = { Store, writeSafely };
+module.exports = { Store, KEYS, writeSafely };

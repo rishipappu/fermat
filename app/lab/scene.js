@@ -248,10 +248,11 @@ class Scene {
   /* a model keeps its own view, so it opens the way it was left */
   set(model) {
     this.spots = undefined;
+    this.tr = null;
     this.m = model;
     this.slow = false;
     this.pace = undefined;
-    this.view = this.still ? { ...VIEW(), ...model?.cam } : model ? (model.cam ??= VIEW()) : VIEW();
+    this.view = this.still ? { ...VIEW(), ...model?.cam } : model ? Object.assign((model.cam ??= {}), { ...VIEW(), ...model.cam }) : VIEW();
     this.moved = this.still ? {} : model ? (model.moved ??= {}) : {};
     this.draw();
   }
@@ -262,7 +263,6 @@ class Scene {
   }
   /* what to draw: the parts that came with the model, then the reader's own expressions */
   gather() {
-    const dim = this.m.view === '3d' ? 3 : 2;
     /* the expressions are read again only when something in the model changes */
     const { layers, exprs, vars, axes, range } = this.m,
       key = JSON.stringify([layers, exprs, vars, axes, range, this.range, this.on]);
@@ -270,23 +270,21 @@ class Scene {
     this.key = key;
     this.from = this.m;
     this.L = (layers || []).map((l, i) => ({ ...l, color: l.color ?? i }));
+    const rows = this.m.exprs?.length ? Rows.of(this.m) : [];
     (this.m.exprs || []).forEach((x, i) => {
-      if (x.hide) return;
-      try {
-        const r = Tex.read(x.latex, dim);
-        if (r.type !== 'assign')
-          this.L.push({
-            ...r,
-            ...x.opt,
-            dom: { ...r.dom, ...x.dom },
-            color: x.color,
-            dash: DASH[Math.floor(i / PAL.length) % 4],
-            tag: i + 1,
-            id: x.id,
-            on: x.id === this.on,
-            mine: true,
-          });
-      } catch {}
+      if (x.hide || !Rows.ready(rows[i])) return;
+      const { r } = rows[i];
+      this.L.push({
+        ...r,
+        ...x.opt,
+        dom: { ...r.dom, ...x.dom },
+        color: x.color,
+        dash: DASH[x.dash ?? Math.floor(i / PAL.length) % 4],
+        tag: this.m.axes?.labels === true ? i + 1 : 0,
+        id: x.id,
+        on: x.id === this.on,
+        mine: true,
+      });
     });
     return this.L;
   }
@@ -399,10 +397,10 @@ class Scene {
       r = this.range || this.m.range || {},
       ax = this.m.axes || {},
       still = this.still,
-      L = still ? 0 : 46,
-      B = still ? 0 : 30,
-      T = still ? 0 : 14,
-      R = still ? 0 : 14;
+      L = 0,
+      B = 0,
+      T = 0,
+      R = 0;
     const W = w - L - R,
       H = h - T - B;
     let [x0, x1] = (r.x || [-10, 10]).map((x) => this.val(x)),
@@ -479,6 +477,42 @@ class Scene {
       });
     const zx = clamp(X(0), L, L + W),
       zy = clamp(Y(0), T, T + H);
+    /* fainter lines between the numbered ones */
+    if (ax.grid !== false && ax.minor !== false && !polar && !still) {
+      g.globalAlpha = 0.45;
+      for (const [list, vert] of [
+        [tx, 1],
+        [ty, 0],
+      ]) {
+        const st = list.length > 1 ? list[1] - list[0] : 0,
+          k = /^2/.test(st.toExponential()) ? 4 : 5;
+        if (st)
+          for (let t = list[0] - st; t < list.at(-1) + st; t += st / k)
+            line(
+              vert
+                ? [
+                    [X(t), T],
+                    [X(t), T + H],
+                  ]
+                : [
+                    [L, Y(t)],
+                    [L + W, Y(t)],
+                  ],
+              this.line,
+              1,
+            );
+      }
+      g.globalAlpha = 1;
+    }
+    const put = (s, x, y, align) => {
+      g.font = '500 12.5px "Instrument Sans", system-ui, sans-serif';
+      g.textAlign = align;
+      g.lineWidth = 4;
+      g.strokeStyle = this.paper;
+      g.strokeText(s, x, y);
+      this.text(s, x, y, { color: this.soft, size: 12.5, align });
+    };
+    const nums = [];
     for (const [list, vert] of [
       [tx, 1],
       [ty, 0],
@@ -493,7 +527,7 @@ class Scene {
               [L, Y(t)],
               [L + W, Y(t)],
             ];
-        if (t === 0) line(p, this.soft, 1.4);
+        if (t === 0) line(p, this.ink, still ? 1.2 : 1.6);
         else if (ax.grid !== false && !polar) line(p, this.line, 1);
         else if (ax.ticks !== false)
           line(
@@ -510,15 +544,26 @@ class Scene {
             1.4,
           );
         if (ax.nums === false || still) continue;
-        vert
-          ? this.text(show(t), X(t), T + H + 16, { color: this.soft, size: 12 })
-          : this.text(show(t), L - 8, Y(t), { color: this.soft, size: 12, align: 'right' });
+        if (t !== 0) nums.push([t, vert]);
       }
+    for (const [t, vert] of nums) {
+      const s = show(t);
+      if (vert) {
+        if (X(t) > 14 && X(t) < W - 14) put(s, X(t), clamp(zy + 13, 11, H - 11), 'center');
+      } else if (Y(t) > 10 && Y(t) < H - 10) {
+        g.font = '500 12.5px "Instrument Sans", system-ui, sans-serif';
+        const tw = g.measureText(s).width;
+        zx - 7 - tw < 4 ? put(s, 5, Y(t), 'left') : put(s, Math.min(zx - 7, W - 5), Y(t), 'right');
+      }
+    }
+    if (!still && ax.nums !== false && X(0) > 14 && X(0) < W && Y(0) > 0 && Y(0) < H - 14) put('0', X(0) - 7, Y(0) + 13, 'right');
     if (ax.names && !still) {
       this.text(ax.names[0], L + W - 8, clamp(Y(0) - 13, T + 10, T + H - 8), { math: 'name' });
       this.text(ax.names[1], clamp(X(0) + 13, L + 10, L + W - 8), T + 9, { math: 'name' });
     }
     const tags = [];
+    this.near2 = [];
+    this.at2 = { X, Y, back: (x, y) => [x0 + ((x - L) / W) * (x1 - x0), y1 - ((y - T) / H) * (y1 - y0)], x: [x0, x1], y: [y0, y1], W, H };
     const arrow = (a, b, c, wd, head = 11) => {
       const t = Math.atan2(b[1] - a[1], b[0] - a[0]),
         l = Math.hypot(b[0] - a[0], b[1] - a[1]);
@@ -578,7 +623,7 @@ class Scene {
           if (!p.every(isFinite)) continue;
           const end = [X(o[0] + p[0]), Y(o[1] + p[1])];
           arrow([X(o[0]), Y(o[1])], end, color, wd + 0.6, 15);
-          if (!still && ax.labels !== false)
+          if (!still && ax.labels === true)
             this.text(`${l.name ? l.name + ' = ' : ''}⟨${p.map(show).join(', ')}⟩`, end[0] + (p[0] < 0 ? -12 : 12), end[1] - 14, {
               align: p[0] < 0 ? 'right' : 'left',
               math: 1,
@@ -592,7 +637,7 @@ class Scene {
             g.arc(X(p[0]), Y(p[1]), l.on ? 8 : 6, 0, 7);
             g.fillStyle = color;
             g.fill();
-            if (!still && ax.labels !== false)
+            if (!still && ax.labels === true)
               this.text(`${l.name && l.pts.length === 1 ? l.name + ' ' : ''}(${p.map(show).join(', ')})`, X(p[0]) + 11, Y(p[1]) - 13, {
                 align: 'left',
                 math: 1,
@@ -740,6 +785,7 @@ class Scene {
           g.stroke();
           g.setLineDash([]);
         }
+        if (!still && l.mine) this.near2.push({ l, cand, color });
         if (l.tag && !still && this.L.length > 1) tags.push({ l, cand, away, color });
       }
       this.mark(
@@ -751,6 +797,7 @@ class Scene {
       );
     });
     if (still) return;
+    this.special(X, Y);
     let ly = T + 14;
     for (const l of this.L) {
       if (!l.label || l.mine) continue;
@@ -765,13 +812,144 @@ class Scene {
       ly += 22;
     }
   }
+  /* the places that matter on the chosen curve: where it meets the axes and the other curves, and where it turns */
+  places2(l) {
+    const {
+        x: [a, b],
+      } = this.at2,
+      key = JSON.stringify([l.id, l.expr, this.e, a, b, this.L.map((o) => o.expr)]);
+    if (this.kept2?.key === key) return this.kept2.out;
+    const e = { ...this.e },
+      F = (o) => {
+        const f = Formula.parse(String(o.expr)).run;
+        return (x) => {
+          e.x = x;
+          e.y = NaN;
+          const y = f(e);
+          if (!o.cond) return y;
+          e.y = y;
+          e.r = Math.hypot(x, y);
+          return this.holds(o, e) ? y : NaN;
+        };
+      };
+    const f = F(l),
+      N = 900,
+      h = (b - a) / N,
+      out = [],
+      add = (x, kind) => {
+        const y = f(x);
+        if (isFinite(y) && !out.some((q) => Math.abs(q[0] - x) < h * 1.5))
+          out.push([Math.abs(x) < h * 1e-6 ? 0 : x, Math.abs(y) < 1e-9 ? 0 : y, kind]);
+      };
+    const roots = (g) => {
+      let u = a - h * 0.37,
+        p = g(u);
+      for (let i = 1; i <= N + 1; i++) {
+        const v = u + h,
+          q = g(v);
+        if (p < 0 !== q < 0 && isFinite(p) && isFinite(q)) {
+          let c = u,
+            d = v,
+            s = p;
+          for (let k = 0; k < 48; k++) {
+            const m = (c + d) / 2,
+              z = g(m);
+            z < 0 === s < 0 ? (c = m) : (d = m);
+          }
+          if (Math.abs(g(c)) < Math.abs(p) + Math.abs(q) + 1e-9) add((c + d) / 2);
+        }
+        u = v;
+        p = q;
+      }
+    };
+    if (l.type === 'curve') {
+      if (a < 0 && b > 0) add(0);
+      roots(f);
+      const d = h / 40,
+        slope = (x) => f(x + d) - f(x - d);
+      const flat = Math.max(...Array.from({ length: 60 }, (_, i) => Math.abs(slope(a + ((b - a) * i) / 59))).filter(isFinite), 0) < 1e-13;
+      if (!flat) roots(slope);
+      for (const o of this.L)
+        if (o !== l && o.type === 'curve') {
+          const k = F(o);
+          roots((x) => f(x) - k(x));
+        }
+    }
+    this.kept2 = { key, out: out.length > 60 ? [] : out };
+    return this.kept2.out;
+  }
+  special(X, Y) {
+    const l = this.L.find((o) => o.on && o.mine),
+      g = this.g;
+    if (l)
+      for (const [x, y] of this.places2(l)) {
+        g.beginPath();
+        g.arc(X(x), Y(y), 4.5, 0, 7);
+        g.fillStyle = this.paper;
+        g.fill();
+        g.lineWidth = 2;
+        g.strokeStyle = this.soft;
+        g.stroke();
+      }
+    const t = this.tr,
+      o = t && this.L.find((q) => q.id === t.id);
+    if (!o) return;
+    const [x, y] = [X(t.p[0]), Y(t.p[1])],
+      s = `(${t.p.map((v) => show(+v.toFixed(Math.max(0, 3 - Math.floor(Math.log10(Math.max(1e-6, (this.at2.x[1] - this.at2.x[0]) / 10))))))).join(', ')})`;
+    g.beginPath();
+    g.arc(x, y, 5.5, 0, 7);
+    g.fillStyle = PAL[o.color % PAL.length];
+    g.fill();
+    g.font = '600 14px "Instrument Sans", system-ui, sans-serif';
+    const w = g.measureText(s).width + 16,
+      bx = clamp(x + 10, 4, this.w - w - 4),
+      by = y > 44 ? y - 38 : y + 12;
+    g.fillStyle = this.paper;
+    g.strokeStyle = this.line;
+    g.lineWidth = 1;
+    g.beginPath();
+    g.roundRect(bx, by, w, 27, 7);
+    g.fill();
+    g.stroke();
+    this.text(s, bx + 8, by + 14, { size: 14, weight: 600, align: 'left' });
+  }
+  /* the curve under the pointer, and the place on it */
+  trace(x, y, id) {
+    if (!this.at2 || this.m.view === '3d' || !this.near2) return null;
+    let best = null;
+    for (const { l, cand } of this.near2) {
+      if ((id && l.id !== id) || !/^(curve|curveY|implicit|polar|param|points|dots)$/.test(l.type)) continue;
+      if (id && l.type === 'curve') {
+        const wx = this.at2.back(x, y)[0],
+          v = Formula.value(l.expr, { ...this.e, x: wx });
+        if (isFinite(v)) {
+          best = { l, d: 0, p: [wx, v] };
+          continue;
+        }
+      }
+      for (const c of cand) {
+        if (c[2]) continue;
+        const d = Math.hypot(c[0] - x, c[1] - y);
+        if (d < (id ? 1e9 : 9) && (!best || d < best.d)) best = { l, d, p: this.at2.back(c[0], c[1]) };
+      }
+    }
+    if (!best) return null;
+    if (best.l.type === 'curve') {
+      const v = Formula.value(best.l.expr, { ...this.e, x: best.p[0] });
+      if (isFinite(v)) best.p[1] = v;
+    }
+    const snap = this.places2(best.l)
+      .map((q) => [Math.hypot(this.at2.X(q[0]) - this.at2.X(best.p[0]), this.at2.Y(q[1]) - this.at2.Y(best.p[1])), q])
+      .sort((a, b) => a[0] - b[0])[0];
+    return snap && snap[0] < 11 ? { id: best.l.id, p: snap[1].slice(0, 2), stay: true } : { id: best.l.id, p: best.p };
+  }
   /* markers stay where the reader can see them. One keeps its place on the graph while that place is in view, and
      otherwise slides to the clearest part that is. A graph that is out of view gets an arrow at the edge */
   mark(tags, [L, T, W, H], toWorld, toScreen, cross) {
     this.spots ??= new Map();
     const used = [],
       now = performance.now(),
-      calm = matchMedia('(prefers-reduced-motion: reduce)').matches;
+      calm = Prefs.calm();
     let moving = false;
     for (const id of this.spots.keys()) if (!tags.some((t) => t.l.id === id)) this.spots.delete(id);
     for (const { l, cand, away, color } of tags) {
@@ -1365,7 +1543,7 @@ class Scene {
           if (l.tag && !tags.some((t) => t.l === l)) tags.push({ l, pin: W(p), shift: [-16, 13] });
           marks.push({ kind: 'dot', a: s, rgb: rgbOf(col), color: col, wide: l.on ? 8 : 6 });
           marks.push({ kind: 'drop', a: s, b: put(W([p[0], p[1], bz[0]])), rgb: rgbOf(this.soft), color: this.soft });
-          if (ax.labels !== false)
+          if (ax.labels === true)
             words.push([W(p), 11, -12, `${l.name && l.pts.length === 1 ? l.name + ' ' : ''}(${p.map(show).join(', ')})`]);
         }
       } else if (l.type === 'vector' || l.type === 'field') {
@@ -1406,7 +1584,7 @@ class Scene {
             wide: big ? (l.on ? 5 : 3.6) : 1.7,
             head: big ? 14 : 7,
           });
-          if (big && ax.labels !== false) words.push([W(b), 10, -13, `${l.name ? l.name + ' = ' : ''}⟨${p.map(show).join(', ')}⟩`]);
+          if (big && ax.labels === true) words.push([W(b), 10, -13, `${l.name ? l.name + ' = ' : ''}⟨${p.map(show).join(', ')}⟩`]);
         }
       }
     }
@@ -1766,21 +1944,28 @@ class Scene {
         c.setPointerCapture(e.pointerId);
       } catch {}
       down.set(e.pointerId, at(e));
-      if (down.size === 1) ((hit = near(e)), (far = 0));
+      if (down.size === 1) {
+        ((hit = near(e)), (far = 0));
+        this.tr = hit ? null : this.trace(...at(e));
+        if (this.tr) this.onpick?.(this.tr.id);
+        this.draw();
+      }
       gap = 0;
     });
     c.addEventListener('pointermove', (e) => {
       const p = down.get(e.pointerId);
-      if (!p) return void (c.style.cursor = near(e) ? 'pointer' : 'grab');
+      if (!p) return void (c.style.cursor = near(e) || this.trace(...at(e)) ? 'pointer' : 'grab');
       const q = at(e),
         dx = q[0] - p[0],
         dy = q[1] - p[1],
         v = this.view;
       down.set(e.pointerId, q);
+      if (this.tr && down.size === 1) return ((this.tr = this.trace(...q, this.tr.id) || this.tr), this.draw());
       if (down.size === 2) {
+        this.tr = null;
         const [a, b] = [...down.values()],
           d = Math.hypot(a[0] - b[0], a[1] - b[1]);
-        if (gap) this.zoom(d / gap);
+        if (gap) this.zoom(d / gap, [(a[0] + b[0]) / 2, (a[1] + b[1]) / 2]);
         gap = d;
         far = 99;
         return;
@@ -1796,6 +1981,7 @@ class Scene {
     const up = (e) => {
       if (down.delete(e.pointerId) && hit && far < 4 && e.type === 'pointerup') this.recolor(hit.i);
       if (!down.size) hit = null;
+      if (this.tr && !this.tr.stay) ((this.tr = null), this.draw());
     };
     c.addEventListener('pointerup', up);
     c.addEventListener('pointercancel', up);
@@ -1803,7 +1989,7 @@ class Scene {
       'wheel',
       (e) => {
         e.preventDefault();
-        this.zoom(Math.exp(-e.deltaY * 0.0015));
+        this.zoom(Math.exp(-e.deltaY * 0.0015), at(e));
       },
       { passive: false },
     );
@@ -1834,8 +2020,19 @@ class Scene {
     this.moved.col[i] = (this.moved.col[i] % this.graph(l).k) + 1;
     this.draw();
   }
-  zoom(f) {
-    this.view.zoom = clamp(this.view.zoom * f, 0.3, 12);
+  /* zooming keeps the place under the pointer where it is */
+  zoom(f, q) {
+    const v = this.view,
+      was = v.zoom;
+    v.zoom = clamp(was * f, 0.02, 200);
+    if (this.m.view === '3d' || this.L?.some((l) => /^(graph|solid|tilings|squares|lattice)$/.test(l.type)))
+      v.zoom = clamp(was * f, 0.3, 12);
+    else {
+      const k = v.zoom / was,
+        d = q ? [q[0] - this.w / 2, q[1] - this.h / 2] : [0, 0];
+      v.px = d[0] - (d[0] - v.px) * k;
+      v.py = d[1] - (d[1] - v.py) * k;
+    }
     this.touch();
     this.draw();
   }

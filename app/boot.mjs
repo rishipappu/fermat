@@ -3,6 +3,7 @@ import * as pdfjsLib from './vendor/pdfjs/pdf.min.mjs';
 
 globalThis.pdfjsLib = pdfjsLib;
 for (const src of [
+  'link.js',
   'gpu.js',
   'tips.js',
   'figures.js',
@@ -11,8 +12,6 @@ for (const src of [
   'equations.js',
   'ai.js',
   'local.js',
-  'settings-window.js',
-  'settings.js',
   'library.js',
   'app.js',
 ]) {
@@ -24,3 +23,5 @@ for (const src of [
     document.body.append(script);
   });
 }
+globalThis.readerReady = true;
+LabLink.ready();

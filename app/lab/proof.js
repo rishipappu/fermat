@@ -1,4 +1,4 @@
-/* The proof editor: the LaTeX file on the left with the proof assistant under it, and the finished page on the right. */
+/* The proof editor: the LaTeX with the proof assistant under it, and a preview that can be switched on beside or instead of it. */
 const Proof = (() => {
   const t = $('tsrc'),
     pv = $('pv');
@@ -73,7 +73,7 @@ const Proof = (() => {
   }
 
   /* ---- the finished page ---- */
-  const title = () => [lab.title || lab.doc?.name, on?.prob || Doc.label()].filter(Boolean).join(', ') || 'Proof';
+  const title = () => [lab.title || lab.doc?.name, on?.prob].filter(Boolean).join(', ') || 'Proof';
   /* the page has the title that the exported file gets */
   function page(src) {
     const r = TexDoc.render(src);
@@ -81,6 +81,7 @@ const Proof = (() => {
   }
   function draw() {
     if (!on) return;
+    if (!seenPage()) return void ((drawn = page(on.proof)), errors(drawn), paint());
     const top = pv.scrollTop,
       empty = !on.proof.trim(),
       r = (drawn = page(on.proof));
@@ -89,6 +90,11 @@ const Proof = (() => {
     for (const e of pv.querySelectorAll('.katex-display'))
       if (e.scrollWidth > e.clientWidth + 1 && e.clientWidth) e.style.fontSize = Math.max(0.62, (e.clientWidth - 2) / e.scrollWidth) + 'em';
     pv.scrollTop = top;
+    errors(r);
+    paint();
+    follow(false);
+  }
+  function errors(r) {
     const n = r.errors.length,
       b = $('verr');
     b.hidden = !n;
@@ -97,8 +103,6 @@ const Proof = (() => {
       .map((e) => `<li><button data-line="${e.line}"><b>Line ${e.line}</b> ${esc(e.text)}.</button></li>`)
       .join('');
     if (!n) shut();
-    paint();
-    follow(false);
   }
   const shut = () => {
     $('verrs').hidden = true;
@@ -127,7 +131,8 @@ const Proof = (() => {
   function go(line, select) {
     const L = t.value.split('\n'),
       a = L.slice(0, line - 1).join('\n').length + (line > 1 ? 1 : 0);
-    App.reveal('side');
+    App.reveal('work');
+    if (!wideEnough()) preview(false);
     t.focus();
     select
       ? t.setSelectionRange(...select)
@@ -154,6 +159,57 @@ const Proof = (() => {
     if (v) (openPanel(true), panel(on.check.steps.indexOf(v)));
   });
 
+  /* ---- the preview, beside the editor when there is room and in its place when there is not ---- */
+  let view = Keep.get('preview', false);
+  const pane = $('m-proof'),
+    wideEnough = () => pane.clientWidth >= 760,
+    seenPage = () => view;
+  function fold() {
+    const w = wideEnough();
+    $('viewbox').hidden = !view;
+    $('texbox').hidden = view && !w;
+    $('g3').hidden = !(view && w);
+    $('pt').classList.toggle('off', view && !w);
+    $('pvb').ariaChecked = String(view);
+    $('psp').classList.toggle('both', view && w);
+  }
+  function preview(yes) {
+    view = yes;
+    Keep.set('preview', yes);
+    fold();
+    if (on) draw();
+  }
+  $('pvb').onclick = () => {
+    preview(!view);
+    if (view) $('pvb').focus();
+  };
+  new ResizeObserver(() => {
+    if (on) fold();
+  }).observe(pane);
+  pane.append($('pbar'), $('verrs'), $('psp'));
+  {
+    const g = $('g3'),
+      set = (w) => {
+        const W = pane.clientWidth;
+        w = (Math.min(Math.max(w, 280), W - 320) / W) * 100;
+        $('psp').style.setProperty('--ed', w + '%');
+        Keep.set('ed', w);
+      },
+      was = Keep.get('ed');
+    if (was) $('psp').style.setProperty('--ed', was + '%');
+    g.onpointerdown = (e) => {
+      g.setPointerCapture(e.pointerId);
+      const from = $('texbox').offsetWidth - e.clientX;
+      g.onpointermove = (m) => set(from + m.clientX);
+      g.onpointerup = g.onpointercancel = () => (g.onpointermove = null);
+    };
+    g.ondblclick = () => ($('psp').style.removeProperty('--ed'), Keep.set('ed', undefined));
+    g.onkeydown = (e) => {
+      const d = { ArrowLeft: -24, ArrowRight: 24 }[e.key];
+      if (d) (e.preventDefault(), set($('texbox').offsetWidth + d));
+    };
+  }
+
   /* ---- writing ---- */
   function changed() {
     on.proof = t.value;
@@ -162,8 +218,6 @@ const Proof = (() => {
     clearTimeout(timer);
     timer = setTimeout(() => {
       draw();
-      $('smp').hidden = true;
-      smp();
       if (!$('pab').contains(document.activeElement)) panel();
     }, 160);
   }
@@ -564,7 +618,7 @@ const Proof = (() => {
       (($(id).disabled = !!busy), ($(id).textContent = busy === k ? w : $(id).dataset.t));
     $('pab').innerHTML =
       `${h ? `<div class="hint"><button class="ib" data-d="unhint" aria-label="Remove the hint" title="Remove">${CROSS}</button>${h.err ? `<p class="err">${esc(h.err)}</p>` : `<b>Hint</b>${rich(h.text)}`}</div>` : ''}
-      ${c ? `<h3>Check<button class="lk" data-d="uncheck">Clear</button></h3>${c.sample ? '<p>Example check of the sample proof.</p>' : ''}${c.of !== on.proof ? '<p>You have changed the proof since this check.</p>' : ''}<ul class="chk">${c.steps.map((s, k) => `<li class="${s.verdict} ${k === lit ? 'glow' : ''}"><button data-step="${k}"><b>${said[s.verdict]}</b>${rich(s.note, true)}</button></li>`).join('')}</ul>` : ''}
+      ${c ? `<h3>Check<button class="lk" data-d="uncheck">Clear</button></h3>${c.of !== on.proof ? '<p>You have changed the proof since this check.</p>' : ''}<ul class="chk">${c.steps.map((s, k) => `<li class="${s.verdict} ${k === lit ? 'glow' : ''}"><button data-step="${k}"><b>${said[s.verdict]}</b>${rich(s.note, true)}</button></li>`).join('')}</ul>` : ''}
       ${l.length ? `<h3>May help here</h3><ul class="ideas">${l.map((x) => `<li><b>${rich(x.n, true)}</b><button class="lk" data-idea="${x.i}" aria-label="Insert ${esc(x.n)}">Insert</button><span>${rich(x.s, true)}</span></li>`).join('')}</ul>` : h || c ? '' : '<p>Ask for a hint, or have your proof checked. Theorems that fit appear here as you write.</p>'}`;
     if (lit >= 0) $('pab').querySelector('.glow')?.scrollIntoView({ block: 'nearest' });
   }
@@ -631,13 +685,6 @@ const Proof = (() => {
     };
   }
   openPanel(Keep.get('panel', true));
-
-  /* the sample proof, offered while the page is empty */
-  const smp = () => {
-    $('smp').hidden = !(on && App.sampleOf(on) && !on.proof.trim());
-  };
-  $('smp').onclick = (e) =>
-    e.target.tagName === 'BUTTON' && (type(TexDoc.fromMd(App.sampleOf(on).proof), 0, t.value.length, 0), ($('te').scrollTop = 0));
 
   /* ---- export ---- */
   /* a zip file, for LaTeX with figures, which travel beside the text */
@@ -741,7 +788,7 @@ const Proof = (() => {
   function ideas() {
     const here = stage().now,
       all = on?.proof || '',
-      prob = Doc.problem()?.text || '';
+      prob = App.problem(on) ? Doc.text(on.p) : '';
     return IDEAS.map(([n, s, re], i) => {
       const g = new RegExp(re.source, 'gi'),
         k = (x, w) => Math.min(3, (x.match(g) || []).length) * w;
@@ -766,8 +813,13 @@ const Proof = (() => {
     page,
     title,
     panel,
+    /* the title follows the problem of the tab */
+    assigned() {
+      if (on) (draw(), panel());
+    },
     show(item) {
       on = item;
+      fold();
       busy = '';
       seen = -1;
       t.value = item.proof || '';
@@ -777,7 +829,6 @@ const Proof = (() => {
       shut();
       draw();
       panel();
-      smp();
     },
     hide() {
       on = null;

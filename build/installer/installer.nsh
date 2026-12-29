@@ -30,6 +30,54 @@ Var buttonFont
 Var buttonImage
 Var page
 
+; ---- .flab files ----
+
+; Windows knows .flab as a file type of its own: a ProgID with a name, an icon and the command that opens it, and the
+; extension that points to it. Fermat is also listed under "Open with" and in Windows Settings, under Default apps.
+!define LAB_TYPE "Fermat.Lab.1"
+!define CLASSES "Software\Classes"
+!define CAPABILITIES "Software\Fermat\Capabilities"
+
+!macro TellWindows
+  System::Call 'shell32::SHChangeNotify(i 0x08000000, i 0, p 0, p 0)'
+!macroend
+
+!macro AddLabType
+  WriteRegStr SHELL_CONTEXT "${CLASSES}\${LAB_TYPE}" "" "Fermat lab"
+  WriteRegStr SHELL_CONTEXT "${CLASSES}\${LAB_TYPE}" "AppUserModelID" "${APP_ID}"
+  WriteRegStr SHELL_CONTEXT "${CLASSES}\${LAB_TYPE}\DefaultIcon" "" "$INSTDIR\resources\flab.ico"
+  WriteRegStr SHELL_CONTEXT "${CLASSES}\${LAB_TYPE}\shell" "" "open"
+  WriteRegStr SHELL_CONTEXT "${CLASSES}\${LAB_TYPE}\shell\open" "FriendlyAppName" "${PRODUCT_NAME}"
+  WriteRegStr SHELL_CONTEXT "${CLASSES}\${LAB_TYPE}\shell\open\command" "" '"$INSTDIR\${APP_EXECUTABLE_FILENAME}" "%1"'
+
+  WriteRegStr SHELL_CONTEXT "${CLASSES}\.flab" "" "${LAB_TYPE}"
+  WriteRegStr SHELL_CONTEXT "${CLASSES}\.flab" "Content Type" "application/x-fermat-lab"
+  WriteRegStr SHELL_CONTEXT "${CLASSES}\.flab" "PerceivedType" "document"
+  WriteRegNone SHELL_CONTEXT "${CLASSES}\.flab\OpenWithProgids" "${LAB_TYPE}"
+
+  WriteRegStr SHELL_CONTEXT "${CLASSES}\Applications\${APP_EXECUTABLE_FILENAME}" "FriendlyAppName" "${PRODUCT_NAME}"
+  WriteRegStr SHELL_CONTEXT "${CLASSES}\Applications\${APP_EXECUTABLE_FILENAME}\SupportedTypes" ".flab" ""
+  WriteRegStr SHELL_CONTEXT "${CLASSES}\Applications\${APP_EXECUTABLE_FILENAME}\shell\open\command" "" '"$INSTDIR\${APP_EXECUTABLE_FILENAME}" "%1"'
+
+  WriteRegStr SHELL_CONTEXT "${CAPABILITIES}" "ApplicationName" "${PRODUCT_NAME}"
+  WriteRegStr SHELL_CONTEXT "${CAPABILITIES}" "ApplicationDescription" "Read math textbooks and work through their problems"
+  WriteRegStr SHELL_CONTEXT "${CAPABILITIES}\FileAssociations" ".flab" "${LAB_TYPE}"
+  WriteRegStr SHELL_CONTEXT "Software\RegisteredApplications" "${PRODUCT_NAME}" "${CAPABILITIES}"
+  !insertmacro TellWindows
+!macroend
+
+; The extension itself keeps pointing to the ProgID, as Microsoft asks. Windows ignores that once the ProgID is gone.
+!macro RemoveLabType
+  DeleteRegKey SHELL_CONTEXT "${CLASSES}\${LAB_TYPE}"
+  DeleteRegValue SHELL_CONTEXT "${CLASSES}\.flab\OpenWithProgids" "${LAB_TYPE}"
+  DeleteRegKey /ifempty SHELL_CONTEXT "${CLASSES}\.flab\OpenWithProgids"
+  DeleteRegKey SHELL_CONTEXT "${CLASSES}\Applications\${APP_EXECUTABLE_FILENAME}"
+  DeleteRegValue SHELL_CONTEXT "Software\RegisteredApplications" "${PRODUCT_NAME}"
+  DeleteRegKey SHELL_CONTEXT "${CAPABILITIES}"
+  DeleteRegKey /ifempty SHELL_CONTEXT "Software\Fermat"
+  !insertmacro TellWindows
+!macroend
+
 ; ---- drawing ----
 
 ; Sizes are written for a normal screen, and grow with the screen's scale.
@@ -244,7 +292,10 @@ FunctionEnd
   Var action
   Var asksBooks
   Var booksDir
-  Var booksNote
+  Var asksLabs
+  Var labsDir
+  Var labsChosen
+  Var foldersNote
 
   !macro customInit
     ReadRegStr $oldForEveryone HKLM "${UNINSTALL_REGISTRY_KEY}" UninstallString
@@ -255,9 +306,30 @@ FunctionEnd
     StrCpy $isForceCurrentInstall "1"
   !macroend
 
+  ; a folder and a link to change it
+  !macro FolderRow Y WORDS DIR TEXTVAR CLICKED
+    !define /math Y2 ${Y} + 20
+    !define /math Y3 ${Y} + 44
+    ${Add} Label 32 ${Y} 368 20 $textFont "${SOFT}" "${WORDS}"
+    ${Add} Label 32 ${Y2} 368 22 $textFont "${INK}" "${DIR}"
+    StrCpy ${TEXTVAR} $0
+    ${NSD_AddStyle} $0 0x8000 ; shortens a long path in the middle
+    ${Add} Link 31 ${Y3} 180 22 $textFont "${ACCENT}" "Choose another folder"
+    ${NSD_OnClick} $0 ${CLICKED}
+    !undef Y2
+    !undef Y3
+  !macroend
+  !macro BooksRow Y
+    !insertmacro FolderRow ${Y} "Your textbooks will be kept in" "$booksDir" $booksText chooseBooks
+  !macroend
+  !macro LabsRow Y
+    !insertmacro FolderRow ${Y} "Your labs will be kept in" "$labsDir" $labsText chooseLabs
+  !macroend
+
   !macro customPageAfterChangeDir
     Var folderText
     Var booksText
+    Var labsText
 
     ; Fermat remembers its books folder, so only someone who has not chosen one yet is asked
     Function findBooks
@@ -276,13 +348,66 @@ FunctionEnd
       ClearErrors
     FunctionEnd
 
-    ; leaves 1 in $1 when the books would be in the program's own folder, which updating and removing Fermat empties
-    Function booksInProgram
-      StrLen $2 "$INSTDIR\"
-      StrCpy $3 "$booksDir\" $2
+    ; the same for the labs folder, which Fermat writes down in a file of its own
+    Function findLabs
+      StrCpy $asksLabs "1"
+      ${If} ${FileExists} "$APPDATA\${PRODUCT_FILENAME}\labs.json"
+        StrCpy $asksLabs "0"
+      ${EndIf}
+    FunctionEnd
+
+    ; leaves 1 in $1 when the folder in $1 is the one in $2 or inside it
+    Function isInside
+      StrLen $3 "$2\"
+      StrCpy $4 "$1\" $3
       StrCpy $1 "0"
-      ${If} $3 == "$INSTDIR\"
+      ${If} $4 == "$2\"
         StrCpy $1 "1"
+      ${EndIf}
+    FunctionEnd
+
+    ; updating and removing Fermat empties the program's own folder, so nothing else is kept there
+    Function booksInProgram
+      StrCpy $1 $booksDir
+      StrCpy $2 $INSTDIR
+      Call isInside
+    FunctionEnd
+
+    ; labs go beside the books, until someone chooses another place
+    Function suggestLabs
+      ${If} $labsChosen == "1"
+        Return
+      ${EndIf}
+      StrCpy $labsDir "$DOCUMENTS\Fermat Labs"
+      ${If} $asksBooks == "1"
+        ${GetParent} "$booksDir" $1
+        ${If} $1 != ""
+          StrCpy $labsDir "$1\Fermat Labs"
+        ${EndIf}
+      ${EndIf}
+      StrCpy $1 $labsDir
+      StrCpy $2 $INSTDIR
+      Call isInside
+      ${If} $1 == "1"
+        StrCpy $labsDir "$DOCUMENTS\Fermat Labs"
+      ${EndIf}
+    FunctionEnd
+
+    ; a folder that holds much more than one kind of thing gets a folder for it, named in $1, as in src/library.js and
+    ; src/labs.js. The chosen folder is in $0
+    Function ownFolder
+      StrLen $2 $0
+      ${If} $2 <= 3
+        StrCpy $2 $0 1 -1
+        ${If} $2 == "\"
+          StrCpy $0 $0 -1
+        ${EndIf}
+        StrCpy $0 "$0\$1"
+      ${ElseIf} $0 == $DOCUMENTS
+      ${OrIf} $0 == $DESKTOP
+      ${OrIf} $0 == $PROFILE
+      ${OrIf} $0 == "$PROFILE\Downloads"
+        StrCpy $0 "$0\$1"
       ${EndIf}
     FunctionEnd
 
@@ -301,11 +426,11 @@ FunctionEnd
         StrCpy $action "Install"
       ${ElseIf} $oldVersion == "${VERSION}"
         StrCpy $heading "Reinstall Fermat"
-        StrCpy $details "Version ${VERSION} is already on this computer. Your notes, books, settings and API keys will stay."
+        StrCpy $details "Version ${VERSION} is already on this computer. Your notes, books, labs, settings and API keys will stay."
         StrCpy $action "Reinstall"
       ${Else}
         StrCpy $heading "Update Fermat"
-        StrCpy $details "Version ${VERSION} will replace version $oldVersion. Your notes, books, settings and API keys will stay."
+        StrCpy $details "Version ${VERSION} will replace version $oldVersion. Your notes, books, labs, settings and API keys will stay."
         StrCpy $action "Update"
       ${EndIf}
       ${If} $oldForEveryone != ""
@@ -325,7 +450,9 @@ FunctionEnd
         ${NSD_OnClick} $0 chooseFolder
       ${EndIf}
       Call findBooks
+      Call findLabs
       ${If} $asksBooks == "1"
+      ${OrIf} $asksLabs == "1"
         ${MainButton} "Next" nextPage
       ${Else}
         ${MainButton} "$action" nextPage
@@ -354,9 +481,12 @@ FunctionEnd
       ${NSD_SetText} $folderText "$INSTDIR"
     FunctionEnd
 
-    Function booksPage
+    Function foldersPage
       ${If} ${isUpdated}
-      ${OrIf} $asksBooks != "1"
+        Abort
+      ${EndIf}
+      ${If} $asksBooks != "1"
+      ${AndIf} $asksLabs != "1"
         Abort
       ${EndIf}
       ${If} $booksDir == ""
@@ -366,16 +496,24 @@ FunctionEnd
       ${If} $1 == "1"
         StrCpy $booksDir "$DOCUMENTS\Fermat textbooks"
       ${EndIf}
+      Call suggestLabs
 
       !insertmacro NewPage
-      ${Add} Label 32 72 380 40 $titleFont "${INK}" "Where should your books go?"
-      ${Add} Label 32 118 368 70 $textFont "${SOFT}" "Your textbooks live in one folder. Each folder you make in Fermat is a real folder inside it."
-      ${Add} Label 32 196 368 20 $textFont "${SOFT}" "They will be kept in"
-      ${Add} Label 32 216 368 22 $textFont "${INK}" "$booksDir"
-      StrCpy $booksText $0
-      ${NSD_AddStyle} $0 0x8000 ; shortens a long path in the middle
-      ${Add} Link 31 242 180 22 $textFont "${ACCENT}" "Choose another folder"
-      ${NSD_OnClick} $0 chooseBooks
+      ${If} $asksBooks == "1"
+      ${AndIf} $asksLabs == "1"
+        ${Add} Label 32 40 380 40 $titleFont "${INK}" "Where should your work go?"
+        ${Add} Label 32 86 368 66 $textFont "${SOFT}" "Fermat keeps your textbooks in one folder and your labs in another. They stay there if you update or remove Fermat."
+        !insertmacro BooksRow 160
+        !insertmacro LabsRow 238
+      ${ElseIf} $asksBooks == "1"
+        ${Add} Label 32 72 380 40 $titleFont "${INK}" "Where should your books go?"
+        ${Add} Label 32 118 368 70 $textFont "${SOFT}" "Your textbooks live in one folder. Each folder you make in Fermat is a real folder inside it."
+        !insertmacro BooksRow 196
+      ${Else}
+        ${Add} Label 32 72 380 40 $titleFont "${INK}" "Where should your labs go?"
+        ${Add} Label 32 118 368 70 $textFont "${SOFT}" "Fermat now has a Lab for homework, with graphs, a whiteboard and proofs. Each lab you save is a .flab file in one folder."
+        !insertmacro LabsRow 196
+      ${EndIf}
       ${Add} Link 200 336 80 22 $textFont "${ACCENT}" "Back"
       ${NSD_OnClick} $0 previousPage
       ${MainButton} "$action" nextPage
@@ -394,29 +532,62 @@ FunctionEnd
       ${If} $0 == error
         Return
       ${EndIf}
+      StrCpy $1 "Fermat"
+      Call ownFolder
       Push $booksDir
       StrCpy $booksDir $0
-      ; a folder that holds much more than textbooks gets a folder for them, as in src/library.js
-      StrLen $1 $0
-      ${If} $1 <= 3
-        StrCpy $1 $0 1 -1
-        ${If} $1 == "\"
-          StrCpy $0 $0 -1
-        ${EndIf}
-        StrCpy $booksDir "$0\Fermat"
-      ${ElseIf} $0 == $DOCUMENTS
-      ${OrIf} $0 == $DESKTOP
-      ${OrIf} $0 == $PROFILE
-      ${OrIf} $0 == "$PROFILE\Downloads"
-        StrCpy $booksDir "$0\Fermat"
-      ${EndIf}
       Call booksInProgram
       Pop $0
       ${If} $1 == "1"
         StrCpy $booksDir $0
         MessageBox MB_OK|MB_ICONEXCLAMATION "Fermat itself is installed in that folder, and it is emptied when Fermat is updated or removed. Choose another one for your books."
+        Return
+      ${EndIf}
+      ${If} $labsChosen == "1"
+        StrCpy $1 $labsDir
+        StrCpy $2 $booksDir
+        Call isInside
+        ${If} $1 == "1"
+          StrCpy $booksDir $0
+          MessageBox MB_OK|MB_ICONEXCLAMATION "Your labs would be inside that folder. Choose another one for your books."
+          Return
+        ${EndIf}
       ${EndIf}
       ${NSD_SetText} $booksText "$booksDir"
+      ${If} $asksLabs == "1"
+        Call suggestLabs
+        ${NSD_SetText} $labsText "$labsDir"
+      ${EndIf}
+    FunctionEnd
+
+    Function chooseLabs
+      Pop $0
+      nsDialogs::SelectFolderDialog "Choose where Fermat keeps your labs" "$DOCUMENTS"
+      Pop $0
+      ${If} $0 == error
+        Return
+      ${EndIf}
+      StrCpy $1 "Fermat Labs"
+      Call ownFolder
+      StrCpy $1 $0
+      StrCpy $2 $INSTDIR
+      Call isInside
+      ${If} $1 == "1"
+        MessageBox MB_OK|MB_ICONEXCLAMATION "Fermat itself is installed in that folder, and it is emptied when Fermat is updated or removed. Choose another one for your labs."
+        Return
+      ${EndIf}
+      ${If} $asksBooks == "1"
+        StrCpy $1 $0
+        StrCpy $2 $booksDir
+        Call isInside
+        ${If} $1 == "1"
+          MessageBox MB_OK|MB_ICONEXCLAMATION "Your textbooks are kept in that folder. Choose another one for your labs."
+          Return
+        ${EndIf}
+      ${EndIf}
+      StrCpy $labsDir $0
+      StrCpy $labsChosen "1"
+      ${NSD_SetText} $labsText "$labsDir"
     FunctionEnd
 
     Function dressProgress
@@ -428,33 +599,49 @@ FunctionEnd
     FunctionEnd
 
     Page custom startPage
-    Page custom booksPage
+    Page custom foldersPage
     !define MUI_PAGE_CUSTOMFUNCTION_SHOW dressProgress
+  !macroend
+
+  ; writes a folder's name to a file for the app. It was written when $1 and $2 are the same
+  !macro KeepAnswer FILE DIR
+    ClearErrors
+    StrCpy $1 "0"
+    StrCpy $2 "1"
+    CreateDirectory "$APPDATA\${PRODUCT_FILENAME}"
+    FileOpen $R0 "$APPDATA\${PRODUCT_FILENAME}\${FILE}" w
+    ${IfNot} ${Errors}
+      ; FileWriteUTF16LE writes nothing in the NSIS that electron-builder uses
+      StrLen $1 ${DIR}
+      IntOp $1 $1 * 2
+      System::Call 'kernel32::WriteFile(p R0, w "${DIR}", i r1, *i .r2, p 0)'
+      FileClose $R0
+    ${EndIf}
+    ClearErrors
   !macroend
 
   ; The installer already replaces a version installed for this person, wherever it is. This also removes one
   ; that was installed for everyone, so that two copies are never left.
   !macro customInstall
-    ; Fermat reads this when it starts, and only uses it while it has no books folder
+    !insertmacro AddLabType
+
+    ; Fermat reads these when it starts, and only uses them while it has no such folder
+    Push $R0
     ${If} $asksBooks == "1"
     ${AndIf} $booksDir != ""
-      Push $R0
-      ClearErrors
-      CreateDirectory "$APPDATA\${PRODUCT_FILENAME}"
-      FileOpen $R0 "$APPDATA\${PRODUCT_FILENAME}\books-folder.txt" w
-      ${IfNot} ${Errors}
-        ; FileWriteUTF16LE writes nothing in the NSIS that electron-builder uses
-        StrLen $1 $booksDir
-        IntOp $1 $1 * 2
-        System::Call 'kernel32::WriteFile(p R0, w "$booksDir", i r1, *i .r2, p 0)'
-        FileClose $R0
-        ${If} $1 == $2
-          StrCpy $booksNote " Your books folder is $booksDir."
-        ${EndIf}
+      !insertmacro KeepAnswer "books-folder.txt" $booksDir
+      ${If} $1 == $2
+        StrCpy $foldersNote "$\r$\n$\r$\nYour books folder is $booksDir."
       ${EndIf}
-      ClearErrors
-      Pop $R0
     ${EndIf}
+    ${If} $asksLabs == "1"
+    ${AndIf} $labsDir != ""
+      !insertmacro KeepAnswer "labs-folder.txt" $labsDir
+      ${If} $1 == $2
+        StrCpy $foldersNote "$foldersNote$\r$\n$\r$\nYour labs folder is $labsDir."
+      ${EndIf}
+    ${EndIf}
+    Pop $R0
 
     ${If} $installMode != "all"
     ${AndIf} $oldForEveryone != ""
@@ -489,15 +676,15 @@ FunctionEnd
         Abort
       ${EndIf}
       !insertmacro NewPage
-      ${Add} Label 32 112 368 40 $titleFont "${INK}" "Fermat is ready"
+      ${Add} Label 32 72 368 40 $titleFont "${INK}" "Fermat is ready"
       ${If} $oldRemains == "1"
-        ${Add} Label 32 158 368 110 $textFont "${SOFT}" "The older version installed for everyone is still here, because it was not given permission to be removed. You can remove it in Windows Settings, under Apps."
+        ${Add} Label 32 118 368 110 $textFont "${SOFT}" "The older version installed for everyone is still here, because it was not given permission to be removed. You can remove it in Windows Settings, under Apps."
       ${ElseIf} $oldVersion == ""
-        ${Add} Label 32 158 368 150 $textFont "${SOFT}" "You can open it from the Start menu or the desktop.$booksNote"
+        ${Add} Label 32 118 368 200 $textFont "${SOFT}" "You can open it from the Start menu or the desktop.$foldersNote"
       ${ElseIf} $oldVersion == "${VERSION}"
-        ${Add} Label 32 158 368 150 $textFont "${SOFT}" "Version ${VERSION} is installed again, with your notes and settings as they were.$booksNote"
+        ${Add} Label 32 118 368 200 $textFont "${SOFT}" "Version ${VERSION} is installed again, with your notes and settings as they were.$foldersNote"
       ${Else}
-        ${Add} Label 32 158 368 150 $textFont "${SOFT}" "Version $oldVersion is gone and version ${VERSION} is in its place, with your notes and settings as they were.$booksNote"
+        ${Add} Label 32 118 368 200 $textFont "${SOFT}" "Version $oldVersion is gone and version ${VERSION} is in its place, with your notes and settings as they were.$foldersNote"
       ${EndIf}
       ${Add} Link 200 336 80 22 $textFont "${ACCENT}" "Close"
       ${NSD_OnClick} $0 nextPage
@@ -524,6 +711,10 @@ FunctionEnd
 
 !ifdef BUILD_UNINSTALLER
   ; With a copy for this person and one for everyone, remove the one this uninstaller belongs to.
+  !macro customUnInstall
+    !insertmacro RemoveLabType
+  !macroend
+
   !macro customUnInit
     ${If} $hasPerUserInstallation == "1"
     ${AndIf} $hasPerMachineInstallation == "1"
@@ -539,7 +730,7 @@ FunctionEnd
     Function un.startPage
       !insertmacro NewPage
       ${Add} Label 32 112 368 40 $titleFont "${INK}" "Remove Fermat"
-      ${Add} Label 32 158 368 100 $textFont "${SOFT}" "Your textbooks are not touched. Your notes, settings and API keys stay on this computer, in case you install Fermat again."
+      ${Add} Label 32 158 368 100 $textFont "${SOFT}" "Your textbooks and labs are not touched. Your notes, settings and API keys stay on this computer, in case you install Fermat again."
       ${Add} Link 200 336 80 22 $textFont "${ACCENT}" "Cancel"
       ${NSD_OnClick} $0 un.closeWindow
       ${MainButton} "Remove" un.nextPage

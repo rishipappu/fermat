@@ -13,15 +13,21 @@ const page = {
   Prompt: 'writable',
   Settings: 'writable',
   Theme: 'writable',
+  Look: 'writable',
+  Prefs: 'writable',
+  Keys: 'writable',
+  markSettings: 'writable',
+  LabLink: 'writable',
+  fade: 'writable',
   Highlight: 'writable',
   Colors: 'writable',
   store: 'writable',
 };
 
 const LAB =
-  `App Auto Blocks CROSS Cases Chat Conf Doc Figs Files Fit Formula GRAPHS GREEK HOMEWORK IDEAS Keep Labs Model PAL Painter Plan Proof SOLIDS Answer Scene
+  `App Auto Blocks CROSS Cases Chat Conf Doc Figs Files reopened Flab Shelf Pick Fit Formula Board Rows Marks Link Keypad HL BIN GRAPHS GREEK HOMEWORK IDEAS Keep Labs Model PAL Painter Proof SOLIDS Answer Scene
   Tex TexDoc applyConf ask$ copy dirty draftLab $ drawEditor esc lab letter measure menu net onLook rich selected setConf show texHtml toast touch uid V3 under
-  ticks clamp`.split(/\s+/);
+  ticks clamp keyName`.split(/\s+/);
 
 export default [
   { ignores: ['app/vendor/', 'dist/'] },
@@ -34,7 +40,8 @@ export default [
         'error',
         {
           caughtErrors: 'none',
-          varsIgnorePattern: '^(AI|Colors|Equations|Figures|Gpu|Highlight|Lib|Local|Outline|Prompt|Settings|Theme|store)$',
+          varsIgnorePattern:
+            '^(AI|Colors|Equations|Figures|Gpu|Highlight|Lib|Local|Outline|Prompt|Settings|Theme|Look|Prefs|Keys|markSettings|LabLink|fade|store)$',
         },
       ],
     },
@@ -44,8 +51,24 @@ export default [
     languageOptions: { sourceType: 'commonjs', globals: { ...globals.node, ...globals.browser, Fermat: 'readonly' } },
   },
   {
-    files: ['test/lab.test.js', 'test/packaged.js'],
-    languageOptions: { globals: { Gpu: 'readonly', Model: 'readonly', Painter: 'readonly', Settings: 'readonly', uid: 'readonly' } },
+    files: ['test/app.test.js', 'test/lab.test.js', 'test/packaged.js'],
+    languageOptions: {
+      globals: {
+        App: 'readonly',
+        Colors: 'readonly',
+        Theme: 'readonly',
+        Chat: 'readonly',
+        Formula: 'readonly',
+        Link: 'readonly',
+        Prefs: 'readonly',
+        Rows: 'readonly',
+        Gpu: 'readonly',
+        Model: 'readonly',
+        Painter: 'readonly',
+        Settings: 'readonly',
+        uid: 'readonly',
+      },
+    },
   },
   { files: ['scripts/**'], languageOptions: { globals: globals.node } },
   {
@@ -56,7 +79,7 @@ export default [
     },
   },
   {
-    files: ['app/lab/**', 'app/start.js'],
+    files: ['app/lab/**'],
     /* every script of the Lab can use what the ones before it define */
     languageOptions: { globals: Object.fromEntries(LAB.map((name) => [name, 'writable'])) },
     rules: {
@@ -65,6 +88,16 @@ export default [
       'no-useless-assignment': 'off',
     },
   },
+  /* the settings window can ask the Lab to save, and to clear its chats */
+  { files: ['app/settings-more.js'], languageOptions: { globals: { App: 'readonly' } } },
+  {
+    files: ['app/tutorial/**'],
+    languageOptions: {
+      globals: { ...Object.fromEntries([...LAB, 'Practice', 'Tutorial'].map((name) => [name, 'writable'])), Fermat: 'writable' },
+    },
+    rules: { 'no-unused-vars': ['error', { vars: 'local', caughtErrors: 'none' }] },
+  },
+  { files: ['test/tutorial.test.js'], languageOptions: { globals: { Tutorial: 'readonly', Practice: 'readonly', App: 'readonly' } } },
   { files: ['site/**'], languageOptions: { globals: globals.browser } },
   { files: ['app/**/*.mjs'], languageOptions: { sourceType: 'module' } },
   { files: ['app/**', 'prototype/**'], rules: { 'no-redeclare': 'off' } },

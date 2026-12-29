@@ -224,11 +224,14 @@ const Fit = (() => {
     for (const x of m.exprs || [])
       if (!x.hide)
         try {
-          const r = Tex.read(x.latex, d);
+          const r = Tex.read(x.latex, d, !!m.axes?.deg);
           if (r.type !== 'assign') L.push({ ...r, ...x.opt, dom: { ...r.dom, ...x.dom } });
         } catch {}
     return { e, L };
   }
+  /* a sine or cosine of x in degrees needs a turn to look like one */
+  const TURN = [-360, 360];
+  const turns = (l) => /pi\/180/.test(l.expr) && !/θ/.test(l.expr);
   function two(m, shape) {
     const { e, L } = read(m, 2),
       curves = [];
@@ -257,6 +260,7 @@ const Fit = (() => {
             return has(v) ? z : NaN;
           };
         curves.push({ g, k, p: places(g), cond: !!l.cond });
+        if (turns(l)) k === 'x' ? (X = join(X, TURN)) : (Y = join(Y, TURN));
       } else if (l.type === 'points') {
         const f = run(l.expr),
           a = Math.ceil(Formula.value(l.from, e)),
@@ -424,6 +428,7 @@ const Fit = (() => {
             v.r = Math.hypot(v.x, v.y);
             return has(v) ? z : NaN;
           };
+        if (turns(l)) ((B[p] = join(B[p], TURN)), (B[q] = join(B[q], TURN)));
         if (a !== 2) flat = false;
         let S = null,
           T = null;

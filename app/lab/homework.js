@@ -10,6 +10,7 @@ const HOMEWORK = {
       id: 1,
       name: 'Cutting corners',
       points: 15,
+      find: ["Euler's formula", 'planar graph', 'vertices edges faces', 'solid'],
       text: `A solid with flat faces and no holes has $V$ vertices, $E$ edges and $F$ faces, and $V - E + F = 2$.
 
 (a) One corner, where $d$ edges meet, is sliced off by a flat cut that reaches no other corner. Find the new numbers of vertices, edges and faces.
@@ -79,22 +80,12 @@ const HOMEWORK = {
         'Count what is new: vertices, edges and faces.',
         'Put the new counts into $V - E + F$ and compare.',
       ],
-      proof: `**Claim.** Slicing off one corner keeps $V - E + F = 2$.
-
-**Proof.** Let $d$ edges meet at the corner we slice off. The cut meets each of those $d$ edges once.
-
-The old corner is gone, and each cut edge has a new endpoint, so $V' = V - 1 + d$.
-
-The cut is a polygon with $d$ sides. Those sides are new edges, and the old edges only get shorter, so $E' = E + d$.
-
-The polygon itself is one new face, so $F' = F + 1$.
-
-Then $$V' - E' + F' = (V - 1 + d) - (E + d) + (F + 1) = V - E + F = 2.$$`,
     },
     {
       id: 2,
       name: 'Domino tilings',
       points: 20,
+      find: ['tilings with dominoes', 'recurrence relation', 'domino', 'strong induction'],
       text: `Let $T(n)$ be the number of ways to cover a $2 \\times n$ board with dominoes, with $T(0) = 1$.
 
 (a) Show that $T(n) = T(n-1) + T(n-2)$ for all $n \\ge 2$.
@@ -123,30 +114,12 @@ Then $$V' - E' + F' = (V - 1 + d) - (E + d) + (F + 1) = V - E + F = 2.$$`,
         'Match each group with a smaller board.',
         'For part (b), decide how many base cases the induction needs.',
       ],
-      proof: `**Claim.** $T(n) < 2^n$ for all $n \\ge 1$.
-
-**Proof.** We use strong induction on $n$.
-
-For $n = 1$ there is one tiling, so $T(1) = 1 < 2$.
-
-Now let $n \\ge 2$ and suppose the claim holds for all smaller values. By part (a),
-$$T(n) = T(n-1) + T(n-2) < 2^{n-1} + 2^{n-2} < 2^n.$$
-
-So the claim holds for all $n \\ge 1$.`,
-      check: [
-        ['ok', 'For $n = 1$ there is one tiling, so $T(1) = 1 < 2$.', 'The base case is right.'],
-        [
-          'gap',
-          'suppose the claim holds for all smaller values',
-          'For $n = 2$ you use the claim at $n - 2 = 0$. But $T(0) = 1$ is not less than $2^0 = 1$. Treat $n = 2$ separately, or use $T(0) \\le 2^0$.',
-        ],
-        ['ok', '2^{n-1} + 2^{n-2} < 2^n', 'This is $\\tfrac{3}{4} \\cdot 2^n < 2^n$.'],
-      ],
     },
     {
       id: 3,
       name: 'Coloring a cycle',
       points: 20,
+      find: ['chromatic polynomial', 'proper coloring', 'deletion and contraction', 'cycle'],
       text: `$C_n$ is the cycle with $n$ vertices. A coloring is proper if neighbors get different colors. Let $P_n(k)$ be the number of proper colorings of $C_n$ with $k$ colors.
 
 (a) By cutting one edge, show that $P_{n+1}(k) = k(k-1)^n - P_n(k)$ for $n \\ge 3$.
@@ -180,22 +153,12 @@ So the claim holds for all $n \\ge 1$.`,
         'Turn that into the recurrence in part (a).',
         'Use the recurrence as the induction step for part (b).',
       ],
-      proof: `**Claim.** $P_n(k) = (k-1)^n + (-1)^n (k-1)$ for $n \\ge 3$.
-
-**Proof.** We use induction on $n$.
-
-For $n = 3$, all three vertices need different colors, so $P_3(k) = k(k-1)(k-2)$, which equals $(k-1)^3 - (k-1)$.
-
-Suppose the formula holds for $n$. By part (a),
-$$P_{n+1}(k) = k(k-1)^n - (k-1)^n - (-1)^n (k-1).$$
-
-The first two terms make $(k-1)^{n+1}$, so
-$$P_{n+1}(k) = (k-1)^{n+1} + (-1)^{n+1}(k-1).$$`,
     },
     {
       id: 4,
       name: 'Sums of odd numbers',
       points: 10,
+      find: ['sum of odd numbers', 'odd numbers', 'induction'],
       text: `Show that the sum of the first $n$ odd numbers is $n^2$:
 $$1 + 3 + 5 + \\cdots + (2n - 1) = n^2.$$
 
@@ -222,17 +185,12 @@ Give one proof by induction and one by counting the squares of an $n \\times n$ 
         'Write the sum for $n + 1$ in terms of the sum for $n$.',
         'For the second proof, cut the board into L-shapes and count each one.',
       ],
-      proof: `**Claim.** $1 + 3 + \\cdots + (2n-1) = n^2$.
-
-**Proof.** We use induction on $n$. For $n = 0$ both sides are $0$.
-
-Suppose the claim holds for $n$. The next odd number is $2n + 1$, so the sum of the first $n + 1$ odd numbers is
-$$n^2 + (2n + 1) = (n+1)^2.$$`,
     },
     {
       id: 5,
       name: 'Paths and a surface',
       points: 20,
+      find: ['lattice paths', 'generating function', 'geometric series', 'binomial theorem'],
       text: `Let $L(m, n)$ be the number of paths from $(0,0)$ to $(m,n)$ that only step right or up.
 
 (a) Show that $L(m, n) = L(n, m)$.
@@ -266,11 +224,6 @@ $$\\sum_{m, n \\ge 0} L(m, n)\\, x^m y^n = \\frac{1}{1 - x - y}.$$`,
         'For part (b), group the terms with $m + n = d$.',
         'Recognize a geometric series.',
       ],
-      proof: `**Claim.** $L(m, n) = L(n, m)$.
-
-**Proof.** Reflect each path across the line $y = x$. A step right becomes a step up, and a step up becomes a step right.
-
-So a path to $(m, n)$ becomes a path to $(n, m)$. Reflecting twice gives back the first path, so this is a bijection.`,
     },
   ],
 };

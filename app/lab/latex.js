@@ -49,6 +49,13 @@ const Tex = (() => {
   const UNIT = { i: 'ı', j: 'ȷ', k: 'ĸ' };
   const WORDS = Formula.names.filter((n) => n.length > 1).sort((a, b) => b.length - a.length);
 
+  /* true while an expression is read in which angles are degrees. The Scene always works in radians */
+  let degrees = false;
+  const RAD = () => (degrees ? '*(pi/180)' : '');
+  const TURN = () => (degrees ? 360 : '2pi');
+  /* θ and φ of the Scene, as the expression means them */
+  const angles = (s, dim) => (degrees ? s.replace(dim === 3 ? /[θφ]/g : /θ/g, (c) => `(${c}*(180/pi))`) : s);
+
   function plain(latex) {
     const T = String(latex).match(/\\[a-zA-Z]+\*?|\\[^a-zA-Z]|\S/g) || [];
     let i = 0;
@@ -99,10 +106,12 @@ const Tex = (() => {
       } else if (T[i] === '{') a = arg();
       else a = seq(null, true);
       if (!a) throw Error(`${name} needs something after it, as in ${name}(x)`);
-      let s = `${name}(${a})`;
+      const trig = /^(sin|cos|tan)$/.test(name),
+        back = (s) => (degrees ? `(${s}*(180/pi))` : s);
+      let s = trig && degrees ? `${name}((${a})${RAD()})` : /^a(sin|cos|tan)$/.test(name) ? back(`${name}(${a})`) : `${name}(${a})`;
       if (base) s = `(ln(${a})/ln(${base}))`;
       if (recip) s = `(1/${s})`;
-      if (pow === '-1' && !recip && /^(sin|cos|tan)$/.test(name)) return ` a${name}(${a})`;
+      if (pow === '-1' && !recip && trig) return ' ' + back(`a${name}(${a})`);
       return pow ? ` (${s})^(${pow})` : ' ' + s;
     }
     function name() {
@@ -155,7 +164,7 @@ const Tex = (() => {
       if (t === '\\differentialD') return 'd';
       if (t === '\\imaginaryI') return 'i';
       if (t === '\\infty') return '(1/0)';
-      if (t === '\\degree') return '*(pi/180)';
+      if (t === '\\degree') return degrees ? '*1' : '*(pi/180)';
       if (t === '\\cdot' || t === '\\times' || t === '\\ast') return '*';
       if (t === '\\div') return '/';
       if (/^\\(langle|lang)$/.test(t)) return '⟨';
@@ -326,6 +335,8 @@ const Tex = (() => {
     if (!src) throw Error('Type an expression first');
     while ((m = limit(src))) (lim.unshift(...conds(plain(m[1]))), (src = m[0]));
     const r = core(src, dim);
+    /* the angles of a parametric surface are in degrees already */
+    for (const c of lim) if (!r.dom) c.f = angles(c.f, dim);
     if (!lim.length) return r;
     const own = [...(dim === 3 ? ['x', 'y', 'z', 'ρ', 'φ'] : ['x', 'y']), 'r', 'θ', ...Object.keys(r.dom || {}), ...(r.var ? [r.var] : [])];
     return {
@@ -361,7 +372,7 @@ const Tex = (() => {
         const S = dim === 3 ? ['x', 'y', 'z', 'r', 'θ', 'ρ', 'φ'] : ['x', 'y', 'r', 'θ'],
           cond = parts.flatMap(
             (x) =>
-              chain(x) ||
+              chain(angles(x, dim)) ||
               (() => {
                 throw Error('Write each condition as an inequality, as in x > 0, y > 0');
               })(),
@@ -419,14 +430,14 @@ const Tex = (() => {
     if (shape === 'vector' && f.some((c) => axes.includes(c)))
       return { type: 'field', comps, name, kind: 'Vector field', vars: f.filter((c) => !axes.includes(c)) };
     if (f.includes('t'))
-      return { type: 'param', comps, name, kind: 'Parametric curve', dom: { t: [0, '2pi'] }, vars: f.filter((c) => c !== 't') };
+      return { type: 'param', comps, name, kind: 'Parametric curve', dom: { t: [0, TURN()] }, vars: f.filter((c) => c !== 't') };
     if (dim === 3 && f.includes('u') && f.includes('v'))
       return {
         type: 'param',
         comps,
         name,
         kind: 'Parametric surface',
-        dom: { u: [0, '2pi'], v: [0, '2pi'] },
+        dom: { u: [0, TURN()], v: [0, TURN()] },
         vars: f.filter((c) => !'uv'.includes(c)),
       };
     if (f.some((c) => axes.includes(c))) throw Error('A point can’t use x or y. For a vector field, write ⟨-y, x⟩');
@@ -455,9 +466,15 @@ const Tex = (() => {
       return { type: 'assign', key: lhs, expr: body, vars: [], kind: 'Value' };
     if (dim === 2) {
       if (lhs === 'θ' && !has('x') && !has('y') && !has('r'))
-        return { type: 'param', comps: [`t*cos(${body})`, `t*sin(${body})`], dom: { t: [-20, 20] }, kind: 'Polar', vars: f };
+        return {
+          type: 'param',
+          comps: [`t*cos((${body})${RAD()})`, `t*sin((${body})${RAD()})`],
+          dom: { t: [-20, 20] },
+          kind: 'Polar',
+          vars: f,
+        };
       if ((lhs === 'r' && !has('r') && !has('x') && !has('y')) || (!lhs && has('θ') && !has('x')) || (fn && args[0] === 'θ'))
-        return { type: 'polar', expr: body, kind: 'Polar', vars: less('θ') };
+        return { type: 'polar', expr: angles(body, 2), kind: 'Polar', vars: less('θ') };
       if (lhs === 'x' && !has('x') && has('y')) return { type: 'curveY', expr: body, kind: 'Equation', vars: less('y') };
       if ((lhs === 'y' && !has('y') && !has('θ') && !has('r')) || (fn && args.length === 1))
         return { type: 'curve', expr: fn && args[0] !== 'x' ? swap(body, args[0], 'x') : body, kind: 'Equation', vars: less('x', ...args) };
@@ -467,30 +484,35 @@ const Tex = (() => {
       }
       const all = [...new Set([...f, ...free(lhs)])];
       if (!all.some((c) => ['x', 'y', 'r', 'θ'].includes(c))) throw Error('This has no x, y, r or θ to draw');
-      return { type: 'implicit', expr: `(${lhs})-(${body})`, kind: 'Equation', vars: all.filter((c) => !['x', 'y', 'r', 'θ'].includes(c)) };
+      return {
+        type: 'implicit',
+        expr: angles(`(${lhs})-(${body})`, 2),
+        kind: 'Equation',
+        vars: all.filter((c) => !['x', 'y', 'r', 'θ'].includes(c)),
+      };
     }
     const S = ['x', 'y', 'z', 'r', 'θ', 'ρ', 'φ'],
       only = (...ok) => f.every((c) => !S.includes(c) || ok.includes(c));
     if (lhs === 'ρ' && only('θ', 'φ'))
       return {
         type: 'param',
-        comps: [`(${body})*sin(φ)*cos(θ)`, `(${body})*sin(φ)*sin(θ)`, `(${body})*cos(φ)`],
-        dom: { θ: [0, '2pi'], φ: [0, 'pi'] },
+        comps: [`(${body})*sin(φ${RAD()})*cos(θ${RAD()})`, `(${body})*sin(φ${RAD()})*sin(θ${RAD()})`, `(${body})*cos(φ${RAD()})`],
+        dom: { θ: [0, TURN()], φ: [0, degrees ? 180 : 'pi'] },
         kind: 'Spherical',
         vars: less('θ', 'φ'),
       };
     if (lhs === 'φ' && only())
       return {
         type: 'param',
-        comps: [`v*sin(${body})*cos(u)`, `v*sin(${body})*sin(u)`, `v*cos(${body})`],
-        dom: { u: [0, '2pi'], v: [0, 5] },
+        comps: [`v*sin((${body})${RAD()})*cos(u${RAD()})`, `v*sin((${body})${RAD()})*sin(u${RAD()})`, `v*cos((${body})${RAD()})`],
+        dom: { u: [0, TURN()], v: [0, 5] },
         kind: 'Spherical',
         vars: f,
       };
     if (lhs === 'θ' && only())
       return {
         type: 'param',
-        comps: [`u*cos(${body})`, `u*sin(${body})`, 'v'],
+        comps: [`u*cos((${body})${RAD()})`, `u*sin((${body})${RAD()})`, 'v'],
         dom: { u: [0, 5], v: [-5, 5] },
         kind: 'Cylindrical',
         vars: f,
@@ -498,19 +520,19 @@ const Tex = (() => {
     if (lhs === 'r' && only('θ', 'z'))
       return {
         type: 'param',
-        comps: [`(${swap(body, 'z', 'v')})*cos(θ)`, `(${swap(body, 'z', 'v')})*sin(θ)`, 'v'],
-        dom: { θ: [0, '2pi'], v: [-3, 3] },
+        comps: [`(${swap(body, 'z', 'v')})*cos(θ${RAD()})`, `(${swap(body, 'z', 'v')})*sin(θ${RAD()})`, 'v'],
+        dom: { θ: [0, TURN()], v: [-3, 3] },
         kind: 'Cylindrical',
         vars: less('θ', 'z'),
       };
     if ((!lhs || lhs === 'z' || (fn && args.join() === 'x,y')) && only('x', 'y', 'r', 'θ'))
-      return { type: 'surface', expr: body, axis: 2, kind: 'Surface', vars: less('x', 'y', 'r', 'θ') };
+      return { type: 'surface', expr: angles(body, 3), axis: 2, kind: 'Surface', vars: less('x', 'y', 'r', 'θ') };
     if (lhs === 'y' && only('x', 'z')) return { type: 'surface', expr: body, axis: 1, kind: 'Surface', vars: less('x', 'z') };
     if (lhs === 'x' && only('y', 'z')) return { type: 'surface', expr: body, axis: 0, kind: 'Surface', vars: less('y', 'z') };
     if (!lhs) throw Error('Add an equals sign, as in x^2 + y^2 + z^2 = 9');
     const all = [...new Set([...f, ...free(lhs)])];
     if (!all.some((c) => S.includes(c))) throw Error('This has no x, y or z to draw');
-    return { type: 'implicit3', expr: `(${lhs})-(${body})`, kind: 'Surface', vars: all.filter((c) => !S.includes(c)) };
+    return { type: 'implicit3', expr: angles(`(${lhs})-(${body})`, 3), kind: 'Surface', vars: all.filter((c) => !S.includes(c)) };
   }
   const swap = (s, a, b) =>
     s
@@ -518,15 +540,18 @@ const Tex = (() => {
       .replaceAll(a.length === 1 && /[θφ]/.test(a) ? a : '\u0000', b);
   /* reading is repeated on every frame of a moving slider, so results are kept */
   const memo = new Map();
-  const get = (latex, dim) => {
-    const k = dim + latex;
+  const get = (latex, dim, deg = false) => {
+    const k = dim + (deg ? '°' : '') + latex;
     if (!memo.has(k)) {
       if (memo.size > 800) memo.clear();
       let r;
       try {
+        degrees = deg;
         r = { ok: read(latex, dim) };
       } catch (e) {
         r = { err: e.message };
+      } finally {
+        degrees = false;
       }
       memo.set(k, r);
     }
@@ -534,5 +559,15 @@ const Tex = (() => {
     if (r.err) throw Error(r.err);
     return r.ok;
   };
-  return { plain, read: get };
+  return {
+    plain(latex, deg = false) {
+      degrees = deg;
+      try {
+        return plain(latex);
+      } finally {
+        degrees = false;
+      }
+    },
+    read: get,
+  };
 })();

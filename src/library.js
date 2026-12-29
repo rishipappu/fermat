@@ -14,13 +14,14 @@ const CHUNK = 64 * 1024 * 1024;
 class Library {
   /* suggested: where the library goes unless the reader picks another place. crowded: folders that hold much more than
      textbooks, so the library gets a folder of its own inside them. program: where Fermat itself is installed, which is
-     emptied when it is updated or removed. trash: moves a file or folder to the system's trash */
-  constructor(file, { suggested, crowded = [], program = null, trash }) {
+     emptied when it is updated or removed. labs: where the labs are now, which cannot be the books folder too. trash: moves a file or folder to the system's trash */
+  constructor(file, { suggested, crowded = [], program = null, labs = () => null, trash }) {
     this.file = file;
     this.program = program;
     this.suggested = this.unsafe(suggested) ? `${suggested} textbooks` : suggested;
     this.crowded = crowded;
     this.trash = trash;
+    this.labs = labs;
     this.root = null;
     this.old = null;
     this.chosen = null;
@@ -50,8 +51,8 @@ class Library {
     const text = await fs.readFile(file, 'utf16le').catch(() => '');
     const place = text.replace(/^\uFEFF/, '').trim();
     if (this.root || !path.isAbsolute(place)) return;
-    const { old, unsafe } = await this.choose(path.normalize(place));
-    if (unsafe || old) return;
+    const { old, unsafe, taken } = await this.choose(path.normalize(place));
+    if (unsafe || taken || old) return;
     await this.start().catch((error) => {
       this.root = null;
       console.error(`Could not use the folder chosen in the installer: ${error.message}`);
@@ -74,8 +75,10 @@ class Library {
     const crowded = path.parse(folder).root === folder || this.crowded.includes(folder);
     const place = crowded ? path.join(folder, 'Fermat') : folder;
     const unsafe = this.unsafe(place);
-    if (!unsafe) this.chosen = place;
-    return { ...(await this.setup()), unsafe };
+    const labs = this.labs();
+    const taken = !!labs && (place === labs || inside(labs, place));
+    if (!unsafe && !taken) this.chosen = place;
+    return { ...(await this.setup()), unsafe, taken };
   }
 
   unsafe(folder) {
@@ -411,4 +414,4 @@ async function collect(dir, depth, files) {
   }
 }
 
-module.exports = { Library };
+module.exports = { Library, inside, safeName };

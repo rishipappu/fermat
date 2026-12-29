@@ -1,6 +1,6 @@
-/* The menu of labs, saving, and what is open in the middle column. */
-let lab = null,
-  dirty = false;
+/* The menu of labs, saving, and what is open in the work column. */
+let dirty = false,
+  since = 0; // when the first change was made that is not saved yet
 /* true when it was written. If it was not, the lab stays unsaved, and the header says so */
 let full = false;
 function writeLab() {
@@ -12,7 +12,7 @@ function writeLab() {
 function touch() {
   if (!lab) return;
   lab.updated = Date.now();
-  if (!dirty) ((dirty = true), App.head());
+  if (!dirty) ((dirty = true), (since = Date.now()), App.head());
 }
 /* the view and the chosen problem are remembered without counting as a change */
 let viewT;
@@ -47,25 +47,47 @@ const App = (() => {
     },
     concept: {
       name: 'Concept',
-      act: 'Conceptualize a concept',
-      tip: 'See an idea from your homework or the chat',
+      act: 'Visualize a concept',
+      tip: 'Describe an idea and see it as a picture',
       pic: '<path d="M4 30h22M9 24h12M7 36h14"/><path class="a" d="M30 30h8M35 26.500l3.500 3.500-3.500 3.500"/><circle cx="55" cy="28" r="13"/><path class="b" d="M42 28c6-6 20-6 26 0M55 15c-6 6-6 20 0 26"/>',
     },
     plan: {
       name: 'Plan',
-      act: 'Plan a problem',
-      tip: 'Your own steps, with ideas if you want them',
-      pic: '<path d="M26 13h36M26 27h30M26 41h34"/><path class="a" d="M10 13l3 3 5-6M10 27l3 3 5-6"/><rect class="b" x="10" y="37" width="8" height="8" rx="1.500"/>',
+      act: 'Plan a solution',
+      tip: 'A whiteboard for drawings, diagrams, equations and lists',
+      pic: '<rect x="5" y="5" width="62" height="44" rx="3"/><path class="a" d="M12 36c5-12 10-14 13-7s6 8 11-5"/><rect class="b" x="43" y="12" width="16" height="11" rx="2"/><path d="M51 23v9M47.500 29l3.500 4 3.500-4M12 14l2 2 4-5M23 14h12"/>',
     },
     proof: {
       name: 'Proof',
       act: 'Write a proof',
-      tip: 'LaTeX on the left, the finished page on the right',
+      tip: 'A LaTeX editor with a preview and export',
       pic: '<path d="M16 4h40v46H16z"/><path class="a" d="M23 14h18M23 22h26M23 30h22"/><path class="b" d="M42 37h8v8h-8z"/>',
     },
   };
   const isModel = (t) => t === '2d' || t === '3d' || t === 'concept';
   const item = () => (lab && lab.items[lab.cur]) || null;
+
+  /* ---- the first window, and the switch between the two menus ---- */
+  const wave = new Scene($('wave'), { still: true });
+  const drawWave = () =>
+    wave.set({
+      view: '3d',
+      range: { x: [-3, 3], y: [-3, 3], z: [-1.4, 1.4] },
+      exprs: [{ id: 'w', latex: 'z=\\sin(x)\\cos(y)', color: 0 }],
+      layers: [],
+    });
+  let menuNow = 'labs';
+  let reading = false; // the Reader covers the page. A lab can stay open behind it
+  $('tolab').onclick = () => home('labs');
+  $('toreader').onclick = () => home('books');
+  $('swap').onclick = (e) => {
+    const m = e.target.closest('button')?.dataset.m;
+    if (!m || m === menuNow) return;
+    if (m === 'labs' && lab) return back();
+    if (m === 'books') Link.say('library');
+    home(m);
+  };
+  $('addbook').onclick = () => Link.say('add');
 
   /* ---- the menu of labs ---- */
   const seeds = () => {
@@ -86,11 +108,13 @@ const App = (() => {
       });
     return [
       mk({
+        folder: 'Discrete Mathematics',
         title: 'Homework 3',
         desc: 'Counting, graphs and generating functions. A sample assignment with five problems.',
         doc: { kind: 'text', name: 'Homework 3', text: HOMEWORK.source, sample: true },
       }),
       mk({
+        folder: 'Examples',
         title: 'Curves and a vector field',
         desc: 'A rose, a circle and the field that turns around the origin.',
         updated: now - 1,
@@ -99,7 +123,6 @@ const App = (() => {
           {
             id: uid(),
             tool: '2d',
-            g: uid(),
             at: 0,
             models: [
               {
@@ -115,6 +138,7 @@ const App = (() => {
         ],
       }),
       mk({
+        folder: 'Examples',
         title: 'Surfaces',
         desc: 'A saddle crossed by a sphere, with a slider for the bend.',
         updated: now - 2,
@@ -123,7 +147,6 @@ const App = (() => {
           {
             id: uid(),
             tool: '3d',
-            g: uid(),
             at: 0,
             models: [
               {
@@ -141,101 +164,62 @@ const App = (() => {
       }),
     ];
   };
-  const when = (t) => {
-    const d = new Date(t),
-      n = new Date();
-    return d.toDateString() === n.toDateString()
-      ? 'Today'
-      : d.toLocaleDateString([], { month: 'short', day: 'numeric', ...(d.getFullYear() !== n.getFullYear() && { year: 'numeric' }) });
+  /* the sample labs, the first time the Lab is opened */
+  const first = () => {
+    if (Labs.first) (seeds().reverse().forEach(Labs.put), Labs.refresh());
   };
-  function has(l) {
-    const c = {};
-    l.items.forEach((i) => (c[i.tool] = (c[i.tool] || 0) + 1));
-    return (
-      [
-        ...(l.doc ? [l.doc.sample ? '5 problems' : l.doc.name] : []),
-        ...Object.entries(c).map(([t, n]) => (n > 1 ? `${n} × ${TOOLS[t].name}` : TOOLS[t].name)),
-      ]
-        .slice(0, 3)
-        .join(', ') || 'Empty'
-    );
+  /* the Reader, over whatever was open. An open lab is saved and waits behind it */
+  function read() {
+    reading = true;
+    menuNow = 'books';
+    Keep.set('menu', 'books');
+    if (lab) {
+      Model.stop();
+      if (dirty && !empty()) keep();
+      Chat.close();
+    }
+    toast('');
+    $('start').hidden = true;
+    $('app').hidden = false;
+    Link.show(true);
+    head();
   }
-  function home() {
+  /* from the Reader to the lab that was open */
+  function back() {
+    if (!lab) return home('labs');
+    reading = false;
+    menuNow = 'labs';
+    Keep.set('menu', 'labs');
+    Link.show(false);
+    head();
+    columns();
+    show(lab.cur);
+  }
+  function home(which = menuNow) {
+    if (which === 'books') {
+      lab = null;
+      dirty = false;
+      $('home').hidden = $('lab').hidden = true;
+      return read();
+    }
+    reading = false;
+    Link.show(false);
+    menuNow = which;
+    Keep.set('menu', which);
     lab = null;
     dirty = false;
     Model.hide();
+    Board.hide();
     Proof.hide();
+    first();
+    $('start').hidden = true;
+    $('app').hidden = false;
     $('home').hidden = false;
     $('lab').hidden = true;
-    $('hq').value = '';
     head();
-    cards();
+    Shelf.start();
   }
-  let shown = [];
-  function cards() {
-    const s = $('hq').value.trim().toLowerCase();
-    shown = Labs.list()
-      .sort((a, b) => b.updated - a.updated)
-      .filter((l) => !s || `${l.title} ${l.desc} ${l.doc?.name || ''}`.toLowerCase().includes(s));
-    $('cards').innerHTML = shown
-      .map(
-        (l, i) =>
-          `<article class="card"><button class="go" data-i="${i}"><span class="pv">${pic(l)}</span><b>${esc(l.title || 'Untitled lab')}</b><span class="de">${esc(l.desc || 'No description')}</span></button><div class="ft"><span>${esc(when(l.updated))}<i>${esc(has(l))}</i></span><button class="ib" data-e="${i}" aria-label="Edit ${esc(l.title || 'lab')}" title="Edit title and description">${I('<path d="M4 20l1-5L16.500 3.500l4 4L9 19z M14 6l4 4"/>')}</button><button class="ib" data-d="${i}" aria-label="Delete ${esc(l.title || 'lab')}" title="Delete">${I('<path d="M4 7h16M9 7V4h6v3M6 7l1 13h10l1-13M10 11v5M14 11v5"/>')}</button></div></article>`,
-      )
-      .join('');
-    $('hm').textContent = shown.length
-      ? ''
-      : s
-        ? `No lab matches “${$('hq').value.trim()}”.`
-        : 'You have no labs yet. Start one with New lab.';
-    shown.forEach((l, i) => {
-      const m = look(l);
-      if (m)
-        try {
-          Model.thumb($('cards').children[i].querySelector('canvas'), m);
-        } catch {}
-    });
-  }
-  /* the picture on a card: the open work if there is any, else the document */
-  const look = (l) =>
-    [l.items[l.cur], ...l.items].find((i) => i && isModel(i.tool) && i.models?.some((m) => m.exprs?.length || m.layers?.length));
-  function pic(l) {
-    const w = [l.items[l.cur], ...l.items].find((i) => i && (i.proof || i.plan?.length));
-    if (look(l)) return '<canvas aria-hidden="true"></canvas>';
-    if (w)
-      return w.proof
-        ? `<span class="pg paper">${TexDoc.render(w.proof).html}</span>`
-        : `<span class="pg">${w.plan.map((s) => `<p>${rich(s.t, true)}</p>`).join('')}</span>`;
-    if (/^data:image\/jpeg;base64,[\w+/=]+$/.test(l.doc?.thumb || '')) return `<img src="${l.doc.thumb}" alt="">`;
-    if (l.doc) return `<span class="pg">${rich((l.doc.text || l.doc.name).slice(0, 900))}</span>`;
-    return `<span class="none">${I('<path d="M12 6v12M6 12h12"/>')}</span>`;
-  }
-  $('hq').oninput = cards;
-  $('new').onclick = make;
-  $('cards').onclick = async (e) => {
-    const b = e.target.closest('button');
-    if (!b) return;
-    const l = shown[b.dataset.i ?? b.dataset.e ?? b.dataset.d];
-    if (b.dataset.i) return enter(l);
-    if (b.dataset.e) {
-      const r = await details(l, 'Edit lab', 'Save');
-      if (r.did !== 'ok') return b.focus();
-      if (!Labs.put({ ...Labs.find(l.id), title: r.title, desc: r.desc })) toast('The new title could not be saved.');
-      return cards();
-    }
-    const r = await ask$({
-      title: `Delete “${l.title || 'Untitled lab'}”?`,
-      body: '<p>Its document, models and proofs will be removed. This can’t be undone.</p>',
-      buttons: [
-        ['no', 'Cancel'],
-        ['ok', 'Delete', 'pri'],
-      ],
-    });
-    if (r.did !== 'ok') return b.focus();
-    drop(l);
-    cards();
-    $('new').focus();
-  };
+  $('new').onclick = () => make();
   const fields = (l, tip) =>
     `<label for="lt0">Title</label><input id="lt0" name="title" maxlength="80" autocomplete="off" value="${esc(l.title || '')}"><label for="ld0">Description</label><textarea id="ld0" name="desc" rows="3" maxlength="300">${esc(l.desc || '')}</textarea>${tip ? `<p class="tip">${tip}</p>` : ''}`;
   const details = (l, title, ok, tip) =>
@@ -249,25 +233,27 @@ const App = (() => {
       ],
     });
 
-  async function make() {
+  async function make(given) {
     let f = null;
     const p = ask$({
       title: 'New lab',
       focus: 'lt0',
       body:
         fields({}) +
-        `<label for="dz0">Homework</label><button type="button" id="dz0"><b>Drag and drop or choose a file</b><span>PDF, Markdown, LaTeX or text</span></button><p class="tip">You can leave all of these blank.</p>`,
+        `<label for="dz0">Document</label><button type="button" id="dz0"><b>Drag and drop or choose a file</b><span>PDF, Markdown, LaTeX or text</span></button>${Shelf.picker(Shelf.only)}<p class="tip">You can leave all of these blank.</p>`,
       buttons: [
         ['no', 'Cancel'],
         ['ok', 'Open lab', 'pri'],
       ],
     });
+    Shelf.wire();
     const z = $('dz0'),
       set = (x) => {
         if (!x) return;
         f = x;
         z.innerHTML = `<b>${esc(x.name)}</b><span>Click to choose another file</span>`;
       };
+    set(given);
     z.onclick = () => Doc.choose(set);
     z.ondragover = (e) => {
       e.preventDefault();
@@ -281,10 +267,12 @@ const App = (() => {
     };
     const r = await p;
     if (r.did !== 'ok') return $('new').focus();
+    const folder = await Shelf.chosen(r);
     await enter({
       id: uid(),
       title: r.title,
       desc: r.desc,
+      folder,
       saved: false,
       created: Date.now(),
       updated: Date.now(),
@@ -302,9 +290,48 @@ const App = (() => {
   async function enter(l) {
     lab = copy(l);
     dirty = full = false;
-    lab.items = lab.items.filter((i) => TOOLS[i.tool]);
-    $('home').hidden = true;
-    $('lab').hidden = false;
+    /* labs from before the tabs stood on their own: a tab made for a problem is a tab with that problem assigned.
+       Tabs from the time of the Lean editor stay set aside, and a proof written beside Lean stays in reach as a proof */
+    const here = lab.items[lab.cur],
+      isLean = (i) => i.tool === 'lean' || i.tool === 'convert';
+    (lab.aside ??= []).push(...lab.items.filter(isLean));
+    lab.items = lab.items
+      .flatMap((i) =>
+        !isLean(i)
+          ? [i]
+          : i.proof?.trim() && !lab.items.some((o) => o.tool === 'proof' && o.g === i.g)
+            ? [{ ...i, id: uid(), tool: 'proof', lean: undefined }]
+            : [],
+      )
+      .filter((i) => TOOLS[i.tool] || i.tool === 'new');
+    lab.cur = lab.items.indexOf(here);
+    if (lab.cur < 0) lab.cur = lab.items.length - 1;
+    for (const i of lab.items) {
+      const m = /^(.*)\|([^|]+)\|([a-z]?)$/.exec(i.g || '');
+      if (m && !i.p) i.p = { n: m[2], part: m[3], doc: m[1] };
+      delete i.g;
+      if (i.plan) {
+        if (!i.board) i.board = Board.from(i.plan);
+        delete i.plan;
+      }
+      if (i.tool === 'plan') i.board ??= Board.from([]);
+    }
+    /* proofs used to be Markdown */
+    for (const i of [...lab.items, ...(lab.aside || [])])
+      if (i.proof !== undefined && !i.tex) {
+        const old = i.proof;
+        i.proof = TexDoc.fromMd(old);
+        i.tex = true;
+        if (i.check?.of === old) i.check.of = i.proof;
+      }
+    if (!lab.items.length) (lab.items.push({ id: uid(), tool: 'new' }), (lab.cur = 0));
+    reading = false;
+    menuNow = 'labs';
+    Keep.set('menu', 'labs');
+    Link.show(false);
+    closed = [];
+    $('start').hidden = $('home').hidden = true;
+    $('lab').hidden = $('app').hidden = false;
     Chat.quote('');
     head();
     columns();
@@ -316,17 +343,25 @@ const App = (() => {
     await p;
   }
   function head() {
-    $('labbar').hidden = !lab;
-    $('back').lastElementChild.textContent = lab ? 'Labs' : 'Start';
-    $('back').ariaLabel = lab ? 'Back to your labs' : 'Back to the start window';
-    $('bn').textContent = lab ? lab.title || 'Untitled lab' : 'Fermat Lab';
+    const on = !!lab && !reading;
+    $('bar').classList.toggle('band', !on);
+    $('swap').hidden = on;
+    $('swap').dataset.on = menuNow;
+    for (const b of $('swap').querySelectorAll('button')) b.setAttribute('aria-pressed', b.dataset.m === menuNow);
+    $('labbar').hidden = $('back').hidden = $('torb').hidden = $('bt').hidden = !on;
+    const from = lab && placeOf();
+    $('torb').title = from ? `Back to ${from.book}, page ${from.label}` : 'Go to the Reader. This lab stays open';
+    $('new').hidden = $('openf').hidden = on || menuNow !== 'labs';
+    $('addbook').hidden = on || menuNow !== 'books';
+    $('bn').textContent = lab ? lab.title || 'Untitled lab' : '';
     $('bd').textContent = lab ? lab.desc || '' : '';
     $('save').classList.toggle('un', !!lab && (dirty || !lab.saved));
     $('save').title = $('save').ariaLabel =
-      dirty || !lab?.saved ? 'Save (Ctrl+S). This lab has changes that are not saved yet' : 'Save (Ctrl+S)';
+      dirty || !lab?.saved ? `Save (${keyName('save')}). This lab has changes that are not saved yet` : `Save (${keyName('save')})`;
     $('ls').textContent = !lab ? '' : full ? 'Not saved' : lab.savedAt ? `Last saved ${clock(lab.savedAt)}` : 'Not saved yet';
     if (lab?.savedAt) $('ls').dateTime = new Date(lab.savedAt).toISOString();
     Proof.renamed();
+    where();
   }
   const clock = (t) => {
     const d = new Date(t),
@@ -336,16 +371,16 @@ const App = (() => {
   /* nothing in it yet, so there is nothing to lose */
   function empty(l = lab) {
     const used = (i) =>
-      i.models?.some((m) => m.exprs?.length || m.layers?.length) ||
+      i.models?.some((m) => m.exprs?.some((x) => x.latex?.trim() || x.note || x.table) || m.layers?.length) ||
       i.proof?.trim() ||
       i.plan?.length ||
+      i.board?.els?.length ||
       (i.cases && (Object.keys(i.cases.mine || {}).length || i.cases.cols?.length));
     return !l.title && !l.desc && !l.doc && !l.chat.length && !l.items.some(used);
   }
   /* writes the lab as it is, without asking anything */
   function keep() {
     if (!lab) return false;
-    sync();
     const was = [lab.saved, lab.savedAt];
     lab.saved = true;
     lab.savedAt = Date.now();
@@ -356,20 +391,21 @@ const App = (() => {
     return ok;
   }
   setInterval(() => {
-    if (lab && dirty && !empty()) keep();
-  }, 15000);
+    if (lab && dirty && !empty() && Date.now() - since >= Prefs.get('autosave') * 1000) keep();
+  }, 1000);
   const quick = () => {
     if (lab && dirty && !empty()) keep();
   };
   addEventListener('pagehide', quick);
   document.addEventListener('visibilitychange', () => document.hidden && quick());
   /* removes a lab with its files */
-  function drop(l) {
+  async function drop(l) {
     const kept = Labs.find(l.id);
     for (const f of new Set([l, kept].flatMap((x) => [x?.doc?.file, ...(x?.trash || [])]))) if (f) Files.del('doc:' + f);
-    Labs.drop(l.id);
+    const gone = await Labs.drop(l.id);
     Figs.tidy(l);
     Figs.tidy(kept);
+    if (!gone) toast('The lab could not be deleted. It may be open in another program.');
   }
   /* the Save button. It asks for a name when the lab has none */
   async function save() {
@@ -388,22 +424,23 @@ const App = (() => {
     const id = lab.id;
     setTimeout(() => better(id));
   }
-  /* a title and description from what is in the lab. The service that answers questions then writes better ones if it can */
+  /* a title and description from what is in the lab. Fermat then writes better ones if it can */
   let filled = {};
   function fill() {
     const was = { title: lab.title, desc: lab.desc },
-      m = lab.items.flatMap((i) => i.models || []).find((x) => x.name !== 'Blank' || x.exprs?.length),
-      i = lab.items[0];
+      m = lab.items.flatMap((i) => i.models || []).find((x) => x.name !== 'Blank' || x.exprs?.some((e) => e.latex)),
+      i = lab.items.find((x) => TOOLS[x.tool]),
+      first = m?.exprs?.find((e) => e.latex)?.latex;
     lab.title ||= (
       lab.doc?.name ||
       (i?.prob && `${TOOLS[i.tool].name}, ${i.prob}`) ||
       (m &&
-        (m.name !== 'Blank' ? m.name : `${m.view === '3d' ? '3D' : '2D'} model of ${Tex.plain?.(m.exprs[0].latex) || 'expressions'}`)) ||
+        (m.name !== 'Blank' ? m.name : `${m.view === '3d' ? '3D' : '2D'} model of ${(first && Tex.plain?.(first)) || 'expressions'}`)) ||
       (i && TOOLS[i.tool].name) ||
       'Untitled lab'
     ).slice(0, 60);
     const probs = [...new Set(lab.items.map((x) => x.prob).filter(Boolean))],
-      things = [...new Set(lab.items.map((x) => TOOLS[x.tool].name))].join(', '),
+      things = [...new Set(lab.items.filter((x) => TOOLS[x.tool]).map((x) => TOOLS[x.tool].name))].join(', '),
       n = lab.doc && Doc.list.length;
     lab.desc ||=
       [
@@ -430,13 +467,11 @@ const App = (() => {
     const saved = Labs.find(id);
     if (saved) Labs.put({ ...saved, ...o });
     if (lab?.id === id) (Object.assign(lab, o), head());
-    else if (!lab && !$('home').hidden) cards();
+    else if (!lab && !$('home').hidden) Shelf.draw();
   }
   async function leave() {
-    if (!lab) return Fermat.go('start');
     Model.stop();
-    sync();
-    if (empty()) drop(lab);
+    if (empty()) await drop(lab);
     else if (!lab.title) {
       const r = await ask$({
         title: 'Keep this lab?',
@@ -449,7 +484,7 @@ const App = (() => {
         ],
       });
       if (r.did === 'no') return;
-      if (r.did === 'drop') drop(lab);
+      if (r.did === 'drop') await drop(lab);
       else if ((name(r), !keep())) return;
     } else if ((dirty || lab.saved) && !(dirty ? keep() : writeLab())) {
       const r = await ask$({
@@ -471,8 +506,89 @@ const App = (() => {
     }
     Chat.stop();
     Chat.close();
-    home();
+    home('labs');
     $('new').focus({ focusVisible: false });
+  }
+  /* a lab made from a passage in the Reader. It is saved at once, because a note there links to it */
+  async function fromPassage(m) {
+    if (!(await settle())) return null;
+    const f = m.from,
+      l = {
+        id: uid(),
+        title: (m.caption || f.section || f.book).slice(0, 80),
+        desc: `${m.caption ? 'From' : 'A passage from'} ${f.book}, page ${f.label}.`.slice(0, 300),
+        saved: true,
+        savedAt: Date.now(),
+        created: Date.now(),
+        updated: Date.now(),
+        doc: null,
+        sel: null,
+        items: [],
+        cur: -1,
+        chat: [],
+      };
+    lab = l;
+    let text = String(m.text || '').slice(0, 200000),
+      thumb;
+    if (/^data:image\/png;base64,[\w+/=]+$/.test(m.picture || '')) {
+      const i = new Image();
+      i.src = m.picture;
+      try {
+        await i.decode();
+        const id = await Figs.add(await Figs.redraw(i)),
+          c = document.createElement('canvas'),
+          g = c.getContext('2d'),
+          z = Math.min(280 / i.naturalWidth, 170 / i.naturalHeight);
+        text = `![](img:${id}|100)`;
+        c.width = 300;
+        c.height = 190;
+        g.fillStyle = '#fff';
+        g.fillRect(0, 0, 300, 190);
+        g.drawImage(i, 150 - (i.naturalWidth * z) / 2, 95 - (i.naturalHeight * z) / 2, i.naturalWidth * z, i.naturalHeight * z);
+        thumb = c.toDataURL('image/jpeg', 0.8);
+      } catch {}
+    }
+    l.doc = {
+      kind: 'text',
+      name: `${f.book}, page ${f.label}`.slice(0, 120),
+      text: text || 'No text could be read here.',
+      hl: [],
+      thumb,
+      from: { book: f.book, id: f.id, page: f.page, label: f.label, note: f.note, section: f.section },
+    };
+    if (!writeLab()) return ((lab = null), null);
+    await enter(l);
+    return { id: l.id, title: l.title };
+  }
+  /* puts away the lab behind the Reader, without a question: nothing in it is lost */
+  async function settle() {
+    if (!lab) return true;
+    if (empty()) await drop(lab);
+    else if (!lab.title) (name({ title: '', desc: '' }), keep());
+    else if (dirty && !keep()) return false;
+    Chat.stop();
+    Chat.close();
+    lab = null;
+    dirty = false;
+    return true;
+  }
+  /* the note or passage in the Reader that this lab belongs to */
+  const placeOf = () => lab.place || lab.doc?.from || null;
+  $('torb').onclick = () => {
+    const p = placeOf();
+    p ? Link.source(p) : read();
+  };
+  /* from a note in the Reader, with the place of that note, so there is a way back to it */
+  async function openLab(id, place) {
+    const at = () => {
+      if (!place || lab?.id !== id) return;
+      lab.place = place;
+      if (!dirty && lab.saved) writeLab();
+      head();
+    };
+    if (lab?.id === id) return (at(), back());
+    if (!Labs.find(id)) return toast('That lab was deleted.');
+    if (await settle()) (await enter(Labs.find(id)), at());
   }
   $('back').onclick = leave;
   $('save').onclick = () => save();
@@ -484,339 +600,463 @@ const App = (() => {
     head();
   };
   addEventListener('keydown', (e) => {
-    if ((e.ctrlKey || e.metaKey) && e.key === 's' && lab) (e.preventDefault(), !$('dlg').open && save());
+    if (Keys.match(e, 'save') && lab && !reading) (e.preventDefault(), !$('dlg').open && save());
   });
 
-  /* ---- what is open in the middle ---- */
-  const key = () => (lab.sel ? `${lab.doc?.name}|${lab.sel.n}|${lab.sel.part || ''}` : '');
-  const sampleOf = (i) => {
-    const m = /^Homework 3\|(\d+)\|/.exec(i.g || '');
-    return lab.doc?.sample && m ? HOMEWORK.problems.find((p) => p.id === +m[1]) : null;
-  };
-  /* two proofs of the same problem share their text, whichever was edited last */
-  function sync() {
-    const i = item();
-    if (i?.tool !== 'proof') return;
-    for (const o of lab.items) if (o !== i && o.g === i.g && o.tool === 'proof') ((o.proof = i.proof), (o.check = i.check));
+  /* ---- tabs. Each stands on its own, and belongs to a problem only when the student assigns one ---- */
+  const same = (a, b) => !!a && !!b && a.n === b.n && (a.part || '') === (b.part || '');
+  /* the assigned problem, while the document it comes from is open */
+  const problem = (i = item()) => (i?.p && lab.doc && i.p.doc === lab.doc.name && Doc.list.some((p) => p.n === i.p.n) ? i.p : null);
+  const sampleOf = (i) =>
+    (i?.p && lab.doc?.sample && i.p.doc === lab.doc.name ? HOMEWORK.problems.find((p) => String(p.id) === i.p.n) : null) || null;
+  const label = (i) => i.prob?.replace(/^Problem /, '') || '';
+  function assign(i, p) {
+    if (p) ((i.p = { n: p.n, part: p.part || '', doc: lab.doc.name }), (i.prob = Doc.label(p)));
+    else (delete i.p, delete i.prob);
+    touch();
+    tabs();
+    if (i !== item()) return;
+    if (i.tool === 'proof') Proof.assigned();
+    if (i.tool === 'plan') Board.assigned();
+    if (i.tool === 'cases') Cases.assigned();
+    Chat.draw();
   }
-  function create(tool, g, prob) {
-    sync();
-    const i = { id: uid(), tool, g: g || uid(), prob, ...(tool === 'proof' && { tex: true }) },
-      near = lab.items.filter((o) => o.g === i.g);
-    if (tool === 'proof') ((i.proof = near.find((o) => o.tool === 'proof')?.proof || ''), (i.check = near.find((o) => o.check)?.check));
-    const s = sampleOf(i);
-    if (isModel(tool)) ((i.models = []), (i.at = 0));
-    if (tool === 'plan') i.plan = [];
-    if (tool === 'cases') i.cases = Cases.blank(s);
-    lab.items.push(i);
+  /* turns a new tab into one of the tools */
+  function become(i, tool, blank = true) {
+    delete i.start;
+    i.tool = tool;
+    if (tool === 'proof') ((i.proof ??= ''), (i.tex = true));
+    if (isModel(tool)) {
+      i.models ??= [];
+      i.at ??= 0;
+      if (blank && !i.models.length) i.models = [Model.blank(tool === '3d' ? '3d' : '2d')];
+    }
+    if (tool === 'plan') i.board ??= Board.from([]);
+    if (tool === 'cases') i.cases ??= Cases.blank(sampleOf(i));
     return i;
   }
-  /* a choice on the start screen. The selected problem decides what it starts with */
-  async function choose(tool, quiet) {
-    const g = key(),
-      prob = Doc.label(),
-      old = g && lab.items.findIndex((i) => i.tool === tool && i.g === g);
-    if (g && old >= 0) return show(old);
-    const i = create(tool, g, prob),
-      s = sampleOf(i);
-    touch();
-    if (isModel(tool)) {
-      if (s)
-        i.models = copy(s.models.filter((m) => tool === 'concept' || m.view === tool)).map((m) => ({
-          readout: [],
-          vars: {},
-          axes: {},
-          ...m,
-          exprs: (m.exprs || []).map((x) => ({ ...x, id: uid() })),
-        }));
-      const ready = i.models.length;
-      if (!ready) i.models = [Model.blank(tool === '3d' ? '3d' : '2d')];
-      show(lab.items.indexOf(i));
-      if (ready || quiet) return;
-      if (g)
-        return build(
-          i,
-          `${tool === 'concept' ? 'Show me the idea behind' : `Build a ${tool.toUpperCase()} model of`} ${prob}.`,
-          `Draw the main idea of the selected problem with show_model, as an interactive picture with sliders where they help. ${tool === 'concept' ? 'Choose the view, 2d or 3d, that explains it best.' : `Use view "${tool}".`} Then say in one or two sentences what to look at. Do not solve the problem.`,
-        );
-      if (tool === 'concept')
-        return (
-          note(
-            'What would you like to see?',
-            'Select something in the homework and press Show this, or describe a concept to the assistant.',
-          ),
-          Chat.open()
-        );
-      return typeHere();
+  function open(tool, p, at = lab.items.length) {
+    const i = { id: uid(), tool: 'new' };
+    if (tool) become(i, tool);
+    if (p) ((i.p = { ...p }), (i.prob = Doc.label(p)));
+    lab.items.splice(at, 0, i);
+    return i;
+  }
+  const go = (i) => show(lab.items.indexOf(i));
+  /* the tab to work in: this one while nothing has been chosen in it, else another one */
+  const spare = () => {
+    const i = item();
+    return i && (i.tool === 'new' || i.start) ? i : open();
+  };
+
+  /* ---- the page of a new tab ---- */
+  const EGS = {
+    '2d': 'Such as: the region between a parabola and a line, with a slider for the slope',
+    '3d': 'Such as: a cylinder cut by a tilted plane, with a slider for the angle',
+    concept: 'Such as: why the harmonic series diverges',
+  };
+  function page(i) {
+    const el = $('m-new'),
+      t = i.start && i.tool,
+      g = t && TOOLS[t];
+    el.className = 'pane ' + (t ? 'step' : '');
+    if (!t)
+      return void (el.innerHTML = `<section><h2>Open something new</h2><div class="tiles">${Object.entries(TOOLS)
+        .map(
+          ([k, x]) =>
+            `<button data-t="${k}"><svg viewBox="0 0 72 54" aria-hidden="true">${x.pic}</svg><span><b>${x.act}</b>${x.tip}</span></button>`,
+        )
+        .join('')}</div></section>`);
+    const has = Doc.list.length;
+    el.innerHTML = `<section><button class="lk" data-back>${I('<path d="M15 5l-7 7 7 7"/>')}All options</button><h2>${g.act}</h2><div class="two ${t === 'concept' ? 'one' : ''}">
+      <form id="ds0"><h3>${t === 'concept' ? 'Describe a concept' : 'Describe a model or pick a problem'}</h3><label class="sr" for="dt0">Description</label><textarea id="dt0" rows="4" maxlength="1200" placeholder="${esc(EGS[t])}">${esc(i.say || '')}</textarea>
+        ${has ? `<span class="lb" id="dpl">Problem</span><button type="button" id="dp0" aria-haspopup="dialog" aria-labelledby="dpl dp0"></button>` : ''}<p class="tip" id="dh0"></p><button class="pri">${t === 'concept' ? 'Visualize it' : 'Build the model'}</button></form>
+      ${t === 'concept' ? '' : `<button data-graph class="opt"><canvas aria-hidden="true"></canvas><h3>Open a graph</h3><span>${t === '3d' ? 'Type equations and see them in space.' : 'Type equations and see them on the Cartesian plane.'}</span></button>`}</div></section>`;
+    startP = problem(i);
+    hint();
+    if (t !== 'concept') {
+      const c = el.querySelector('canvas'),
+        e = (latex, color) => ({ id: uid(), latex, color });
+      try {
+        Model.thumb(c, {
+          at: 0,
+          models: [
+            t === '3d'
+              ? { view: '3d', vars: {}, axes: {}, range: { x: [-3, 3], y: [-3, 3], z: [-3, 3] }, exprs: [e('z=\\frac{x^2-y^2}{3}', 3)] }
+              : {
+                  view: '2d',
+                  vars: {},
+                  axes: {},
+                  range: { x: [-6, 6], y: [-3.6, 3.6] },
+                  exprs: [e('y=2\\sin(x)', 0), e('y=\\frac{x^2}{4}-3', 3)],
+                },
+          ],
+        });
+      } catch {}
     }
-    show(lab.items.indexOf(i));
-    if (tool === 'proof') Proof.focus();
   }
-  /* the field needs a moment before it takes keys, the first time it shows */
-  function typeHere(n = 0) {
-    const a = document.activeElement;
-    if (a !== $('fx') && (n === 0 || a === document.body || !a)) $('fx').focus();
-    if (n < 5) setTimeout(typeHere, 60, n + 1);
+  let startP = null; // the problem chosen on this page
+  const chosen = () => ($('dp0') && startP ? { n: startP.n, part: startP.part || '' } : null);
+  /* what the button will do, said before it is pressed */
+  function hint() {
+    const p = chosen(),
+      h = $('dh0');
+    if ($('dp0')) $('dp0').textContent = p ? Doc.label(p) : 'No problem';
+    if (h)
+      h.textContent = p
+        ? `The tab is assigned to ${Doc.label(p)}.${$('dt0').value.trim() ? '' : ' Without a description, the model shows its main idea.'}`
+        : '';
   }
-  /* asks for an item to be started. If that fails, the empty item stays usable */
+  $('m-new').addEventListener('input', (e) => {
+    if (e.target.id === 'dt0') item().say = e.target.value;
+    hint();
+  });
+  $('m-new').addEventListener('change', hint);
+  $('m-new').addEventListener('keydown', (e) => {
+    if (e.target.id === 'dt0' && e.key === 'Enter' && (e.ctrlKey || e.metaKey)) (e.preventDefault(), $('ds0').requestSubmit());
+  });
+  $('m-new').onclick = (e) => {
+    const b = e.target.closest('button'),
+      i = item();
+    if (!b) return;
+    if (b.id === 'dp0')
+      return Pick.open(
+        b,
+        startP,
+        (p) => {
+          startP = p;
+          hint();
+        },
+        'Choose',
+      );
+    if ('back' in b.dataset) return ((i.tool = 'new'), delete i.start, go(i));
+    if ('graph' in b.dataset) return (become(i, i.tool), touch(), go(i), Model.start());
+    const t = b.dataset.t;
+    if (!t) return;
+    if (isModel(t)) return ((i.tool = t), (i.start = true), go(i), $('dt0').focus());
+    become(i, t);
+    touch();
+    go(i);
+    if (t === 'proof') Proof.focus();
+  };
+  $('m-new').addEventListener('submit', (e) => {
+    e.preventDefault();
+    const i = item(),
+      t = i.tool,
+      say = $('dt0').value.trim(),
+      p = chosen();
+    if (!say && !p)
+      return (
+        toast(Doc.list.length && t !== 'concept' ? 'Describe the model, or pick a problem.' : 'Describe what you want to see.'),
+        $('dt0').focus()
+      );
+    if (Chat.busy) return toast('Fermat is still answering. Try again in a moment.');
+    if (p) ((i.p = { ...p, doc: lab.doc.name }), (i.prob = Doc.label(p)));
+    /* the problems of the sample homework have pictures that are ready */
+    const s = !say && sampleOf(i),
+      ready = s
+        ? copy(s.models.filter((m) => t === 'concept' || m.view === t)).map((m) => ({
+            readout: [],
+            vars: {},
+            axes: {},
+            ...m,
+            exprs: (m.exprs || []).map((x) => ({ ...x, id: uid() })),
+          }))
+        : [];
+    i.models = ready;
+    become(i, t);
+    delete i.say;
+    touch();
+    go(i);
+    if (ready.length) return;
+    const view = t === 'concept' ? 'Choose the view, 2d or 3d, that explains it best.' : `Use view "${t}".`,
+      end =
+        'as an interactive picture with sliders where they help. ' +
+        view +
+        ' Then say in one or two sentences what to look at. Do not solve any problem.';
+    build(
+      i,
+      say || `Show the idea of ${i.prob}.`,
+      say
+        ? `Draw this with show_model, ${end}\n${say}`
+        : `Draw the main idea of the problem that this tab is assigned to with show_model, ${end}`,
+    );
+  });
+  /* asks for a picture. If that fails, the empty graph stays usable */
   async function build(i, text, say, quote = '') {
     const L = lab;
-    if (Chat.busy) return toast('The assistant is still answering. Try again in a moment.');
+    if (Chat.busy) return toast('Fermat is still answering. Try again in a moment.');
     note('Building…', '', true);
     const count = i.models?.filter((m) => m.name !== 'Blank').length || 0,
       ok = await Chat.ask(text, { say, quote });
-    if (L !== lab) return;
-    if (item() === i) {
-      note('');
-      const got = i.models.filter((m) => m.name !== 'Blank').length > count;
-      if (!got)
-        note(
-          'No model was built',
-          ok
-            ? 'The assistant answered instead. Press Ask to read it, or type an expression above.'
-            : `${lab.chat.at(-1)?.err || 'The assistant could not answer.'} You can also type an expression above.`,
-        );
-    }
+    if (L !== lab || item() !== i) return;
+    note('');
+    if (i.models.filter((m) => m.name !== 'Blank').length <= count)
+      note(
+        'No model was built',
+        ok
+          ? 'Fermat answered instead. Press Ask to read it, or type an equation in the list.'
+          : `${lab.chat.at(-1)?.err || 'Fermat could not answer.'} You can also type equations in the list.`,
+      );
   }
   function note(head, text = '', busy) {
     $('wait').hidden = !head;
     $('wait').className = busy ? 'busy' : '';
     $('wait').innerHTML = head
-      ? `<b>${esc(head)}</b>${text ? `<p>${esc(text)}</p>` : ''}${busy ? '<button class="gh">Stop</button>' : ''}`
+      ? `<b>${esc(head)}</b>${text ? `<p>${esc(text)}</p>` : ''}${busy ? '<button class="gh">Stop</button>' : '<button class="gh">OK</button>'}`
       : '';
   }
-  $('wait').onclick = (e) => e.target.tagName === 'BUTTON' && Chat.stop();
-  /* a passage or an idea, drawn */
+  $('wait').onclick = (e) => {
+    if (e.target.tagName === 'BUTTON') Chat.busy ? Chat.stop() : note('');
+  };
+  /* a passage or an idea, drawn in a tab of its own */
   function visualize(q) {
-    let i = item();
-    if (!i || !isModel(i.tool)) {
-      const g = key();
-      i = (g && lab.items.find((x) => x.tool === 'concept' && x.g === g)) || create('concept', g, Doc.label());
-      if (!i.models.length) i.models = [Model.blank('2d')];
-      touch();
-      show(lab.items.indexOf(i));
-    }
+    if (Chat.busy) return toast('Fermat is still answering. Try again in a moment.');
+    const i = become(spare(), 'concept');
+    touch();
+    go(i);
+    reveal('work');
     build(
       i,
-      'Show this.',
+      'Visualize this.',
       'Draw the passage I selected with show_model, as an interactive picture with sliders where they help. Then say in one or two sentences what to look at.',
       q,
     );
   }
   /* makes sure one of these tools is open, for a change the assistant makes */
   function need(tool, any) {
-    if (any.includes(item()?.tool)) return;
-    const g = key(),
-      old = lab.items.findIndex((i) => any.includes(i.tool) && i.g === g);
-    if (old >= 0) return show(old);
-    const i = create(tool, g, Doc.label());
-    if (i.models) i.models = [Model.blank(tool === '3d' ? '3d' : '2d')];
-    show(lab.items.indexOf(i));
+    const i = item();
+    if (any.includes(i?.tool) && !i.start) return;
+    const old = lab.items.findLast((x) => any.includes(x.tool) && !x.start);
+    if (old && !(i.tool === 'new' || i.start)) return go(old);
+    go(become(spare(), tool));
+  }
+  /* from the assistant: the tab with this tool, or a new one */
+  function bring(tool) {
+    const old = lab.items.findLast((x) => x.tool === tool && !x.start);
+    if (item()?.tool === tool && !item().start) return;
+    if (old) return go(old);
+    const i = become(spare(), tool);
+    touch();
+    go(i);
   }
 
   function show(n) {
-    sync();
     if (item() && lab.cur !== n) Model.stop();
-    const was = item()?.tool;
-    lab.cur = lab.items[n] ? n : -1;
+    if (!lab.items.length) open();
+    lab.cur = lab.items[n] ? n : lab.items.length - 1;
     const i = item(),
-      t = i?.tool || '',
+      t = i.start ? 'new' : i.tool,
       m = isModel(t);
     note('');
-    $('tiles').hidden = !!i;
+    $('m-new').hidden = t !== 'new';
     $('m-model').hidden = !m;
     $('m-proof').hidden = t !== 'proof';
     $('m-plan').hidden = t !== 'plan';
     $('m-cases').hidden = t !== 'cases';
-    /* the LaTeX goes in the middle and its page on the right */
-    $('m-proof').append($('texbox'), $('viewbox'));
-    $('viewbox').hidden = t !== 'proof';
-    $('side').classList.toggle('conv', t === 'proof');
-    $('tool').replaceChildren(...(t === 'proof' ? [$('texbox')] : []));
-    if (t !== 'proof') Proof.hide();
-    if (t === 'proof') {
-      if (was !== t) one = 'side';
-      cols = [...new Set([...cols, 'side', 'mid'])];
-    } else if (was === 'proof') one = 'mid';
+    Proof.hide();
     Model.hide();
-    Plan.hide();
+    Board.hide();
     Cases.hide();
     tabs();
-    columns();
-    if (!i) tiles();
+    if (t === 'new') page(i);
     if (m) Model.show(i);
     if (t === 'proof') Proof.show(i);
-    if (t === 'plan') Plan.show(i);
+    if (t === 'plan') Board.show(i);
     if (t === 'cases') Cases.show(i);
-    side();
     Chat.draw();
     draftLab();
   }
+  const called = (i) => i.name || TOOLS[i.tool]?.name || 'New tab';
   function tabs() {
-    $('tabs').innerHTML =
-      lab.items
-        .map(
-          (i, k) =>
-            `<div class="tab ${k === lab.cur ? 'on' : ''}"><button data-k="${k}" aria-current="${k === lab.cur}">${TOOLS[i.tool].name}${i.prob ? `<small>${esc(i.prob.replace(/^Problem /, ''))}</small>` : ''}</button><button class="cx" data-x="${k}" aria-label="Close ${TOOLS[i.tool].name} ${esc(i.prob || '')}" title="Close">${CROSS}</button></div>`,
-        )
-        .join('') +
-      (lab.items.length
-        ? `<button class="ib" id="add" aria-label="Start something new" title="Start something new" aria-current="${lab.cur < 0}">${I('<path d="M12 5v14M5 12h14"/>')}</button>`
-        : '');
-    $('tabs').hidden = !lab.items.length;
-    /* once the columns have their widths */
-    requestAnimationFrame(() => $('tabs').querySelector('.on')?.scrollIntoView({ block: 'nearest', inline: 'nearest' }));
+    const i = item(),
+      can = Doc.list.length > 0 || i.prob;
+    $('tl').innerHTML = lab.items
+      .map(
+        (x, k) =>
+          `<div class="tab ${k === lab.cur ? 'on' : ''}"><button data-k="${k}" aria-current="${k === lab.cur}" title="${esc(x.prob ? `${called(x)}, ${x.prob}` : called(x))}. Double-click to rename"><span>${esc(called(x))}</span>${x.prob ? `<small>${esc(label(x))}</small>` : ''}</button><button class="cx" data-x="${k}" aria-label="Close ${esc(called(x))} ${esc(x.prob || '')}" title="Close (${keyName('close-tab')})">${CROSS}</button></div>`,
+      )
+      .join('');
+    $('asg').hidden = !can || i.tool === 'new' || !!i.start;
+    $('asg').firstElementChild.textContent = i.prob || 'Assign a problem';
+    $('asg').title = i.prob ? 'This tab belongs to this problem. Press to change it' : 'Assign this tab to a problem';
+    $('asg').classList.toggle('set', !!i.prob);
+    $('tl').querySelector('.on')?.scrollIntoView({ block: 'nearest', inline: 'nearest' });
   }
-  $('tabs').onclick = (e) => {
+  const fresh = () => {
+    const tool = Prefs.get('tool');
+    if (Object.hasOwn(TOOLS, tool) && tool !== 'new') {
+      go(open(tool));
+      touch();
+      if (isModel(tool)) Model.start();
+      if (tool === 'proof') Proof.focus();
+      return;
+    }
+    go(open());
+    $('m-new').querySelector('button')?.focus({ focusVisible: false });
+  };
+  $('tl').onclick = (e) => {
     const b = e.target.closest('button');
     if (!b) return;
-    if (b.id === 'add') return show(-1);
-    if (b.dataset.k) return show(+b.dataset.k);
-    const k = +b.dataset.x,
-      L = lab;
-    sync();
-    const [gone] = lab.items.splice(k, 1),
-      cur = lab.cur;
+    if (b.dataset.k) return +b.dataset.k !== lab.cur && show(+b.dataset.k);
+    close(+b.dataset.x);
+  };
+  $('tl').addEventListener('auxclick', (e) => {
+    const b = e.button === 1 && e.target.closest('.tab')?.querySelector('[data-k]');
+    if (b) (e.preventDefault(), close(+b.dataset.k));
+  });
+  /* the tabs that were closed, the last one at the end */
+  let closed = [];
+  function close(k) {
+    const L = lab,
+      [gone] = lab.items.splice(k, 1),
+      cur = lab.cur,
+      was = gone.tool !== 'new' && !gone.start;
     lab.cur = -1;
     show(cur === k ? Math.min(k, lab.items.length - 1) : cur > k ? cur - 1 : cur);
+    if (!was) return;
     touch();
-    toast(`Closed ${TOOLS[gone.tool].name}`, () => {
-      if (lab !== L) return;
-      sync();
-      lab.items.splice(k, 0, gone);
-      lab.cur = -1;
-      show(k);
-      touch();
-    });
+    closed.push([gone, k]);
+    toast(`Closed ${called(gone)}`, () => lab === L && reopen(gone));
+  }
+  function reopen(it = closed.at(-1)?.[0]) {
+    const at = closed.findIndex(([x]) => x === it);
+    if (at < 0) return toast('There is no closed tab to open again.');
+    const [[gone, k]] = closed.splice(at, 1);
+    if (lab.items.length === 1 && lab.items[0].tool === 'new') lab.items = [];
+    const to = Math.min(k, lab.items.length);
+    lab.items.splice(to, 0, gone);
+    lab.cur = -1;
+    show(to);
+    touch();
+    toast('');
+  }
+  /* the shortcuts for tabs. Ctrl+1 to Ctrl+9 go to one of them, as in a browser */
+  addEventListener(
+    'keydown',
+    (e) => {
+      if (!lab || reading || document.querySelector('dialog[open]')) return;
+      const n = lab.items.length,
+        key = Keys.pressed(e),
+        id = Object.keys(TABS).find((k) => key === Keys.now(k)),
+        digit = /^CmdOrCtrl\+([1-9])$/.exec(key)?.[1],
+        side = e.ctrlKey && !e.altKey && !e.shiftKey && { PageDown: 'next-tab', PageUp: 'previous-tab' }[e.code];
+      const act =
+        TABS[id || side] ||
+        (digit &&
+          (() => {
+            const k = digit === '9' ? n - 1 : digit - 1;
+            if (k < n && k !== lab.cur) show(k);
+          }));
+      if (!act) return;
+      e.preventDefault();
+      e.stopPropagation();
+      if (narrow.matches) reveal('work');
+      act();
+    },
+    true,
+  );
+  $('tl').ondblclick = (e) => {
+    const b = e.target.closest('[data-k]'),
+      i = b && lab.items[b.dataset.k];
+    if (!i || i.tool === 'new') return;
+    const f = Object.assign(document.createElement('input'), {
+        value: called(i),
+        maxLength: 40,
+        className: 'ren',
+        ariaLabel: 'Name of this tab',
+      }),
+      end = (ok) => {
+        if (!f.isConnected) return;
+        const v = f.value.trim();
+        f.onblur = null;
+        if (ok && v !== called(i)) (v && v !== TOOLS[i.tool].name ? (i.name = v) : delete i.name, touch());
+        tabs();
+      };
+    b.replaceWith(f);
+    f.select();
+    f.onblur = () => end(true);
+    f.onkeydown = (k) => {
+      if (k.key === 'Enter') end(true);
+      if (k.key === 'Escape') end(false);
+    };
   };
-  $('tabs').addEventListener(
+  $('tl').addEventListener(
     'wheel',
     (e) => {
-      if (!e.deltaX) $('tabs').scrollLeft += e.deltaY;
+      if (!e.deltaX) $('tl').scrollLeft += e.deltaY;
     },
     { passive: true },
   );
-  function tiles() {
-    const l = Doc.label(),
-      p = Doc.problem();
-    $('tiles').innerHTML =
-      `<section><h2>${l ? `Start on ${esc(l)}` : 'Start something'}</h2><p>${p ? (Doc.found.numbered ? esc(p.title) : '') : Doc.list.length ? 'Choose a problem in the homework to start from it, or begin with a blank page.' : 'Begin with a blank page.'}</p><div class="n6">${Object.entries(
-        TOOLS,
-      )
-        .map(
-          ([k, t]) =>
-            `<button data-t="${k}"><svg viewBox="0 0 72 54" aria-hidden="true">${t.pic}</svg><b>${t.act}</b><span>${t.tip}</span></button>`,
-        )
-        .join('')}</div></section>`;
-  }
-  $('tiles').onclick = (e) => {
-    const b = e.target.closest('[data-t]');
-    if (b) choose(b.dataset.t);
+
+  /* ---- assigning a problem ---- */
+  $('asg').onclick = () => {
+    const i = item();
+    Pick.open($('asg'), i.p, (p) => assign(i, p), 'Assign');
   };
   Doc.onselect = () => {
-    if (lab && lab.cur < 0) tiles();
-    if (item()?.tool === 'proof') Proof.panel();
+    if (!lab) return;
+    Chat.draw();
+  };
+  /* the problems are known once the document has been read */
+  Doc.onfound = () => {
+    if (!lab || !item()) return;
+    tabs();
+    const i = item();
+    if (i.start) page(i);
+    if (i.tool === 'proof') Proof.assigned();
+    if (i.tool === 'plan') Board.assigned();
   };
 
-  /* ---- the tools column ---- */
-  function side() {
-    const i = item(),
-      t = i?.tool,
-      el = $('tool');
-    if (!i) return;
-    if (t === 'proof') return Proof.panel();
-    if (isModel(t)) return Model.side();
-    if (t === 'plan') return void (el.innerHTML = Plan.side(i));
-    if (t === 'cases') return void (el.innerHTML = Cases.side(i));
+  /* the table of small cases as a graph, and the lists of a board as the start of a proof */
+  function plotCases(i) {
+    const p = Cases.plot(i),
+      m = {
+        ...Model.blank('2d'),
+        name: 'Small cases',
+        axes: {},
+        range: p.range,
+        vars: p.vars,
+        mine: true,
+        exprs: p.exprs.map((x, k) => ({ id: uid(), color: k, ...x })),
+      };
+    const t = open('2d', i.p, lab.cur + 1);
+    t.models = [m];
+    touch();
+    go(t);
   }
-  $('tool').addEventListener('input', (e) => Model.cur() && Model.input(e));
-  $('tool').addEventListener('change', (e) => (Model.cur() ? Model.change(e) : item()?.tool === 'cases' && Cases.change(e.target)));
-  $('tool').addEventListener('submit', (e) => {
-    e.preventDefault();
-    if (e.target.id === 'cf0') Cases.submit();
-  });
-  $('tool').addEventListener('keydown', (e) => {
-    if (e.target.id === 'cq' && e.key === 'Enter') (e.preventDefault(), Cases.submit());
-  });
-  $('tool').onclick = async (e) => {
-    const b = e.target.closest('button'),
-      i = item(),
-      t = i?.tool;
-    if (!b || t === 'proof') return;
-    if (isModel(t)) return Model.click(e);
-    const d = b.dataset;
-    if (d.do === 'review')
-      Chat.ask('What do you think of my plan?', {
-        say: 'Look at my plan. Say in at most three sentences whether it can work and what is missing, without giving the answer away.',
-        show: true,
-      });
-    if (d.do === 'plotcases') {
-      const p = Cases.plot(i),
-        m = {
-          ...Model.blank('2d'),
-          name: 'Small cases',
-          axes: { labels: false },
-          range: p.range,
-          vars: p.vars,
-          mine: true,
-          exprs: p.exprs.map((x, k) => ({ id: uid(), color: k, ...x })),
-        },
-        k = lab.items.findIndex((x) => x.tool === '2d' && x.g === i.g);
-      if (k < 0) create('2d', i.g, i.prob).models = [Model.blank('2d')];
-      show(k < 0 ? lab.items.length - 1 : k);
-      const old = Model.all().findIndex((x) => x.name === 'Small cases');
-      if (old >= 0) Model.all().splice(old, 1);
-      Model.push(m);
-      touch();
-    }
-    if (d.do === 'carry') {
-      const text = i.plan.map((s, k) => `**Step ${k + 1}.** ${s.t}`).join('\n\n'),
-        k = lab.items.findIndex((x) => x.tool === 'proof' && x.g === i.g);
-      if (k >= 0) show(k);
-      else (create('proof', i.g, i.prob), show(lab.items.length - 1));
-      const p = item();
-      Proof.set(`${p.proof.trim() ? p.proof.trimEnd() + '\n\n' : ''}${TexDoc.fromMd(text)}`, p.proof ? 'Added the plan to your proof' : '');
-      touch();
-    }
-  };
+  function carry(i, text) {
+    const old = lab.items.find((x) => x.tool === 'proof' && i.p && same(x.p, i.p)),
+      p = old || open('proof', i.p, lab.cur + 1);
+    go(p);
+    Proof.set(`${p.proof.trim() ? p.proof.trimEnd() + '\n\n' : ''}${TexDoc.fromMd(text)}`, old ? 'Added the lists to your proof' : '');
+    touch();
+  }
 
-  /* ---- columns ---- */
+  /* ---- the two columns ---- */
   const narrow = matchMedia('(max-width: 860px)');
-  let one = 'mid',
-    cols = Keep.get('cols', ['doc', 'mid', 'side']);
+  let one = 'work',
+    cols = Keep.get('cols2', ['doc', 'work']);
   function columns() {
     if (!lab) return;
-    const t = item()?.tool,
-      on = (narrow.matches ? [one] : cols).filter((c) => t || c !== 'side'),
+    const on = narrow.matches ? [one] : cols,
       d = on.includes('doc'),
-      m = on.includes('mid') || !on.length,
-      a = on.includes('side'),
-      w = t === 'proof' ? 'var(--c4)' : 'var(--c3)';
+      w = on.includes('work');
     $('doc').hidden = !d;
-    $('mid').hidden = !m;
-    $('side').hidden = !a;
-    for (const b of $('cols').children) b.setAttribute('aria-pressed', !{ doc: d, mid: m, side: a }[b.dataset.c] ? 'false' : 'true');
-    const s = $('cols').querySelector('[data-c=side]');
-    s.disabled = !t;
-    const r = $('cols').querySelector('[data-c=mid]');
-    s.title = s.ariaLabel = s.lastElementChild.textContent = $('side').ariaLabel = t === 'proof' ? 'Editor' : 'Tools';
-    r.title = r.ariaLabel = r.lastElementChild.textContent = $('mid').ariaLabel = t === 'proof' ? 'Preview' : 'Work';
-    $('lab').style.gridTemplateColumns = narrow.matches
-      ? ''
-      : [d && (m || a ? 'var(--c1)' : 'minmax(0,1fr)'), a && (m ? w : 'minmax(0,1fr)'), m && 'minmax(0,1fr)'].filter(Boolean).join(' ');
-    $('g2').style.left = `calc(${d ? 'var(--c1) + ' : ''}${w})`;
-    $('g1').hidden = !(d && (m || a));
-    $('g2').hidden = !(a && m);
-    for (const [g, col] of Object.entries({ g1: 'doc', g2: 'side' })) measure($(g), $(col).offsetWidth, 270, innerWidth * 0.5);
+    $('work').hidden = !w;
+    $('g1').hidden = !(d && w);
+    for (const b of $('cols').children) b.setAttribute('aria-pressed', on.includes(b.dataset.c));
+    $('lab').style.gridTemplateColumns = d && w ? '' : 'minmax(0, 1fr)';
+    Marks.later();
   }
   $('cols').onclick = (e) => {
     const c = e.target.closest('button')?.dataset.c;
     if (!c) return;
     if (narrow.matches) one = c;
     else {
-      cols = cols.includes(c) ? (cols.length > 1 ? cols.filter((x) => x !== c) : cols) : [...cols, c];
-      if (!cols.some((x) => x !== 'side')) cols = [...cols, 'mid'];
-      Keep.set('cols', cols);
+      const l = cols.includes(c) ? cols.filter((x) => x !== c) : [...cols, c];
+      cols = l.length ? l : ['doc', 'work'].filter((x) => x !== c);
+      Keep.set('cols2', cols);
     }
     columns();
   };
@@ -830,64 +1070,196 @@ const App = (() => {
     else cols = [...cols, c];
     columns();
   }
-  for (const [g, col] of [
-    ['g1', 'doc'],
-    ['g2', 'side'],
-  ]) {
-    const el = $(g),
-      name = () => (col === 'doc' ? '--c1' : item()?.tool === 'proof' ? '--c4' : '--c3'),
-      size = () => $(col).offsetWidth,
+  {
+    const el = $('g1'),
       set = (w) => {
-        $('lab').style.setProperty(name(), Math.min(Math.max(w, 270), innerWidth * 0.5) + 'px');
-        measure(el, size(), 270, innerWidth * 0.5);
-      };
+        w = Math.min(Math.max(w, 280), innerWidth - 420);
+        $('lab').style.setProperty('--c1', w + 'px');
+        Keep.set('c1', w);
+      },
+      was = Keep.get('c1');
+    if (was) $('lab').style.setProperty('--c1', Math.min(was, innerWidth - 420) + 'px');
     el.onpointerdown = (e) => {
       el.setPointerCapture(e.pointerId);
-      const from = size() - e.clientX;
+      const from = $('doc').offsetWidth - e.clientX;
       el.onpointermove = (m) => set(from + m.clientX);
       el.onpointerup = el.onpointercancel = () => (el.onpointermove = null);
     };
-    el.ondblclick = () => $('lab').style.removeProperty(name());
+    el.ondblclick = () => ($('lab').style.removeProperty('--c1'), Keep.set('c1', undefined));
     el.onkeydown = (e) => {
       const d = { ArrowLeft: -24, ArrowRight: 24 }[e.key];
-      if (d) (set(size() + d), e.preventDefault());
+      if (d) (e.preventDefault(), set($('doc').offsetWidth + d));
     };
   }
 
-  applyConf();
-  if (Labs.first) seeds().reverse().forEach(Labs.put);
-  home();
   Settings.onchange = () => {
     net();
     Chat.draw();
   };
-  /* menu commands from the main process */
+  /* what is on the screen, for the menu of the window */
+  function where() {
+    Fermat.place(!$('start').hidden ? 'start' : reading ? (Link.full() ? 'book' : 'books') : lab ? 'lab' : 'labs');
+  }
+  const turnTab = (d) => lab.items.length > 1 && show((lab.cur + d + lab.items.length) % lab.items.length),
+    TABS = {
+      'new-tab': fresh,
+      'close-tab': () => close(lab.cur),
+      'reopen-tab': () => reopen(),
+      'next-tab': () => turnTab(1),
+      'previous-tab': () => turnTab(-1),
+    };
+  /* what the buttons say about their keys, which the reader can change */
+  const names = () => {
+    $('add').title = `New tab (${keyName('new-tab')})`;
+    $('ask').title = `Ask Fermat (${keyName('ask')})`;
+    if (lab) (head(), tabs());
+  };
+  Prefs.onChange(names);
   Fermat.onCommand((c) => {
     if (document.querySelector('dialog[open]')) return;
-    if (c === 'settings') Settings.open();
-    else if (c === 'new-lab') lab ? leave().then(() => !lab && make()) : make();
-    else if (c === 'library') lab && leave();
-    else if (lab?.doc && c === 'zoom-in') Doc.zoomBy(0.1);
-    else if (lab?.doc && c === 'zoom-out') Doc.zoomBy(-0.1);
-    else if (lab?.doc && c === 'zoom-reset') Doc.zoomBy(0);
+    if (c === 'reader') return home('books');
+    if (c === 'lab') return lab ? back() : home('labs');
+    if (c === 'new-lab' || c === 'open-lab')
+      return lab ? leave().then(() => !lab && (c === 'new-lab' ? make() : pick())) : c === 'new-lab' ? make() : pick();
+    if (reading) return Link.say('command', { name: c });
+    if (c === 'settings') return Settings.open();
+    if (!lab) return;
+    if (c === 'library') return leave();
+    if (c === 'save') return save();
+    if (c === 'find') return Marks.find();
+    if (c.startsWith('zoom') && lab.doc) return Doc.zoomBy({ 'zoom-in': 0.1, 'zoom-out': -0.1 }[c] || 0);
+    TABS[c]?.();
   });
+  /* files that were changed outside Fermat */
+  addEventListener('focus', () => Labs.refresh() && !lab && !reading && $('start').hidden && Shelf.draw());
+
+  /* the two folders, in the settings */
+  const EMPTIED = 'Fermat itself is installed in that folder, and it is emptied when Fermat is updated or removed. Choose another one.';
+  const drawRoot = (why = '') => {
+    $('kept').querySelector('span').textContent = Labs.root;
+    $('keptn').textContent = why || Labs.problem;
+  };
+  $('plo').onclick = async () => (await Fermat.labs.openRoot()) && drawRoot('That folder could not be opened.');
+  $('plc').onclick = async () => {
+    if (lab && dirty && !empty()) keep();
+    const now = await Fermat.labs.pickRoot();
+    if (!now) return;
+    if (now.problem === 'program') return drawRoot(EMPTIED);
+    if (now.problem === 'books') return drawRoot('Your textbooks are kept in that folder. Choose another one for your labs.');
+    Labs.refresh();
+    drawRoot();
+    /* a lab that was open stays in the folder it is in */
+    if (!reading) home('labs');
+    else lab = null;
+  };
+  const drawBooks = async (why = '') => {
+    $('bkept').querySelector('span').textContent = (await Fermat.library.setup()).place;
+    $('bkeptn').textContent = why;
+  };
+  $('bplo').onclick = async () => {
+    if (await Fermat.library.openFolder('')) drawBooks('That folder could not be opened.');
+  };
+  $('bplc').onclick = async () => {
+    const now = await Fermat.library.pickRoot();
+    if (!now) return;
+    if (now.unsafe) return drawBooks(EMPTIED);
+    if (now.taken) return drawBooks('Your labs are kept in that folder. Choose another one for your books.');
+    await Fermat.library.start();
+    Link.say('books');
+    drawBooks();
+  };
+
+  /* .flab files that were chosen, dropped, or opened in the file manager */
+  async function opened(list) {
+    const good = list.filter((x) => x.id),
+      bad = list.find((x) => x.why);
+    if (good.length) {
+      Labs.refresh();
+      if (good.length === 1) await openLab(good[0].id);
+      else if (await settle()) home('labs');
+    }
+    if (bad) toast(`${bad.name} could not be opened. ${bad.why}`);
+  }
+  const pick = async () => opened(await Fermat.labs.pick(Shelf.only));
+  $('openf').onclick = pick;
+  Fermat.labs.onOpened(opened);
+
+  /* the first time, a window asks. After that Fermat opens as the settings say, or on the menu that was used last */
+  function begin() {
+    applyConf();
+    Labs.refresh();
+    drawRoot();
+    drawBooks();
+    names();
+    const opens = { reader: 'books', lab: 'labs' }[store.get('opens')] || Keep.get('menu');
+    if (opens) home(opens);
+    else {
+      $('start').hidden = false;
+      drawWave();
+      document.fonts.ready.then(drawWave);
+      where();
+    }
+    const restored = sessionStorage.getItem('restored');
+    if (restored) (sessionStorage.removeItem('restored'), toast(restored));
+    Fermat.labs.waiting().then((l) => l.length && opened(l));
+  }
+  $('add').onclick = fresh;
+  $('tutb').onclick = $('learn').onclick = () => Fermat.learn();
+  $('learnb').onclick = () => {
+    $('settings').close();
+    Fermat.learn();
+  };
+  /* removes every question and answer from the notes and the labs */
+  async function clearChats() {
+    Chat.stop();
+    if (lab) keep();
+    Labs.refresh();
+    let labs = 0,
+      bad = 0;
+    for (const l of Labs.list()) {
+      if (!l.chat?.length) continue;
+      if (Labs.put({ ...l, chat: [] })) labs++;
+      else bad++;
+    }
+    if (lab) ((lab.chat = []), Chat.draw());
+    return { notes: await Link.clearChats(), labs, bad };
+  }
   return {
+    begin,
+    clearChats,
+    /* saves the open lab, before a backup is made or restored */
+    keep: () => lab && dirty && !empty() && keep(),
+    where,
+    opened,
+    fromPassage,
+    openLab,
+    enter,
+    drop,
+    make,
+    read,
+    back,
+    sampleOf,
+    get reading() {
+      return reading;
+    },
     TOOLS,
     item,
+    problem,
     reveal,
     empty,
     head,
     need,
     note,
     visualize,
-    open: (t) => item()?.tool !== t && choose(t, true),
-    side,
-    sampleOf,
+    bring,
     home,
     show,
     save,
+    plotCases,
+    carry,
     get lab() {
       return lab;
     },
   };
 })();
+App.begin();

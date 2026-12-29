@@ -29,16 +29,40 @@ contextBridge.exposeInMainWorld('Fermat', {
     removeBook: (from, book) => ipcRenderer.invoke('library:removeBook', from, book),
   },
   labs: {
-    /* these wait for the answer, because the page may be about to close */
+    /* these two wait for the answer, because the page may be about to close */
     load: () => ipcRenderer.sendSync('labs:load'),
     save: (id, json) => ipcRenderer.sendSync('labs:save', id, json),
-    remove: (id) => ipcRenderer.send('labs:remove', id),
+    remove: (id) => ipcRenderer.invoke('labs:remove', id),
+    move: (id, folder) => ipcRenderer.invoke('labs:move', id, folder),
+    show: (id) => ipcRenderer.invoke('labs:show', id),
+    /* asks for a place. The name of the new file, or null */
+    saveCopy: (id) => ipcRenderer.invoke('labs:save-copy', id),
+    createFolder: (name) => ipcRenderer.invoke('labs:createFolder', name),
+    renameFolder: (from, name) => ipcRenderer.invoke('labs:renameFolder', from, name),
+    contents: (name) => ipcRenderer.invoke('labs:contents', name),
+    removeFolder: (name) => ipcRenderer.invoke('labs:removeFolder', name),
+    /* the labs folder itself */
+    pickRoot: () => ipcRenderer.invoke('labs:pick-root'),
+    openRoot: (folder) => ipcRenderer.invoke('labs:open-root', folder),
+    /* .flab files from somewhere else. Each answers with a list of { id } or { name, why } */
+    pick: (folder) => ipcRenderer.invoke('labs:pick', folder),
+    drop: (files, folder) => ipcRenderer.invoke('labs:drop', files.map((file) => webUtils.getPathForFile(file)).filter(Boolean), folder),
+    /* the files Fermat was opened with, and then every one that is opened while it runs */
+    waiting: () => ipcRenderer.invoke('labs:waiting'),
+    onOpened: listen('labs:opened'),
     readFile: (key) => ipcRenderer.invoke('labs:read-file', key),
     writeFile: (key, bytes) => ipcRenderer.invoke('labs:write-file', key, bytes),
     removeFile: (key) => ipcRenderer.send('labs:remove-file', key),
   },
-  /* 'start', 'reader' or 'lab' */
-  go: (place) => ipcRenderer.send('go', place),
+  /* tells what is on the screen, for the menu: 'start', 'books', 'book', 'labs' or 'lab' */
+  /* the keyboard shortcuts: { id, name, key, where } for each, with its usual key */
+  keys: ipcRenderer.sendSync('keys'),
+  /* a choice in the settings that the other frame made */
+  onStored: listen('store:changed'),
+  /* a file with the notes, labs and settings, and back from one. Each answers with null when no file was chosen */
+  backup: () => ipcRenderer.invoke('backup'),
+  restore: () => ipcRenderer.invoke('restore'),
+  place: (name) => ipcRenderer.send('place', name),
   /* whether a graphics card draws the page */
   gpu: () => ipcRenderer.invoke('gpu'),
   saveFile: (name, bytes) => ipcRenderer.invoke('save-file', name, bytes),
@@ -48,6 +72,10 @@ contextBridge.exposeInMainWorld('Fermat', {
     status: () => ipcRenderer.invoke('ai:status'),
     setService: (service) => ipcRenderer.invoke('ai:set-service', service),
     setKey: (service, key) => ipcRenderer.invoke('ai:set-key', service, key),
+    /* what one month may cost, in dollars or tokens. null for no limit */
+    setLimit: (service, limit) => ipcRenderer.invoke('ai:set-limit', service, limit),
+    /* what was sent with the last question */
+    last: () => ipcRenderer.invoke('ai:last'),
     clearKey: (service) => ipcRenderer.invoke('ai:clear-key', service),
     setModel: (service, model) => ipcRenderer.invoke('ai:set-model', service, model),
     ask: (id, request) => ipcRenderer.invoke('ai:ask', id, request),
@@ -67,5 +95,7 @@ contextBridge.exposeInMainWorld('Fermat', {
     onStatus: listen('updates:status'),
   },
   openKeyPage: (service) => ipcRenderer.send('open-key-page', service),
+  /* the tutorial, in a window of its own */
+  learn: () => ipcRenderer.send('learn'),
   onCommand: listen('command'),
 });

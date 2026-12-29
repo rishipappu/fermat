@@ -1,6 +1,6 @@
 # Fermat
 
-A desktop reader for math textbooks, with an assistant beside the page. Open a PDF, highlight a theorem or select a figure, and ask about it without leaving the book. Its Lab is a place to work on homework, with models you can turn and a proof editor.
+A desktop reader for math textbooks, with an assistant beside the page. Open a PDF, highlight a theorem or select a figure, and ask about it without leaving the book. Its Lab is a place to work on homework, with graphs, 3D models, a whiteboard and a proof editor.
 
 See what it looks like and download it at [rishipappu.github.io/fermat](https://rishipappu.github.io/fermat/).
 
@@ -29,20 +29,33 @@ See what it looks like and download it at [rishipappu.github.io/fermat](https://
 
 **Work on homework in the Lab**
 
-- Open an assignment as a PDF, a text file or LaTeX, and go through its problems one by one.
-- Draw 2D and 3D models from equations, move their sliders, and turn them. They are drawn by your graphics card if you have one.
-- Try small cases, write a plan, and write the proof in LaTeX with the finished page beside it. Export it as a PDF or as LaTeX.
-- Ask for a hint, have a proof checked, or let the assistant draw a model. Everything except the assistant works offline.
+- Open an assignment as a PDF, a text file or LaTeX. It stays on the left, where you can pick a problem and a part, highlight, and ask.
+- Open tabs on the right for what you want to do, and assign a problem to a tab if you like.
+- Build 2D and 3D models from equations, or describe one and let Fermat draw it. Move the sliders and turn them. They are drawn by your graphics card if you have one.
+- Visualize a concept, try small cases, plan a solution on a whiteboard, and write the proof in LaTeX with the finished page beside it. Export it as a PDF or as LaTeX.
+- Everything except the assistant works offline.
+
+**Move between the two**
+
+- Highlight a passage in a book and open a new lab with it. Highlight something in a lab and find the same idea in one of your textbooks.
+- Add a lab to a note. Click it to open the lab, and use the button at the top to go back to your page.
+
+**Get help, not answers**
+
+- Fermat gives hints, explanations and visualizations. It is told not to write full solutions to problems, even when asked.
 
 **Keep the useful answers**
 
 - Save a conversation as a note, with your own name for it or an automatic one.
 - See and search all the notes for a book from the library. Opening one takes you back to its page and conversation.
+- Each lab is one `.flab` file in your labs folder, so you can copy it, send it, or open it with a double-click.
+- Back up your notes, labs and settings to one file, and restore them on another computer.
 
 **Read the way you like**
 
 - Highlights are a see-through yellow. Settings has other colors, including colorblind-friendly and high-contrast ones, and themes for the whole app.
 - Light and dark mode follow your device until you choose one. The contents and ask columns can use a serif or sans-serif font.
+- Choose the size of text and buttons, less motion, short or detailed help, a monthly limit on use, and your own keyboard shortcuts.
 - Books and saved notes work offline. Only asking questions needs the internet.
 - The app works with a keyboard alone, including selecting an area.
 
@@ -56,7 +69,7 @@ Fermat runs on Windows, Mac and Linux. No textbooks are included, so you need yo
 
 Download the file for your computer from the [latest release](https://github.com/rishipappu/fermat/releases/latest), then install it. You only do this once, because Fermat [updates itself](#updates).
 
-**Windows (`Fermat-Setup.exe`).** Run the installer. It asks where your books should go, which is `Documents\Fermat` unless you change it. It is not code-signed yet, so Windows may warn you about it. To continue, choose **More info**, then **Run anyway**.
+**Windows (`Fermat-Setup.exe`).** Run the installer. It asks where your books and labs should go, which is `Documents\Fermat` and `Documents\Fermat Labs` unless you change it. It also makes Fermat the program that opens `.flab` files. It is not code-signed yet, so Windows may warn you about it. To continue, choose **More info**, then **Run anyway**.
 
 **Mac (`Fermat-mac.dmg`).** Open it and drag Fermat to **Applications**. One file works on both Apple silicon and Intel Macs. Fermat is not yet registered with Apple, so your Mac blocks it the first time. Try to open it once, then go to **System Settings**, **Privacy & Security**, scroll down and choose **Open Anyway**.
 
@@ -73,9 +86,11 @@ Fermat looks for a new version once a week and downloads it in the background. T
 
 ## Use it
 
+The first time, Fermat asks whether to open the Reader or the Lab. A switch at the top changes between them. **Take the tutorial** there shows you around in a practice window, with a sample textbook and prepared answers, so you need no key and nothing of yours changes. You can open it again with the **?** button beside Settings.
+
 ### 1. Add your textbooks
 
-The first time you open Fermat, it asks for the folder to keep your books in, unless you chose one in the Windows installer. PDFs already in that folder are listed right away.
+The first time you open the Reader, it asks for the folder to keep your books in, unless you chose one in the Windows installer. PDFs already in that folder are listed right away.
 
 To add more, choose **Add a folder or textbook**, or drag folders and PDFs into the window. They are moved, not copied. Click a book's title to read it.
 
@@ -90,23 +105,27 @@ You can read without a key. To ask questions, you need your own key from Gemini 
 
 ### 3. Ask
 
-Highlight something on the page and choose **Explain this** or **Provide an example**, or type a question in the right column. To keep the conversation, choose the bookmark icon. Fermat is AI and can make mistakes, so verify all solutions and explanations yourself.
+Highlight something on the page and choose **Explain this** or **Provide an example**, or type a question in the right column. To keep the conversation, choose the bookmark icon. Fermat is AI and can make mistakes, so verify its explanations yourself.
 
 ### Keyboard shortcuts
 
 On a Mac, use Cmd instead of Ctrl.
 
-| Shortcut               | What it does           |
-| ---------------------- | ---------------------- |
-| Ctrl+O                 | Add a folder or book   |
-| Ctrl+L                 | Go back to the library |
-| Ctrl+F                 | Find in this book      |
-| Ctrl+=, Ctrl+-, Ctrl+0 | Zoom in, out or reset  |
-| Ctrl+,                 | Open Settings          |
+| Shortcut               | What it does                 |
+| ---------------------- | ---------------------------- |
+| Ctrl+O                 | Add a folder or book         |
+| Ctrl+L                 | Go back to your books        |
+| Ctrl+F                 | Find in the book or document |
+| Ctrl+=, Ctrl+-, Ctrl+0 | Zoom in, out or reset        |
+| Ctrl+T, Ctrl+W         | Open or close a tab in a lab |
+| Ctrl+Shift+T           | Open the last closed tab     |
+| Ctrl+,                 | Open Settings                |
+
+You can change them in **Settings**, then **Shortcuts**.
 
 ## Your data
 
-Your textbooks stay in the books folder you chose, even if you update or uninstall Fermat. Settings shows where it is. Notes, labs, settings and the list of textbooks stay in Fermat's data folder on your computer (`%APPDATA%\fermat` on Windows). API keys are encrypted with the system's own key store. When you ask a question, Fermat sends the service you chose (Google or Anthropic) the question, the selected passage, nearby page text, page images and any pages it looks up. The only other thing Fermat does online is look for new versions on GitHub.
+Your textbooks stay in the books folder you chose, even if you update or uninstall Fermat. Your labs are files in your labs folder. **Settings**, then **Folders**, shows both and lets you change them. Notes, settings and the list of textbooks stay in Fermat's data folder on your computer (`%APPDATA%\fermat` on Windows). API keys are encrypted with the system's own key store. When you ask a question, Fermat sends the service you chose (Google or Anthropic) the question, the selected passage, nearby page text, page images and any pages it looks up. **Settings**, then **Privacy**, shows what is sent. The only other thing Fermat does online is look for new versions on GitHub.
 
 ## For developers
 
@@ -139,13 +158,19 @@ Change `version` in `package.json` and merge it to `main`. When the builds for a
 
 ### Where things are
 
-| Folder               | What it holds                                                                                                        |
-| -------------------- | -------------------------------------------------------------------------------------------------------------------- |
-| `src/`               | The main process: windows and menus, the list of textbooks, saved notes, updates, and requests to Gemini and Claude  |
-| `app/`               | The pages: the start window, and the library, reader, notes and chat                                                 |
-| `app/lab/`           | The Lab. Its models are worked out in `scene.js` and drawn there, or in `gl.js` with a graphics card                 |
-| `scripts/vendor.mjs` | Copies PDF.js, KaTeX, MathLive and the fonts into `app/vendor` so the app works offline                              |
-| `docs/`              | The screenshots on this page                                                                                         |
-| `site/`              | The website. A change to it on `main` is published by `.github/workflows/site.yml`                                   |
-| `prototype/`         | What the browser prototype on claude.ai needs instead of the main process. `npm run prototype` builds it from `app/` |
-| `test/`              | End-to-end tests that run the real app with made-up books and stand-ins for the Gemini and Claude APIs               |
+| Folder               | What it holds                                                                                                                                                      |
+| -------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| `src/`               | The main process: windows and menus, the list of textbooks, saved notes, updates, and requests to Gemini and Claude                                                |
+| `app/`               | The Reader (library, book, notes and chat), and the settings window                                                                                                |
+| `app/lab/`           | The page around everything: the start window, the switch, and the Lab. Its models are worked out in `scene.js` and drawn there, or in `gl.js` with a graphics card |
+| `app/tutorial/`      | The tutorial, its sample textbook, and stand-ins for the parts of the main process it needs                                                                        |
+| `build/`             | Icons, the pages of the Windows installer, and the `.flab` file type                                                                                               |
+| `scripts/vendor.mjs` | Copies PDF.js, KaTeX, MathLive and the fonts into `app/vendor` so the app works offline                                                                            |
+| `docs/`              | The screenshots on this page                                                                                                                                       |
+| `site/`              | The website. A change to it on `main` is published by `.github/workflows/site.yml`                                                                                 |
+| `prototype/`         | An older browser prototype of the Reader alone. It has not been kept up since the Lab was added                                                                    |
+| `test/`              | End-to-end tests that run the real app with made-up books and stand-ins for the Gemini and Claude APIs                                                             |
+
+### Credits
+
+The tutorial shows pages from [Discrete Mathematics: An Open Introduction](https://discrete.openmathbooks.org), 3rd edition, by Oscar Levin, under [CC BY-SA 4.0](https://creativecommons.org/licenses/by-sa/4.0/). See `app/tutorial/CREDITS.md`.

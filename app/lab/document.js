@@ -1,4 +1,4 @@
-/* The homework column: shows a document, finds the problems in it, and moves between them. */
+/* The document column: shows a document, finds the problems in it, and moves between them. */
 const Doc = (() => {
   const api = { found: null, list: [], pages: 0, onselect: null };
   let anchors = [],
@@ -209,10 +209,11 @@ const Doc = (() => {
     pageText = [];
     api.pages = 0;
     pin.innerHTML = '';
+    Marks.reset();
     $('page').scrollTop = 0;
     look();
     if (!d) {
-      pin.innerHTML = `<div id="nodoc"><svg viewBox="0 0 24 24"><path d="M6 3h8l4 4v14H6zM14 3v4h4M9 12h6M9 16h6"/></svg><b>No document in this lab</b><p>Add your homework to jump between its problems and ask about them.</p><button class="pri" data-open>Add a file</button><p class="tip">PDF, Markdown, LaTeX or text</p></div>`;
+      pin.innerHTML = `<div id="nodoc"><svg viewBox="0 0 24 24"><path d="M6 3h8l4 4v14H6zM14 3v4h4M9 12h6M9 16h6"/></svg><b>No document in this lab</b><p>Add your homework to highlight it, jump between its problems and ask about them.</p><button class="pri" data-open>Add a file</button><p class="tip">PDF, Markdown, LaTeX or text</p></div>`;
       return bar();
     }
     if (d.kind === 'text') {
@@ -223,7 +224,7 @@ const Doc = (() => {
         .filter(Boolean);
       const lines = blocks.map((b) => ({ s: b.replace(/^#+\s*/, '').replace(/\n/g, ' '), raw: b, gap: true }));
       const got = detect(lines);
-      pin.innerHTML = `<div class="sheet">${blocks
+      pin.innerHTML = `<div class="sheet">${d.from ? `<button class="src" data-src><svg viewBox="0 0 24 24"><path d="M12 6.500C10 5 7 4.500 3.500 4.500v13.500c3.500 0 6.500.5 8.500 2 2-1.500 5-2 8.500-2V4.500C17 4.500 14 5 12 6.500zM12 6.500V20"/></svg><span>${esc(d.from.book)}, page ${esc(d.from.label)}</span></button>` : ''}${blocks
         .map((b, i) => {
           const p = got.numbered && got.list.find((x) => x.line === i),
             h = /^(#+)\s*(.*)/.exec(b);
@@ -271,7 +272,8 @@ const Doc = (() => {
       anchors = all;
       done(detect(all), mine, all.length ? '' : 'This PDF has no text in it, so its problems can’t be found. It may be a scan.');
       /* each page is drawn when it is about to be seen */
-      const page = new Map(jobs.map((j) => [j[3], j]));
+      const page = new Map(jobs.map(([pg, vp, , b]) => [b, [pg, vp, b]]));
+      for (const [, vp, tc, b] of jobs) b.append(layer(vp, tc));
       near = new IntersectionObserver(
         (seen) => {
           for (const s of seen)
@@ -283,20 +285,18 @@ const Doc = (() => {
         { root: $('page'), rootMargin: '1200px' },
       );
       page.forEach((_, b) => near.observe(b));
+      Marks.later();
     } catch (e) {
       if (mine !== token) return;
       pin.innerHTML = `<div id="nodoc"><b>This document could not be opened</b><p>${esc(e.name === 'PasswordException' ? 'It needs a password, which Fermat can’t ask for yet.' : e.message)}</p><button class="pri" data-open>Choose another file</button></div>`;
       bar();
     }
   }
-  async function paint(pg, vp, tc, b, d) {
-    const c = document.createElement('canvas'),
-      t = document.createElement('div'),
+  /* the words of a page, to select. They are there from the start, because highlights and Find go through all of them */
+  function layer(vp, tc) {
+    const t = document.createElement('div'),
       g = document.createElement('canvas').getContext('2d');
     t.className = 'tl';
-    c.width = vp.width * 1.6;
-    c.height = vp.height * 1.6;
-    await pg.render({ canvas: c, viewport: vp, transform: [1.6, 0, 0, 1.6, 0, 0] }).promise;
     for (const it of tc.items) {
       if (!it.str) continue;
       const m = spot(vp, it.transform),
@@ -307,7 +307,14 @@ const Doc = (() => {
       s.style.cssText = `left:${(m[4] / vp.width) * 100}%;top:${((m[5] - size * 0.85) / vp.height) * 100}%;font:${(size / vp.width) * 100}cqw/1 serif;transform:scaleX(${(it.width * vp.scale) / (g.measureText(it.str).width || 1)})`;
       t.append(s);
     }
-    b.append(c, t);
+    return t;
+  }
+  async function paint(pg, vp, b, d) {
+    const c = document.createElement('canvas');
+    c.width = vp.width * 1.6;
+    c.height = vp.height * 1.6;
+    await pg.render({ canvas: c, viewport: vp, transform: [1.6, 0, 0, 1.6, 0, 0] }).promise;
+    b.prepend(c);
     /* a small picture of the first page, for the menu of labs */
     if (pg.pageNumber === 1 && !d.thumb && lab?.doc === d) {
       const k = document.createElement('canvas');
@@ -320,15 +327,20 @@ const Doc = (() => {
   }
   function done(got, mine, note) {
     if (mine !== token) return;
+    if (lab.doc.from && !got.numbered) got.list = []; // a passage from a textbook is not a list of problems
     api.found = got;
     api.list = got.list;
-    api.note = note || (got.list.length ? '' : 'No problems were found in this document');
-    if (lab.sel && !api.list.some((p) => p.n === lab.sel.n)) lab.sel = null;
+    api.note = note || (got.list.length || lab.doc.from ? '' : 'No problems were found in this document');
+    /* one problem is always chosen, and one part when it has parts */
+    const was = lab.sel,
+      p = api.list.find((x) => x.n === was?.n) || api.list[0];
+    lab.sel = p ? { n: p.n, part: p.parts.some((q) => q.n === was?.part) ? was.part : p.parts[0]?.n || '' } : null;
     bar();
     knob();
-    if (lab.sel) focus(false);
+    if (was && p) focus(false, !p.parts.length || lab.sel.part === p.parts[0].n);
     if (!got.numbered && got.list.length && !lab.doc.sample) nameThem(mine);
     api.onselect?.();
+    api.onfound?.();
   }
   /* better names for problems without numbers. The first names stay if this can't run */
   async function nameThem(mine) {
@@ -355,26 +367,25 @@ const Doc = (() => {
     $('dh').hidden = !lab.doc;
     const nav = !n
       ? `<span class="nt">${esc(api.found ? api.note : '')}</span>`
-      : `<button class="ib" id="pp" aria-label="Previous problem" title="Previous problem" ${i <= 0 && !s?.part ? 'disabled' : ''}>${ARROW('M15 5l-7 7 7 7')}</button>
+      : `<button class="ib" id="pp" aria-label="Previous problem" title="Previous problem" ${i <= 0 ? 'disabled' : ''}>${ARROW('M15 5l-7 7 7 7')}</button>
         ${
           api.found.numbered
             ? `<span class="pn"><input id="pn" aria-label="Problem, out of ${esc(api.list.at(-1).n)}" autocomplete="off" value="${p ? esc(s.n) : ''}" placeholder="–" title="Type a number to go to that problem"><span>/${esc(api.list.at(-1).n)}</span></span>`
             : `<button id="pd" aria-haspopup="menu" title="${p ? esc(p.title) : 'Choose a problem'}"><span>${p ? esc(p.title) : 'Choose a problem'}</span>${ARROW('M7 10l5 5 5-5')}</button>`
         }
-        <button class="ib" id="nx" aria-label="Next problem" title="Next problem" ${i === n - 1 ? 'disabled' : ''}>${ARROW('M9 5l7 7-7 7')}</button>${p?.parts.length ? `<label class="pn" title="Type a letter to go to that part"><span>Part</span><input id="pq" autocomplete="off" autocapitalize="off" maxlength="3" value="${esc(s.part || '')}" placeholder="–"></label>` : ''}`;
+        <button class="ib" id="nx" aria-label="Next problem" title="Next problem" ${i === n - 1 ? 'disabled' : ''}>${ARROW('M9 5l7 7-7 7')}</button>${p?.parts.length ? `<label class="pn"><span>Part</span><select id="pq" title="Choose a part">${p.parts.map((q) => `<option ${q.n === s.part ? 'selected' : ''}>${esc(q.n)}</option>`).join('')}</select></label>` : ''}`;
     drawing = true; // replacing a focused field fires its change event
     $('dh').innerHTML =
-      `${nav}<span class="gap"></span><button class="ib" id="ds" aria-label="Document settings" title="Document settings"><svg viewBox="0 0 24 24"><path d="M4 7h9M19 7h1M4 17h1M11 17h9"/><circle cx="16" cy="7" r="2.600"/><circle cx="8" cy="17" r="2.600"/></svg></button>`;
+      `${nav}<span class="gap"></span><button class="ib" id="df" aria-label="Find in the document" title="Find (${keyName('find')})" aria-expanded="${Marks.finding}"><svg viewBox="0 0 24 24"><circle cx="10.500" cy="10.500" r="6"/><path d="M15 15l5 5"/></svg></button><button class="ib" id="ds" aria-label="Document settings" title="Document settings"><svg viewBox="0 0 24 24"><path d="M4 7h9M19 7h1M4 17h1M11 17h9"/><circle cx="16" cy="7" r="2.600"/><circle cx="8" cy="17" r="2.600"/></svg></button>`;
     drawing = false;
   }
   /* the problems of a document that does not number them */
   function list(at) {
     const s = lab.sel,
       d = $('plist');
-    d.innerHTML =
-      api.list
-        .map((p) => `<button role="menuitem" data-n="${esc(p.n)}" ${p.n === s?.n ? 'aria-current="true"' : ''}>${esc(p.title)}</button>`)
-        .join('') + (s ? '<button role="menuitem" data-none>No problem</button>' : '');
+    d.innerHTML = api.list
+      .map((p) => `<button role="menuitem" data-n="${esc(p.n)}" ${p.n === s?.n ? 'aria-current="true"' : ''}>${esc(p.title)}</button>`)
+      .join('');
     d.showPopover();
     under(d, at);
     (d.querySelector('[aria-current]') || d.firstElementChild).focus();
@@ -383,7 +394,7 @@ const Doc = (() => {
     const b = e.target.closest('button');
     if (!b) return;
     $('plist').hidePopover();
-    'none' in b.dataset ? clear() : select(b.dataset.n);
+    select(b.dataset.n);
     $('pd')?.focus();
   };
   $('plist').onkeydown = (e) => {
@@ -439,30 +450,25 @@ const Doc = (() => {
     if (d) (e.preventDefault(), page.scrollBy(0, d));
   };
 
+  /* without a part, the first one is chosen */
   function select(n, part = '', quiet) {
     const p = api.list.find((x) => x.n === n);
-    if (!p) return false;
-    if (part && !p.parts.some((q) => q.n === part)) return false;
-    lab.sel = { n, part };
+    if (!p || (part && !p.parts.some((q) => q.n === part))) return false;
+    lab.sel = { n, part: part || p.parts[0]?.n || '' };
     bar();
-    if (!quiet) focus(true);
+    if (!quiet) focus(true, !part);
     api.onselect?.();
     draftLab();
     return true;
   }
   function step(d) {
-    const s = lab.sel,
-      i = api.list.findIndex((p) => p.n === s?.n),
-      p = api.list[i];
-    if (!p) return select(api.list[d > 0 ? 0 : api.list.length - 1].n);
-    /* back from a part goes to the start of its problem */
-    const q = d < 0 && s.part ? p : api.list[i + d];
-    if (q) select(q.n);
+    const p = api.list[api.list.findIndex((x) => x.n === lab.sel?.n) + d];
+    if (p) select(p.n);
   }
   /* "2", "2b" or "2 (b)" */
   function jump(text) {
     const m = /^\s*(?:problem|question)?\s*(\d+(?:\.\d+)*)\s*\(?([a-z])?\)?\s*$/i.exec(text);
-    if (!text.trim()) return clear();
+    if (!text.trim()) return bar();
     if (!m || !select(m[1], (m[2] || '').toLowerCase()))
       (toast(
         m && m[2] && api.list.some((p) => p.n === m[1])
@@ -470,22 +476,6 @@ const Doc = (() => {
           : `There is no problem ${text.trim()} in this document.`,
       ),
         bar());
-  }
-  /* "b" or "(b)". Left blank, the whole problem is chosen */
-  function part(text) {
-    const p = api.problem(),
-      t = text
-        .trim()
-        .replace(/^\(|\)$/g, '')
-        .toLowerCase();
-    if (p && !select(p.n, t))
-      (toast(`${api.found.numbered ? `Problem ${p.n}` : 'This problem'} has parts ${p.parts[0].n} to ${p.parts.at(-1).n}.`), bar());
-  }
-  function clear() {
-    lab.sel = null;
-    bar();
-    api.onselect?.();
-    draftLab();
   }
   /* where a problem sits: one box for each page it touches */
   function region(p = api.list.find((x) => x.n === lab.sel?.n), q = lab.sel?.part ? p?.parts.find((x) => x.n === lab.sel.part) : p) {
@@ -509,13 +499,14 @@ const Doc = (() => {
     }
     return out;
   }
-  function focus(flash) {
-    const r = region();
+  function focus(flash, whole) {
+    const p = api.problem(),
+      r = whole ? region(p, p) : region();
     if (!r.length) return;
     const pad = parseFloat(getComputedStyle(page).paddingTop);
     page.scrollTo({
       top: r[0].y + pad - PAD,
-      behavior: flash && !matchMedia('(prefers-reduced-motion: reduce)').matches ? 'smooth' : 'instant',
+      behavior: flash && !Prefs.calm() ? 'smooth' : 'instant',
     });
     if (!flash) return;
     $('pin')
@@ -559,7 +550,16 @@ const Doc = (() => {
       ? `<h2>${esc(lab.doc.name)}</h2>${api.pages ? `<div class="f"><label for="dp">Page</label><span><input type="number" id="dp" min="1" max="${api.pages}" value="${pageNow() + 1}"> of ${api.pages}</span></div>` : ''}
       <div class="f"><label for="dzr">Zoom <output id="dz">${Math.round(s.zoom * 100)}%</output></label><input type="range" id="dzr" min="0.5" max="3" step="0.1" value="${s.zoom}"></div><button class="gh" data-fit>Fit to column</button>
       ${typed ? `<div class="f"><label for="dfs">Font size</label><input type="range" id="dfs" min="12" max="28" value="${s.size}"></div><div class="f"><label for="dff">Font</label><select id="dff"><option value="serif">Serif</option><option value="sans" ${s.font === 'sans' ? 'selected' : ''}>Sans</option></select></div><div class="f"><label for="dfg">Line spacing</label><input type="range" id="dfg" min="1.2" max="2.2" step="0.1" value="${s.gap}"></div>` : '<p class="tip">A PDF keeps its own font. Use zoom to make it larger.</p>'}
-      <div class="btns"><button class="gh" data-open>Open another file</button><button class="gh" data-rm>Remove</button></div>`
+      ${
+        Marks.list().length
+          ? `<h3>Highlights</h3><div id="dhl">${Marks.list()
+              .map(
+                (h, i) =>
+                  `<button data-h="${i}"><i style="background:rgb(${(HL[h.c] || HL.yellow)[1]} / 0.7)"></i><span>${esc(h.text)}</span></button>`,
+              )
+              .join('')}</div>`
+          : ''
+      }<div class="btns"><button class="gh" data-open>Open another file</button><button class="gh" data-rm>Remove</button></div>`
       : '<p class="tip">Add a file to change how it looks.</p><button class="gh" data-open>Add a file</button>';
     d.showPopover();
     under(d, at);
@@ -580,6 +580,7 @@ const Doc = (() => {
   $('dset').onclick = (e) => {
     const b = e.target.closest('button');
     if (!b) return;
+    if (b.dataset.h) return ($('dset').hidePopover(), Marks.go(Marks.list()[b.dataset.h].at[0]));
     if ('fit' in b.dataset) return (zoom(1), ($('dzr').value = 1), ($('dz').textContent = '100%'));
     if ('rm' in b.dataset) {
       const old = lab.doc,
@@ -592,11 +593,13 @@ const Doc = (() => {
       touch();
       open();
       api.onselect?.();
+      api.onfound?.();
       toast('Removed the document', () => {
         if (lab === l) ((lab.doc = old), (lab.sel = sel), touch(), open());
       });
     }
   };
+  $('pin').addEventListener('click', (e) => e.target.closest('[data-src]') && Link.source(lab.doc.from));
   $('dh').onclick = (e) => {
     const b = e.target.closest('button');
     if (!b) return;
@@ -604,11 +607,12 @@ const Doc = (() => {
     if (b.id === 'nx') (step(1), $('nx')?.focus());
     if (b.id === 'pd') list(b);
     if (b.id === 'ds') settings(b);
+    if (b.id === 'df') Marks.find(!Marks.finding);
   };
   $('dh').onchange = (e) => {
     if (drawing) return;
     if (e.target.id === 'pn') jump(e.target.value);
-    if (e.target.id === 'pq') part(e.target.value);
+    if (e.target.id === 'pq') (select(lab.sel.n, e.target.value), focus(true), $('pq').focus());
   };
   $('page').addEventListener(
     'wheel',
@@ -617,7 +621,7 @@ const Doc = (() => {
     },
     { passive: false },
   );
-  $('dh').addEventListener('focusin', (e) => /^p[nq]$/.test(e.target.id) && e.target.select());
+  $('dh').addEventListener('focusin', (e) => e.target.id === 'pn' && e.target.select());
   $('dh').onkeydown = (e) => {
     if (e.target.id === 'pn' && e.key === 'Enter') {
       e.preventDefault();
@@ -629,16 +633,6 @@ const Doc = (() => {
       step(e.key === 'ArrowDown' ? 1 : -1);
       $('pn').focus();
     }
-    if (e.target.id !== 'pq') return;
-    if (e.key === 'Enter') (e.preventDefault(), part(e.target.value));
-    else if (/^Arrow(Up|Down)$/.test(e.key)) {
-      e.preventDefault();
-      const p = api.problem(),
-        all = ['', ...p.parts.map((q) => q.n)],
-        k = all.indexOf(lab.sel.part || '') + (e.key === 'ArrowDown' ? 1 : -1);
-      if (k in all) select(p.n, all[k]);
-    } else return;
-    $('pq')?.focus();
   };
 
   /* a new file for this lab */
@@ -747,12 +741,14 @@ const Doc = (() => {
   /* clicking a problem in the document chooses it, and selecting text sends it to the assistant */
   const picked = () => {
     const q = selected($('page'));
-    if (q) ((api.picked = q), Chat.offer(q));
+    if (q) Marks.offer(q);
   };
   $('page').addEventListener('pointerup', (e) =>
     setTimeout(() => {
       if (!getSelection().isCollapsed) return picked();
-      if (e.target.closest('button') || e.pointerType === 'touch') return;
+      if (e.target.closest('button')) return;
+      const h = Marks.hit(e);
+      if (h) return Marks.open(h, { left: e.clientX, width: 0, top: e.clientY - 8, bottom: e.clientY + 8 });
       const at =
         anchors.length &&
         api.list.length &&
@@ -762,12 +758,21 @@ const Doc = (() => {
         });
       const p = at >= 0 && api.list.find((x) => at >= x.line && at < x.end);
       const q = p && p.parts.find((x) => at >= x.line && at < x.end);
-      if (p && (p.n !== lab.sel?.n || (q?.n || '') !== (lab.sel.part || ''))) select(p.n, q?.n || '', p.n === lab.sel?.n);
+      if (p && (p.n !== lab.sel?.n || (q && q.n !== lab.sel.part))) select(p.n, q?.n || '', true);
     }),
   );
   $('page').addEventListener('keyup', (e) => e.shiftKey && picked());
 
+  /* text of a problem or a part, short enough for one or two lines */
+  function brief(s, most = 150) {
+    s = s.replace(/\s+/g, ' ').trim();
+    if (s.length <= most) return s;
+    s = s.slice(0, most).replace(/\s\S*$/, '');
+    if (s.split('$').length % 2 === 0) s = s.slice(0, s.lastIndexOf('$'));
+    return s.trim() + '…';
+  }
   return Object.assign(api, {
+    brief,
     open,
     select,
     detect,
@@ -778,17 +783,25 @@ const Doc = (() => {
     problem: () => api.list.find((p) => p.n === lab.sel?.n) || null,
     /* the matching entry of the sample homework, which has prepared models, plans and proofs */
     sample: () => (lab.doc?.sample && lab.sel ? HOMEWORK.problems.find((p) => String(p.id) === lab.sel.n) : null) || null,
-    label: () => {
-      const p = api.problem();
-      return p ? (api.found.numbered ? `Problem ${p.n}${lab.sel.part || ''}` : p.title) : '';
+    /* the problem a place on the page belongs to */
+    at([box]) {
+      const el = Marks.boxes()[box],
+        i = el ? anchors.findIndex((a) => a.el === el) : -1;
+      return i < 0 ? api.problem() : api.list.find((p) => i >= p.line && i < p.end) || null;
     },
-    text() {
-      const p = api.problem(),
-        q = p && lab.sel.part && p.parts.find((x) => x.n === lab.sel.part);
-      if (p) return `${api.label()}:\n${p.text.slice(0, 6000)}${q ? `\n\nThe student is on part (${q.n}).` : ''}`;
+    label: (sel = lab.sel) => {
+      const p = api.list.find((x) => x.n === sel?.n);
+      return p ? (api.found.numbered ? `Problem ${p.n}${sel.part || ''}` : `${p.title}${sel.part ? ` (${sel.part})` : ''}`) : '';
+    },
+    text(sel = lab.sel) {
+      const p = api.list.find((x) => x.n === sel?.n),
+        q = p && sel.part && p.parts.find((x) => x.n === sel.part);
+      if (p) return `${api.label(sel)}:\n${p.text.slice(0, 6000)}${q ? `\n\nThe student is on part (${q.n}).` : ''}`;
       if (lab.doc?.kind === 'pdf')
-        return `No problem is selected. Page ${pageNow() + 1} of the document:\n${(pageText[pageNow()] || '').slice(0, 5000)}`;
-      return lab.doc ? `No problem is selected. The document starts:\n${lab.doc.text.slice(0, 3000)}` : 'There is no document.';
+        return `The document has no problems that could be found. Page ${pageNow() + 1}:\n${(pageText[pageNow()] || '').slice(0, 5000)}`;
+      return lab.doc
+        ? `The document has no problems that could be found. It starts:\n${lab.doc.text.slice(0, 3000)}`
+        : 'There is no document.';
     },
   });
 })();

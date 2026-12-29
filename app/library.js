@@ -22,6 +22,8 @@ const Lib = (() => {
     run = 0;
   pdfjsLib.GlobalWorkerOptions.workerSrc = 'vendor/pdfjs/pdf.worker.min.mjs';
   let edits = store.get(KEY) || {};
+  let isListed;
+  const listed = new Promise((r) => (isListed = r));
 
   /* read a file in slices, so a large PDF is not loaded whole */
   class Slices extends pdfjsLib.PDFDataRangeTransport {
@@ -503,6 +505,89 @@ const Lib = (() => {
     return b;
   }
 
+  /* the text of a whole book, from what was read before or from the PDF */
+  async function whole(it) {
+    const [text, info] = await Promise.all([stored('text|' + it.id), stored(it.id)]);
+    if (text?.pages && info) return { pages: text.pages, toc: info.toc || [], label: (p) => info.labels?.[p - 1] || String(p) };
+    const b = await openPdf(it);
+    b.begin();
+    const toc = (await b.late) || b.toc;
+    await b.index(() => {}, { fast: () => true });
+    b.close();
+    return { pages: b.pages, toc, label: b.label };
+  }
+  /* the places in all textbooks that are most about some words. The first words count most */
+  async function search(terms, tell = () => {}) {
+    const flat = (s) => s.toLowerCase().replace(/[’‘]/g, "'").replace(/\s+/g, ' ');
+    const list = terms
+      .map((t) => flat(String(t)).match(/[\p{L}\d']{2,}/gu) || [])
+      .filter((ws) => ws.length)
+      .slice(0, 8)
+      .map((ws, i) => {
+        const stems = ws.map((w) =>
+            w.replace(/(?:ings?|es|s|ed)$/, (e) => (w.length - e.length > 3 ? '' : e)).replace(/[.*+?^${}()|[\]\\]/g, '\\$&'),
+          ),
+          part = stems.map((s) => `(?<![\\p{L}])${s}[\\p{L}']*`);
+        return { w: 1 / (1 + i * 0.3), all: new RegExp(part.join('[^\\p{L}]{1,3}'), 'gu'), each: part.map((p) => new RegExp(p, 'u')) };
+      });
+    const hits = [],
+      books = items.filter((i) => !i.bad);
+    let n = 0;
+    for (const it of books) {
+      tell(books.length > 1 ? `Looking in your textbooks, ${++n} of ${books.length}` : 'Looking in your textbook');
+      let b;
+      try {
+        b = await whole(it);
+      } catch {
+        continue;
+      }
+      const toc = b.toc.length ? b.toc : (store.get('outlines') || {})[it.id]?.toc || [],
+        first = toc.length ? Math.min(...toc.filter((t) => /\d/.test(t[1])).map((t) => t[2]), Infinity) : 1;
+      for (const [k, lines] of Object.entries(b.pages)) {
+        const p = +k,
+          text = flat(lines.map((l) => l[4]).join(' ')),
+          /* what the page belongs to: headings on it, or the last one before it */
+          here = toc.filter((t) => t[2] === p),
+          under = toc.filter((t) => t[2] < p).at(-1);
+        let score = 0,
+          top = null,
+          head = null;
+        for (const t of list) {
+          const c = text.match(t.all)?.length || 0;
+          let s = c ? 4 + Math.min(4, c - 1) * 0.6 : t.each.length > 1 && t.each.every((r) => r.test(text)) ? 1.2 : 0;
+          for (const h of here) {
+            const name = flat(h[1]),
+              k = name.match(t.all) ? 9 : t.each.length > 1 && t.each.every((r) => r.test(name)) ? 5 : 0;
+            if (k) s += k;
+            if (k && k * t.w >= (head?.[1] || 0)) head = [h, k * t.w];
+          }
+          if (s && !top) top = t;
+          score += s * t.w;
+        }
+        /* a table of contents or an index names everything */
+        if (p < first || lines.filter((l) => /(?:\. ?){6}/.test(l[4])).length > 3) score *= 0.15;
+        if (score < 2) continue;
+        const bare = (s) => flat(s).replace(/[^\p{L}]/gu, ''),
+          line =
+            (head && lines.find((l) => l[4].length < 120 && bare(l[4]).endsWith(bare(head[0][1])))) ||
+            lines.find((l) => flat(l[4]).match(top.all)) ||
+            lines.find((l) => top.each.some((r) => r.test(flat(l[4])))),
+          above = here
+            .filter((h) => {
+              const at = lines.find((l) => bare(l[4]).endsWith(bare(h[1])));
+              return at && line && at[1] <= line[1] + 0.5;
+            })
+            .at(-1);
+        hits.push({ it, page: p, label: b.label(p), score, section: (head?.[0] || above || under)?.[1] || '', line });
+      }
+    }
+    hits.sort((a, b) => b.score - a.score);
+    const seen = new Set();
+    return hits
+      .filter((h) => h.score >= hits[0].score * 0.14 && !seen.has(h.it.id + h.section) && seen.add(h.it.id + h.section))
+      .slice(0, 6);
+  }
+
   /* the list */
   const keep = (it) => {
     edits[it.id] = Object.fromEntries(['title', 'author', 'year', 'edition'].map((k) => [k, it[k] || '']));
@@ -619,6 +704,11 @@ const Lib = (() => {
     $('nr').onclick = () => go(it);
     drawNotes();
   }
+  const labCount = (n) => {
+    const now = api.labs(),
+      c = (n.labs || []).filter((l) => !now || now.some((x) => x.id === l.id)).length;
+    return c ? `, ${c} ${c === 1 ? 'lab' : 'labs'}` : '';
+  };
   function drawNotes() {
     const all = api.notes(showing.id),
       q = $('nq').value.trim().toLowerCase(),
@@ -658,7 +748,7 @@ const Lib = (() => {
             if (t.split('$').length % 2 === 0) t = t.slice(0, t.lastIndexOf('$')) + '…';
             h = api.md(t);
           }
-          return `<button class="nn" data-n="${esc(n.id)}"><b>${q ? mark(Equations.bare(n.name || '')) : api.rich(n.name || 'Untitled note')}</b><span>${h}</span><small>Page ${esc(n.pl)}${n.sec ? ', ' + mark(n.sec) : ''}</small></button>`;
+          return `<button class="nn" data-n="${esc(n.id)}"><b>${q ? mark(Equations.bare(n.name || '')) : api.rich(n.name || 'Untitled note')}</b><span>${h}</span><small>Page ${esc(n.pl)}${n.sec ? ', ' + mark(n.sec) : ''}${labCount(n)}</small></button>`;
         })
         .join('') ||
       `<p class="nf">${all.length ? 'No notes match that search.' : 'No notes in this book yet. Open it, ask a question, then choose Save note.'}</p>`;
@@ -739,7 +829,6 @@ const Lib = (() => {
     }));
     root = found.root;
     trouble = found.problem;
-    $('kept').querySelector('span').textContent = root || '';
     if (!root) hello();
     delete $('lm').dataset.done;
     items = found.folders
@@ -839,6 +928,7 @@ const Lib = (() => {
     if (!$('adding').open) $('adding').showModal();
     $(mode === 'add' ? 'bf' : 'adf').focus();
   }
+  const TAKEN = 'Your labs are kept in that folder. Choose another one for your books.';
   const UNSAFE = 'That folder is part of Fermat, and is emptied when Fermat is updated or removed. Choose another one.';
   const pdfs = (n) => (n === 1 ? '1 PDF' : `${n} PDFs`);
   function drawPopup() {
@@ -952,6 +1042,7 @@ const Lib = (() => {
     $('lub').hidden = !undo;
     $('lu').querySelector('span').textContent = text;
     if (undo) $('lub').focus();
+    fade($('lu'));
   }
   const removeBook = (it, f) =>
     ask(`Remove ${it.title}?`, `The PDF moves to the ${BIN}, so you can still get it back from there. Fermat keeps your notes.`, async () =>
@@ -1080,7 +1171,10 @@ const Lib = (() => {
       setView(b.dataset.v);
     };
     draw();
-    Fermat.library.list().then(list);
+    Fermat.library.list().then((l) => {
+      list(l);
+      isListed();
+    });
     /* files can be added or removed while the app is open */
     addEventListener('focus', async () => {
       if ($('lib').hidden) return;
@@ -1133,15 +1227,8 @@ const Lib = (() => {
     });
     $('hec').onclick = async () => {
       const now = await Fermat.library.pickRoot();
-      $('hee').textContent = now?.unsafe ? UNSAFE : '';
+      $('hee').textContent = now?.unsafe ? UNSAFE : now?.taken ? TAKEN : '';
       if (now) drawHello(now);
-    };
-    $('plo').onclick = () =>
-      Fermat.library.openFolder('').then((problem) => ($('keptn').textContent = problem ? Lib.cannotOpen('your books folder', FILES) : ''));
-    $('plc').onclick = async () => {
-      const now = await Fermat.library.pickRoot();
-      $('keptn').textContent = now?.unsafe ? UNSAFE : '';
-      if (now && !now.unsafe) list(await Fermat.library.start());
     };
     $('lux').onclick = () => ($('lu').hidden = true);
     $('lub').onclick = () => {
@@ -1248,7 +1335,15 @@ const Lib = (() => {
   return {
     start,
     open: openPdf,
+    search,
+    find: (id) => items.find((i) => i.id === id && !i.bad),
+    ready: () => listed,
     add: () => openPopup('add'),
+    /* the books folder was changed in the settings */
+    async reload() {
+      if ($('hello').open) $('hello').close();
+      list(await Fermat.library.list());
+    },
     say: (t) => msg(t),
     cannotOpen: (name) => `Fermat could not open ${name}. It may have been moved, renamed or disconnected.`,
     refresh: () => {

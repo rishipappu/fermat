@@ -4,6 +4,7 @@ const fs = require('node:fs');
 const path = require('node:path');
 const { safeStorage } = require('electron');
 const { writeSafely } = require('./store');
+const { Usage } = require('./usage');
 
 const ONLINE = [require('./gemini'), require('./claude')];
 const ROUNDS = 8;
@@ -25,6 +26,9 @@ class Answers {
     this.file = path.join(folder, 'answers.json');
     this.oldFile = path.join(folder, 'claude.json');
     this.baseURL = baseURL;
+    this.usage = new Usage(path.join(folder, 'usage.json'));
+    /* what was sent with the last question, for the reader to look at. It is never written to disk */
+    this.last = null;
     this.service = this.services[0].id;
     this.keys = {};
     this.models = Object.fromEntries(this.services.map((s) => [s.id, s.preferred || s.models[0].id]));
@@ -80,6 +84,7 @@ class Answers {
         ...(id === 'local' ? this.local.status(this.models.local) : { ready: !!this.keys[id], ending: this.keys[id]?.slice(-4) }),
         model: this.models[id],
         models,
+        ...(id === 'local' ? {} : { usage: this.usage.of(id) }),
       })),
     };
   }
@@ -113,6 +118,10 @@ class Answers {
     this.save();
   }
 
+  setLimit(id, limit) {
+    this.usage.setLimit(this.find(id).id, limit);
+  }
+
   keyPage(id) {
     return this.find(id).keyPage;
   }
@@ -134,6 +143,15 @@ class Answers {
     const service = this.find(this.service);
     const key = this.keys[service.id];
     if (service === this.local ? !this.local.status(this.models.local).ready : !key) return { error: { code: 'not_ready' } };
+    if (service !== this.local && this.usage.of(service.id).over) return { error: { code: 'own_limit' } };
+    this.last = {
+      service: service.id,
+      model: this.models[service.id],
+      at: Date.now(),
+      messages: messages.map(({ role, content }) => ({ role, content })),
+      images: images.length,
+    };
+    if (service !== this.local) this.usage.asked(service.id);
     const abort = new AbortController();
     const { signal } = abort;
     this.calls.set(id, abort);
@@ -150,6 +168,7 @@ class Answers {
         onText: (text) => emit({ type: 'text', text }),
         /* lets the page tell slow thinking from a lost connection */
         onBusy: (status) => emit({ type: 'busy', ...(typeof status === 'string' ? { status } : {}) }),
+        onUsage: (tokens) => service !== this.local && this.usage.add(service.id, this.models[service.id], tokens),
         runTool: (name, input) => this.runTool(name, input, emit, signal),
         signal,
       });

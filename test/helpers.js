@@ -228,11 +228,18 @@ function streamGemini(res, { text, tool, status, error, cut }) {
     ]);
   }
   if (error) event('error', { error });
-  else if (!cut) event('interaction.completed', { interaction: { id: '', status: status || (tool ? 'requires_action' : 'completed') } });
+  else if (!cut)
+    event('interaction.completed', {
+      interaction: {
+        id: '',
+        status: status || (tool ? 'requires_action' : 'completed'),
+        usage: { total_input_tokens: 100, total_tokens: 120 },
+      },
+    });
   res.end();
 }
 
-/* the first window asks what to open. place is what the test wants from it: 'reader', 'lab', or null to stay there */
+/* the first window asks what to open, the first time. place is what the test wants from it: 'reader', 'lab', or null to stay there */
 async function launch({ data, url, files, place = 'reader', gpu }) {
   const app = await _electron.launch({
     args: [path.join(__dirname, '..'), ...(process.platform === 'linux' ? ['--no-sandbox', '--password-store=basic'] : [])],
@@ -244,12 +251,12 @@ async function launch({ data, url, files, place = 'reader', gpu }) {
       ...(gpu === undefined ? {} : { FERMAT_GPU: gpu ? '1' : '0' }),
     },
   });
-  const page = await app.firstWindow();
+  let page = await app.firstWindow();
   page.setDefaultTimeout(15000);
   const errors = [];
   page.on('pageerror', (e) => errors.push(e.stack));
   page.on('console', (m) => m.type() === 'error' && errors.push(m.text()));
-  if (place) await enter(page, place);
+  if (place) page = await enter(page, place);
   /* file dialogs cannot be clicked in a test, so they answer with this path */
   const choose = (chosen) =>
     app.evaluate(({ dialog }, filePath) => {
@@ -259,10 +266,33 @@ async function launch({ data, url, files, place = 'reader', gpu }) {
 }
 
 async function enter(page, place) {
-  await page.click(`#to${place}`);
-  await page.waitForSelector(place === 'lab' ? '.card' : '#lib', { state: 'attached' });
+  await page.waitForSelector('#start:not([hidden]), #app:not([hidden])');
+  if (await page.locator('#start').isVisible()) await page.click(`#to${place}`);
+  if (place === 'reader') return reader(page);
+  await page.waitForSelector('.bk');
+  return page;
+}
+
+/* The Reader is a frame in the page of the Lab. What this returns finds and clicks things in the frame, and has the keyboard,
+   the mouse and the window of the page (outer). */
+async function reader(outer) {
+  const wait = async () => {
+    const frame = await (await outer.waitForSelector('#rd')).contentFrame();
+    await frame.waitForSelector('#lib', { state: 'attached' });
+    await frame.waitForFunction(() => window.pdfjsLib);
+    return frame;
+  };
+  let frame = await wait();
+  const own = { outer, reload: async () => (await outer.reload(), (frame = await wait())) };
+  return new Proxy(outer, {
+    get(_, name) {
+      if (Object.hasOwn(own, name)) return own[name];
+      const from = name in frame && !['on', 'once', 'off'].includes(name) ? frame : outer;
+      return typeof from[name] === 'function' ? from[name].bind(from) : from[name];
+    },
+  });
 }
 
 const tempDir = () => fs.mkdtemp(path.join(os.tmpdir(), 'fermat-test-'));
 
-module.exports = { enter, fakeModel, fakeServer, launch, makeBook, tempDir };
+module.exports = { enter, fakeModel, fakeServer, launch, makeBook, reader, tempDir };
