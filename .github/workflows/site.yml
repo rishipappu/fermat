@@ -1,8 +1,10 @@
+# Publishes the website after each build of main, so it never describes a version that is not released yet.
 name: Website
 on:
-  push:
+  workflow_run:
+    workflows: [Build]
+    types: [completed]
     branches: [main]
-    paths: ['site/**', '.github/workflows/site.yml']
   workflow_dispatch:
 permissions:
   contents: read
@@ -12,6 +14,7 @@ concurrency:
   group: website
 jobs:
   publish:
+    if: github.event_name == 'workflow_dispatch' || (github.event.workflow_run.conclusion == 'success' && github.event.workflow_run.event == 'push')
     runs-on: ubuntu-latest
     timeout-minutes: 10
     environment:
@@ -19,6 +22,8 @@ jobs:
       url: ${{ steps.publish.outputs.page_url }}
     steps:
       - uses: actions/checkout@v4
+        with:
+          ref: ${{ github.event.workflow_run.head_sha || github.sha }}
       - name: Check that every download on the page exists
         run: |
           grep -o 'https://github.com/[^"]*/releases/latest/download/[^"]*' site/index.html | while read -r link; do

@@ -167,7 +167,7 @@ Change `version` in `package.json` and merge it to `main`. When the builds for a
 | `build/`             | Icons, the pages of the Windows installer, and the `.flab` file type                                                                                               |
 | `scripts/vendor.mjs` | Copies PDF.js, KaTeX, MathLive and the fonts into `app/vendor` so the app works offline                                                                            |
 | `docs/`              | The screenshots on this page                                                                                                                                       |
-| `site/`              | The website. A change to it on `main` is published by `.github/workflows/site.yml`                                                                                 |
+| `site/`              | The website. Published by `.github/workflows/site.yml` after a build of `main` and its release                                                                     |
 | `prototype/`         | An older browser prototype of the Reader alone. It has not been kept up since the Lab was added                                                                    |
 | `test/`              | End-to-end tests that run the real app with made-up books and stand-ins for the Gemini and Claude APIs                                                             |
 
