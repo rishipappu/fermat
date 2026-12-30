@@ -332,6 +332,8 @@ const Lib = (() => {
     return L;
   }
 
+  /* the contents list that came with a PDF, if it is any good */
+  const known = (toc, count) => (toc && Outline.usable(toc, count) ? toc : []);
   /* a PDF in the shape the reader expects */
   async function openPdf(it) {
     const task = ready(it),
@@ -369,7 +371,7 @@ const Lib = (() => {
         real[k] = !!ok;
         if (ok) out.push([up, x.title.replace(/\s+/g, ' ').trim(), ps[i]]);
       });
-      return out;
+      return known(out, d.numPages);
     };
     let begin;
     const late = hit
@@ -387,7 +389,7 @@ const Lib = (() => {
       title: it.title,
       author: it.author,
       count: d.numPages,
-      toc: hit?.toc || [],
+      toc: known(hit?.toc, d.numPages),
       late,
       begin: () => begin?.(),
       pages: {},
@@ -508,7 +510,8 @@ const Lib = (() => {
   /* the text of a whole book, from what was read before or from the PDF */
   async function whole(it) {
     const [text, info] = await Promise.all([stored('text|' + it.id), stored(it.id)]);
-    if (text?.pages && info) return { pages: text.pages, toc: info.toc || [], label: (p) => info.labels?.[p - 1] || String(p) };
+    if (text?.pages && info)
+      return { pages: text.pages, toc: known(info.toc, Object.keys(text.pages).length), label: (p) => info.labels?.[p - 1] || String(p) };
     const b = await openPdf(it);
     b.begin();
     const toc = (await b.late) || b.toc;
