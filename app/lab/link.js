@@ -18,6 +18,14 @@ const Link = (() => {
     if (!rd.getAttribute('src')) rd.src = '../index.html';
   }
   /* what came from the Reader is not sent back, or two quick changes would go round in circles */
+  /* the Reader is ready before anyone asks for it, so the first way there is as quick as the next */
+  const early = () => requestIdleCallback(start, { timeout: 4000 });
+  const until = (test, ms) =>
+    new Promise((ok) => {
+      const end = performance.now() + ms,
+        look = () => (test() || performance.now() > end ? ok() : setTimeout(look, 16));
+      look();
+    });
   let known = '';
   const look = () => {
     const now = JSON.stringify(Look.now());
@@ -42,6 +50,9 @@ const Link = (() => {
     },
     place(m) {
       ({ full, veil } = m);
+      const h = m.hold || {},
+        px = (n) => (Number.isFinite(n) ? Math.max(0, n) : 0) + 'px';
+      Object.assign($('hold').style, { left: px(h.left), width: px(h.width), height: px(h.height) });
       cover();
       App.where();
     },
@@ -61,7 +72,10 @@ const Link = (() => {
       App.openLab(m.lab, Flab.where(m.place));
     },
     back() {
-      App.back();
+      App.swap(App.back);
+    },
+    learn() {
+      Fermat.learn();
     },
     settings(m) {
       Settings.open(m.part);
@@ -86,6 +100,7 @@ const Link = (() => {
   function cover() {
     $('app').classList.toggle('full', full && on);
     $('bar').classList.toggle('veil', veil && on);
+    $('hold').hidden = !(full && on) || veil;
     /* what is out of sight is also out of the way of the keyboard */
     $('bar').inert = full && on;
     $('lab').inert = $('home').inert = on;
@@ -183,9 +198,6 @@ const Link = (() => {
     App.read();
     send({ k: 'goto', ...from });
   }
-  /* the Reader takes a moment to start, so it starts when the pointer or the focus gets to its button */
-  $('swap').addEventListener('pointerenter', start);
-  $('swap').addEventListener('focusin', start);
   /* removes the questions and answers from the notes of every book. Resolves to how many notes had some */
   const clearChats = () =>
     new Promise((ok) => {
@@ -193,7 +205,20 @@ const Link = (() => {
       box.hidden = true;
       send({ k: 'clearchats', id: turn });
     });
-  return { show, look, find, clearChats, source, say: (k, more) => send({ k, ...more }), names, full: () => full };
+  return {
+    show,
+    early,
+    until,
+    ready: () => up,
+    isVeiled: () => veil,
+    look,
+    find,
+    clearChats,
+    source,
+    say: (k, more) => send({ k, ...more }),
+    names,
+    full: () => full,
+  };
 })();
 $('bar').addEventListener(
   'click',

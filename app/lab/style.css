@@ -1,14 +1,9 @@
 :root {
-  --serif: 'STIX Two Text', Georgia, serif;
-  --sans: 'Instrument Sans', system-ui, sans-serif;
-  --ui: var(--sans);
-  --ctl: 'Instrument Sans', 'Noto Sans Math', system-ui, sans-serif;
   --ok: #1f6b4a;
   --warn: #ffeccc;
   --warnink: #5c3900;
   --bad: #a3231b;
   --note: #fff8cc;
-  --str: #8a4b00;
   --typ: #1b6c73;
 }
 :root {
@@ -21,11 +16,7 @@
   --warnink: #ffe2a3;
   --bad: #ffb4a8;
   --note: #4a4212;
-  --str: #ffc36b;
   --typ: #7fd0d2;
-}
-:root[data-font='serif'] {
-  --ui: var(--serif);
 }
 * {
   box-sizing: border-box;
@@ -64,88 +55,14 @@ button:disabled {
   opacity: 0.45;
 }
 input:not([type='range'], [type='checkbox'], [type='radio']),
-select,
 textarea {
   border: 1px solid var(--edge);
-  border-radius: 8px;
+  border-radius: 9px;
   background: transparent;
 }
-/* dropdowns. Closed they look the same everywhere, and where the browser allows it the list does too */
 select {
-  appearance: none;
-  cursor: pointer;
-  min-height: 38px;
-  padding: 0 38px 0 13px;
-  font: 500 15px/1.3 var(--ctl);
-  text-overflow: ellipsis;
-  background: var(--panel)
-    url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23877d80' stroke-width='2.4' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M6 9l6 6 6-6'/%3E%3C/svg%3E")
-    no-repeat right 11px center/16px;
-  transition:
-    border-color 0.12s,
-    background-color 0.12s;
-}
-select:hover {
-  border-color: var(--blue);
-  background-color: var(--hover);
-}
-@supports (appearance: base-select) {
-  select,
-  ::picker(select) {
-    appearance: base-select;
-  }
-  select {
-    display: inline-flex;
-    align-items: center;
-  }
-  select::picker-icon {
-    display: none;
-  }
-  ::picker(select) {
-    margin-block: 6px;
-    min-width: anchor-size(width);
-    max-width: min(420px, calc(100vw - 16px));
-    max-height: min(420px, 60vh);
-    padding: 5px;
-    border: 1px solid var(--line);
-    border-radius: 11px;
-    background: var(--panel);
-    color: var(--ink);
-    box-shadow: 0 10px 30px #0003;
-    font-family: var(--ctl);
-    scrollbar-width: thin;
-  }
-  option {
-    min-height: 38px;
-    padding: 0 14px 0 10px;
-    border-radius: 7px;
-    font-weight: 500;
-  }
-  option:is(:hover, :focus-visible) {
-    background: var(--hover);
-    outline: none;
-  }
-  option:checked {
-    color: var(--blue);
-    font-weight: 600;
-  }
-  option::checkmark {
-    color: var(--blue);
-  }
-  optgroup {
-    font: 600 13px/1.3 var(--ctl);
-    color: var(--soft);
-    padding-top: 6px;
-  }
-  optgroup option {
-    font-size: 15px;
-    color: var(--ink);
-  }
-}
-option,
-optgroup {
-  background: var(--panel);
-  color: var(--ink);
+  border: 1px solid var(--edge);
+  border-radius: 9px;
 }
 input[type='range'],
 input[type='checkbox'],
@@ -181,7 +98,7 @@ svg {
   min-height: 36px;
   padding: 0 11px;
   border: 1px solid var(--edge);
-  color: var(--blue);
+  color: var(--accent);
   font-weight: 600;
 }
 .gh:hover:enabled,
@@ -199,7 +116,7 @@ svg {
   width: 100%;
 }
 .lk {
-  color: var(--blue);
+  color: var(--accent);
   font-weight: 600;
   min-height: 30px;
   padding: 0 6px;
@@ -215,7 +132,7 @@ svg {
   color: var(--soft);
 }
 .tip {
-  font-size: 13.5px;
+  font-size: 14px;
   margin: 6px 0;
 }
 h2,
@@ -233,18 +150,18 @@ h3 {
 }
 math-field {
   border: 1px solid var(--edge);
-  border-radius: 8px;
+  border-radius: 9px;
   background: transparent;
   color: var(--ink);
   font-size: 18px;
   --hue: 340;
-  --caret-color: var(--blue);
+  --caret-color: var(--accent);
   --selection-background-color: var(--railon);
   --selection-color: #26111a;
   --contains-highlight-background-color: transparent;
   --highlight-text: transparent;
   --text-highlight-background-color: transparent;
-  --text-font-family: var(--ctl);
+  --text-font-family: var(--ui);
   --placeholder-color: var(--soft);
   --smart-fence-color: var(--soft);
   outline-offset: 1px;
@@ -272,6 +189,34 @@ math-field::part(virtual-keyboard-toggle) {
   padding: 16px;
   background: var(--rail);
 }
+#start::before {
+  content: '';
+  position: absolute;
+  inset: 0 0 auto;
+  height: 40px;
+}
+#start > .tools {
+  position: absolute;
+  top: 0;
+  right: 0;
+  color: var(--railtext);
+}
+#newto {
+  margin: 18px 24px 0;
+  color: var(--soft);
+}
+.link {
+  padding: 0 2px;
+  border-radius: 4px;
+  color: var(--accent);
+  font-weight: 600;
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
+.link:hover {
+  background: var(--hover);
+  text-decoration-thickness: 2px;
+}
 #start > p {
   color: var(--railsoft);
   margin: 0;
@@ -281,13 +226,13 @@ math-field::part(virtual-keyboard-toggle) {
 #win {
   width: min(620px, calc(100vw - 32px));
   background: var(--panel);
-  border-radius: 12px;
-  box-shadow: 0 24px 70px #0008;
+  border-radius: 13px;
+  box-shadow: var(--sh-dialog);
   padding-bottom: 24px;
   overflow: hidden;
 }
 #win h1 {
-  font: 600 27px/1.15 var(--serif);
+  font: 600 27px/1.15 var(--ui);
   margin: 24px 24px 18px;
 }
 #pick {
@@ -326,7 +271,7 @@ math-field::part(virtual-keyboard-toggle) {
   outline: 0 solid #fff3;
 }
 #pick b {
-  font: 600 21px/1.2 var(--serif);
+  font: 600 21px/1.2 var(--ui);
   padding: 0 16px 4px;
 }
 #pick span {
@@ -340,13 +285,13 @@ math-field::part(virtual-keyboard-toggle) {
   height: 100%;
   position: relative;
   display: grid;
-  grid-template-rows: 54px minmax(0, 1fr);
+  grid-template-rows: var(--top) minmax(0, 1fr);
 }
 #bar {
   display: flex;
   align-items: center;
   gap: 4px;
-  padding: 0 10px 0 6px;
+  padding: 0 10px;
   background: var(--panel);
   border-bottom: 1px solid var(--line);
 }
@@ -372,7 +317,7 @@ math-field::part(virtual-keyboard-toggle) {
   text-overflow: ellipsis;
 }
 #bt b {
-  font: 600 18px/1.25 var(--serif);
+  font: 600 18px/1.25 var(--ui);
 }
 #bt span {
   color: var(--soft);
@@ -382,27 +327,46 @@ math-field::part(virtual-keyboard-toggle) {
   display: flex;
   align-items: center;
   gap: 8px;
-  margin-right: 8px;
+  margin-right: 6px;
   flex: none;
 }
+/* the title, with what belongs to it: a pencil to change it, and when it was saved */
+#det,
 #save {
   position: relative;
+  display: flex;
+  align-items: center;
+  flex: none;
+  gap: 5px;
+  height: 24px;
+  padding: 0 6px;
+  border-radius: 6px;
+  color: var(--soft);
+}
+#det + #save {
+  margin-left: 1px;
+}
+#det svg,
+#save svg {
+  width: 15px;
+  height: 15px;
+}
+#det:hover,
+#save:hover {
+  background: var(--hover);
+  color: var(--accent);
 }
 #save.un::after {
   content: '';
-  position: absolute;
-  top: 4px;
-  right: 4px;
-  width: 8px;
-  height: 8px;
+  width: 7px;
+  height: 7px;
   border-radius: 50%;
-  background: var(--blue);
-  box-shadow: 0 0 0 2px var(--panel);
+  background: var(--accent);
 }
 #bt > div {
   display: flex;
-  align-items: baseline;
-  gap: 10px;
+  align-items: center;
+  gap: 2px;
 }
 #bt b {
   overflow: hidden;
@@ -410,31 +374,28 @@ math-field::part(virtual-keyboard-toggle) {
 }
 #ls {
   flex: none;
-  color: var(--soft);
-  font: 13px/1.25 var(--ctl);
+  font: 13px/1.25 var(--ui);
 }
 #ls:empty {
   display: none;
 }
 #cols {
   display: flex;
+  gap: 3px;
+  padding: 3px;
   border: 1px solid var(--line);
-  border-radius: 9px;
-  overflow: hidden;
+  border-radius: 10px;
   flex: none;
 }
 #cols button {
   display: flex;
   align-items: center;
   gap: 6px;
-  height: 36px;
-  padding: 0 11px;
-  border-radius: 0;
+  height: 28px;
+  padding: 0 10px;
+  border-radius: 7px;
   color: var(--soft);
   font-size: 14px;
-}
-#cols button + button {
-  border-left: 1px solid var(--line);
 }
 #cols button:hover {
   background: var(--hover);
@@ -449,44 +410,17 @@ math-field::part(virtual-keyboard-toggle) {
 }
 #cols [aria-pressed='true'] {
   background: var(--hover);
-  color: var(--blue);
+  color: var(--accent);
   font-weight: 600;
 }
 #cols [aria-pressed='true'] .f {
   opacity: 1;
 }
-#cols :focus-visible {
-  outline-offset: -3px;
-}
-#aa {
-  font: 600 17px/1 var(--serif);
-  padding: 0;
-}
-[data-font='serif'] #aa {
-  font-family: var(--sans);
-  font-size: 16px;
-}
-:root[data-mode='light'] .sun,
-:root[data-mode='dark'] .moon {
-  display: none;
-}
-#net i {
-  display: block;
-  width: 10px;
-  height: 10px;
-  border-radius: 50%;
-  background: #2f9e6b;
-  margin: auto;
-}
-.offline #net i {
-  background: none;
-  border: 2px solid var(--bad);
-}
 
 /* the page of labs, laid out like the page of textbooks */
 #home {
   display: grid;
-  grid-template-columns: 220px minmax(0, 1fr);
+  grid-template-columns: 236px minmax(0, 1fr);
   gap: 0 28px;
   align-content: start;
   overflow: auto;
@@ -506,6 +440,9 @@ math-field::part(virtual-keyboard-toggle) {
   overflow: auto;
   border-right: 1px solid var(--line);
 }
+#hfl button + button {
+  margin-top: 4px;
+}
 #hfl button {
   display: flex;
   align-items: baseline;
@@ -522,7 +459,7 @@ math-field::part(virtual-keyboard-toggle) {
 }
 #hfl [aria-current='true'] {
   background: var(--hover);
-  color: var(--blue);
+  color: var(--accent);
   font-weight: 600;
 }
 #hfl span {
@@ -542,7 +479,7 @@ math-field::part(virtual-keyboard-toggle) {
   align-items: center;
   gap: 8px;
   margin-top: 6px;
-  color: var(--blue);
+  color: var(--accent);
   font-weight: 600;
 }
 #hfl svg {
@@ -578,33 +515,29 @@ math-field::part(virtual-keyboard-toggle) {
 }
 #hvw {
   display: flex;
+  gap: 3px;
+  padding: 3px;
   border: 1px solid var(--edge);
-  border-radius: 9px;
-  overflow: hidden;
+  border-radius: 10px;
+  flex: none;
 }
 #hvw button {
-  width: 44px;
-  height: 42px;
+  width: 40px;
+  height: 36px;
   padding: 0;
   display: grid;
   place-items: center;
-  border-radius: 0;
+  border-radius: 7px;
   color: var(--soft);
-}
-#hvw button + button {
-  box-shadow: -1px 0 0 var(--line);
 }
 #hvw button:hover {
   background: var(--hover);
-  color: var(--blue);
+  color: var(--accent);
 }
 #hvw [aria-pressed='true'],
 #hvw [aria-pressed='true']:hover {
   background: var(--btn);
   color: #fff;
-}
-#hvw :focus-visible {
-  outline-offset: -3px;
 }
 #hvw svg {
   width: 20px;
@@ -628,7 +561,7 @@ math-field::part(virtual-keyboard-toggle) {
 }
 .fh h3 {
   margin: 0 6px 0 0;
-  font: 600 20px/1.25 var(--serif);
+  font: 600 20px/1.25 var(--ui);
   overflow-wrap: anywhere;
 }
 .fh small {
@@ -656,7 +589,7 @@ math-field::part(virtual-keyboard-toggle) {
 }
 .fb:hover {
   background: var(--hover);
-  color: var(--blue);
+  color: var(--accent);
 }
 .mo {
   display: grid;
@@ -674,7 +607,7 @@ math-field::part(virtual-keyboard-toggle) {
 .mo:hover,
 .mo[aria-expanded='true'] {
   background: var(--hover);
-  color: var(--blue);
+  color: var(--accent);
 }
 .fn {
   display: flex;
@@ -694,14 +627,30 @@ math-field::part(virtual-keyboard-toggle) {
   grid-template-columns: 72px minmax(0, 2.4fr) minmax(0, 1.1fr) minmax(0, 1.2fr) 92px 40px;
   gap: 16px;
   align-items: center;
-  border-bottom: 1px solid var(--line);
 }
+/* room around the picture, so that a row under the pointer reads as one card */
 .bk {
-  padding: 7px 0;
+  padding: 12px 14px;
   position: relative;
 }
+#home:not(.grid) .bk {
+  border-radius: 10px;
+}
+#home:not(.grid) .bk + .bk {
+  margin-top: 3px;
+}
+#home:not(.grid) .bk + .bk::before {
+  content: '';
+  position: absolute;
+  inset: 0 14px auto;
+  border-top: 1px solid var(--line);
+}
+#home:not(.grid) .bk:hover::before,
+#home:not(.grid) .bk:hover + .bk::before {
+  opacity: 0;
+}
 .bh {
-  padding: 4px 0;
+  padding: 4px 14px 8px;
   color: var(--soft);
   font-size: 14px;
 }
@@ -721,7 +670,7 @@ math-field::part(virtual-keyboard-toggle) {
   background: var(--panel);
 }
 .bt {
-  font: 600 17px/1.25 var(--serif);
+  font: 600 17px/1.25 var(--ui);
   color: inherit;
   text-decoration: none;
   overflow-wrap: anywhere;
@@ -743,7 +692,7 @@ math-field::part(virtual-keyboard-toggle) {
 .bk > span {
   overflow-wrap: anywhere;
   line-height: 1.35;
-  font-size: 14.5px;
+  font-size: 14px;
 }
 .bk.ed {
   display: block;
@@ -828,7 +777,7 @@ math-field::part(virtual-keyboard-toggle) {
   right: 6px;
   background: var(--panel);
   color: var(--ink);
-  box-shadow: 0 1px 4px #0005;
+  box-shadow: 0 1px 4px #0004;
 }
 .grid .bk > [data-k]:not([data-k='Saved'])::after {
   content: '·';
@@ -1087,7 +1036,7 @@ math-field::part(virtual-keyboard-toggle) {
   border-color: #ffffff77;
   background-color: transparent;
   background-position: right 8px center;
-  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='white' stroke-width='2.4' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M6 9l6 6 6-6'/%3E%3C/svg%3E");
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='white' stroke-width='2.2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M6 9l6 6 6-6'/%3E%3C/svg%3E");
   font-weight: 700;
   font-size: 16px;
 }
@@ -1209,9 +1158,7 @@ math-field::part(virtual-keyboard-toggle) {
   background: #fff;
   color: #26111a;
   padding: 30px 26px 40px;
-  box-shadow:
-    0 1px 2px #0003,
-    0 8px 24px #0002;
+  box-shadow: var(--sh-page);
   font: calc(var(--ds, 16px) * var(--z, 1)) / var(--dg, 1.5) var(--df, var(--serif));
   overflow-wrap: anywhere;
 }
@@ -1251,9 +1198,7 @@ math-field::part(virtual-keyboard-toggle) {
   position: relative;
   margin: 0 auto 14px;
   background: #fff;
-  box-shadow:
-    0 1px 2px #0003,
-    0 8px 24px #0002;
+  box-shadow: var(--sh-page);
   container-type: inline-size;
   width: 100%;
 }
@@ -1315,7 +1260,7 @@ math-field::part(virtual-keyboard-toggle) {
   color: var(--edge);
 }
 #nodoc b {
-  font: 600 20px/1.2 var(--serif);
+  font: 600 20px/1.2 var(--ui);
 }
 #nodoc p {
   margin: 0 0 8px;
@@ -1331,74 +1276,161 @@ math-field::part(virtual-keyboard-toggle) {
   overflow: hidden;
   border-left: 1px solid var(--line);
 }
+/* tabs as in a browser: wide while there is room, narrower as more open, and only then does the row scroll */
 #tabs {
   display: flex;
   align-items: end;
-  gap: 3px;
-  padding: 7px 10px 0 8px;
+  gap: 4px;
+  padding: 7px 10px 0 0;
   height: 48px;
   background: var(--s1);
-  border-bottom: 1px solid var(--line);
   flex: none;
-  font-family: var(--ctl);
+  font-family: var(--ui);
 }
 #tl {
   display: flex;
   align-items: end;
-  gap: 3px;
+  flex: 0 1 auto;
+  min-width: 90px;
   overflow-x: auto;
   height: 41px;
-  margin-bottom: -1px;
+  padding: 0 9px;
 }
 #tl::-webkit-scrollbar {
   display: none;
 }
 #tabs .tab {
-  display: flex;
-  align-items: center;
-  flex: none;
-  height: 40px;
-  border: 1px solid transparent;
-  border-bottom: 0;
-  border-radius: 10px 10px 0 0;
-  padding-right: 4px;
+  position: relative;
+  container: tab / inline-size;
+  flex: 0 1 auto;
+  width: 232px;
+  min-width: 84px;
+  height: 41px;
   color: var(--soft);
 }
-#tabs .tab:hover {
-  background: color-mix(in srgb, var(--panel) 55%, transparent);
-}
 #tabs .tab.on {
-  background: var(--panel);
-  border-color: var(--line);
+  z-index: 1;
+  min-width: 134px;
   color: var(--ink);
+}
+#tabs .in {
+  position: relative;
+  display: flex;
+  align-items: center;
+  height: 33px;
+  margin: 3px 3px 5px;
+  padding-right: 4px;
+  border-radius: 9px;
+}
+#tabs .tab:not(.on):hover .in {
+  background: color-mix(in srgb, var(--panel) 60%, transparent);
+  color: var(--ink);
+}
+#tabs .tab.on .in {
+  height: 41px;
+  margin: 0;
+  padding: 0 7px 5px 3px;
+  border-radius: 10px 10px 0 0;
+  background: var(--panel);
+}
+/* the foot of the open tab curves into the page under it */
+#tabs .tab.on::before,
+#tabs .tab.on::after {
+  content: '';
+  position: absolute;
+  bottom: 0;
+  width: 9px;
+  height: 9px;
+}
+#tabs .tab.on::before {
+  right: 100%;
+  background: radial-gradient(circle at 0 0, transparent 8.5px, var(--panel) 9px);
+}
+#tabs .tab.on::after {
+  left: 100%;
+  background: radial-gradient(circle at 100% 0, transparent 8.5px, var(--panel) 9px);
+}
+/* a line between two tabs, unless one of them stands out already */
+#tabs .tab:not(.on)::after {
+  content: '';
+  position: absolute;
+  right: -0.5px;
+  top: 11px;
+  height: 17px;
+  border-right: 1px solid var(--edge);
+  opacity: 0.55;
+}
+#tabs .tab:hover::after,
+#tabs .tab:has(+ :is(.on, :hover))::after {
+  border-color: transparent;
 }
 #tabs .tab [data-k] {
   display: flex;
   align-items: center;
+  flex: 1;
+  min-width: 0;
   height: 100%;
+  padding: 0 2px 0 10px;
   font-weight: 600;
-  font-size: 15px;
-  padding: 0 3px 0 13px;
+  font-size: 14px;
+  text-align: left;
   white-space: nowrap;
 }
+#tabs .tab [data-k] svg {
+  width: 23px;
+  height: 18px;
+  flex: none;
+  margin-right: 8px;
+  stroke-width: 4;
+}
+/* a long name fades out instead of ending in dots */
 #tabs .tab [data-k] span {
-  max-width: 170px;
+  flex: 1;
+  min-width: 0;
   overflow: hidden;
-  text-overflow: ellipsis;
+  mask-image: linear-gradient(to left, transparent, #000 16px);
 }
 #tabs small {
-  font: 700 12.5px/20px var(--ctl);
-  margin-left: 7px;
+  flex: 0 1 auto;
+  min-width: 0;
+  font: 700 12.5px/20px var(--ui);
+  margin: 0 3px;
   padding: 0 7px;
   border-radius: 10px;
   background: var(--hover);
-  color: var(--blue);
-  max-width: 120px;
+  color: var(--accent);
+  max-width: 45%;
   overflow: hidden;
   text-overflow: ellipsis;
 }
+#tabs .cx {
+  flex: none;
+  width: 24px;
+  height: 24px;
+  border-radius: 7px;
+}
+#tabs .cx:hover {
+  background: color-mix(in srgb, currentColor 16%, transparent);
+}
+@container tab (max-width: 150px) {
+  #tabs small {
+    display: none;
+  }
+}
+@container tab (max-width: 112px) {
+  #tabs .tab:not(.on) .cx {
+    display: none;
+  }
+  #tabs .tab [data-k] {
+    padding-left: 7px;
+  }
+  #tabs .tab [data-k] svg {
+    margin-right: 5px;
+  }
+}
 .ren {
-  width: 140px;
+  flex: 1;
+  min-width: 0;
   height: 28px;
   margin-left: 8px;
   padding: 0 6px;
@@ -1423,8 +1455,8 @@ math-field::part(virtual-keyboard-toggle) {
   min-height: 34px;
   padding: 0 6px 0 11px;
   font-weight: 600;
-  font-size: 14.5px;
-  color: var(--blue);
+  font-size: 14px;
+  color: var(--accent);
   white-space: nowrap;
   max-width: 210px;
 }
@@ -1486,7 +1518,7 @@ math-field::part(virtual-keyboard-toggle) {
 #alist .t {
   display: block;
   margin: 12px 8px 0;
-  font: 600 17px/1.3 var(--serif);
+  font: 600 17px/1.3 var(--ui);
 }
 #alist .say {
   margin: 8px 8px 0;
@@ -1545,14 +1577,14 @@ math-field::part(virtual-keyboard-toggle) {
   min-height: 38px;
   padding: 0 38px 0 13px;
   border: 1px solid var(--edge);
-  font: 500 15px/1.3 var(--ctl);
+  font: 500 15px/1.3 var(--ui);
   text-align: left;
   background: var(--panel)
-    url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23877d80' stroke-width='2.4' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M6 9l6 6 6-6'/%3E%3C/svg%3E")
+    url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23877d80' stroke-width='2.2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M6 9l6 6 6-6'/%3E%3C/svg%3E")
     no-repeat right 11px center/16px;
 }
 #dp0:hover {
-  border-color: var(--blue);
+  border-color: var(--accent);
   background-color: var(--hover);
 }
 .lb {
@@ -1578,7 +1610,7 @@ math-field::part(virtual-keyboard-toggle) {
   max-width: 860px;
 }
 #m-new h2 {
-  font: 600 27px/1.15 var(--serif);
+  font: 600 27px/1.15 var(--ui);
   margin-bottom: 20px;
 }
 #m-new > section > .lk {
@@ -1586,7 +1618,7 @@ math-field::part(virtual-keyboard-toggle) {
   align-items: center;
   padding: 0 9px 0 3px;
   margin: 0 0 6px -4px;
-  font-family: var(--ctl);
+  font-family: var(--ui);
 }
 #m-new .lk svg {
   width: 19px;
@@ -1615,27 +1647,27 @@ math-field::part(virtual-keyboard-toggle) {
 }
 .tiles svg {
   width: 58px;
-  stroke-width: 2;
+  stroke-width: 1.8;
   color: var(--edge);
   flex: none;
 }
 .tiles .a {
-  stroke: var(--blue);
-  stroke-width: 2.6;
+  stroke: var(--accent);
+  stroke-width: 2.2;
 }
 .tiles .b {
   stroke: #1f8a8c;
   fill: #1f8a8c44;
-  stroke-width: 2;
+  stroke-width: 1.8;
 }
 .tiles b {
   display: block;
-  font: 600 17px/1.25 var(--serif);
+  font: 600 17px/1.25 var(--ui);
   color: var(--ink);
   margin-bottom: 3px;
 }
 .tiles span {
-  font-size: 13.5px;
+  font-size: 14px;
   line-height: 1.4;
   color: var(--soft);
 }
@@ -1655,13 +1687,13 @@ math-field::part(virtual-keyboard-toggle) {
   grid-template-columns: 1.3fr 1fr;
   gap: 16px;
   align-items: start;
-  font-family: var(--ctl);
+  font-family: var(--ui);
 }
 .two.one {
   grid-template-columns: minmax(0, 560px);
 }
 .two h3 {
-  font: 600 18px/1.25 var(--serif);
+  font: 600 18px/1.25 var(--ui);
 }
 #ds0,
 .opt {
@@ -1847,6 +1879,7 @@ math-field::part(virtual-keyboard-toggle) {
 #xt {
   display: flex;
   align-items: center;
+  gap: 4px;
   padding: 4px 6px;
   background: linear-gradient(var(--s2), var(--s1));
   border-bottom: 1px solid var(--line);
@@ -1866,9 +1899,9 @@ math-field::part(virtual-keyboard-toggle) {
   flex: 1;
   overflow: auto;
   padding-bottom: 60px;
-  font-family: var(--ctl);
+  font-family: var(--ui);
 }
-.x {
+:where(#tool) .x {
   display: grid;
   grid-template-columns: 42px minmax(0, 1fr) 30px;
   min-height: 58px;
@@ -1891,7 +1924,7 @@ math-field::part(virtual-keyboard-toggle) {
 .lc small {
   align-self: start;
   padding-left: 5px;
-  font: 500 11.5px/1.1 var(--ctl);
+  font: 500 11.5px/1.1 var(--ui);
   color: var(--soft);
 }
 .x.on {
@@ -1919,7 +1952,7 @@ math-field::part(virtual-keyboard-toggle) {
 }
 .sw svg {
   display: block;
-  stroke-width: 2.6;
+  stroke-width: 2.2;
 }
 .x.on .sw {
   box-shadow: 0 0 0 1.5px #fff;
@@ -1932,13 +1965,13 @@ math-field::part(virtual-keyboard-toggle) {
 .edit .sw {
   border-radius: 7px;
 }
-.pl {
+:where(#tool) .pl {
   width: 28px;
   height: 28px;
   padding: 3px;
   color: var(--soft);
 }
-.pl svg {
+:where(#tool) .pl svg {
   display: block;
   fill: currentColor;
   stroke-width: 1;
@@ -1953,7 +1986,7 @@ math-field::part(virtual-keyboard-toggle) {
   border-radius: 50%;
   background: var(--warn);
   color: var(--warnink);
-  font: 700 15px/24px var(--ctl);
+  font: 700 15px/24px var(--ui);
   text-align: center;
   margin-top: 2px;
 }
@@ -1977,7 +2010,7 @@ math-field::part(virtual-keyboard-toggle) {
   resize: none;
   field-sizing: content;
   padding: 6px 8px;
-  font: 16px/1.45 var(--ctl);
+  font: 16px/1.45 var(--ui);
 }
 .rc {
   display: flex;
@@ -1993,7 +2026,7 @@ math-field::part(virtual-keyboard-toggle) {
   opacity: 0.45;
 }
 .ud {
-  font-size: 13.5px;
+  font-size: 13px;
 }
 .ud p {
   margin: 0 8px 3px;
@@ -2013,13 +2046,101 @@ math-field::part(virtual-keyboard-toggle) {
   border: 1px solid var(--line);
   border-radius: 6px;
   background: var(--s2);
-  font: 600 15px/1.5 var(--ctl);
+  font: 600 15px/1.5 var(--ui);
 }
 .ud small {
   display: block;
   padding: 0 8px;
   color: var(--soft);
   font-size: 13px;
+}
+.mx {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px 12px;
+  margin: 0 6px 4px;
+  color: var(--soft);
+}
+.mxs {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  white-space: nowrap;
+}
+.mxs b {
+  color: var(--ink);
+}
+.mxs button {
+  width: 24px;
+  height: 24px;
+  padding: 0;
+  border: 1px solid var(--edge);
+  border-radius: 6px;
+  color: var(--accent);
+  font: 600 16px/1 var(--ui);
+}
+.mxs button:hover:enabled {
+  background: var(--hover);
+}
+.ud .mxo {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  overflow-x: auto;
+  text-overflow: clip;
+  padding: 5px 10px;
+}
+.mxp {
+  padding: 8px;
+}
+.mxp > b {
+  display: block;
+  margin: 0 2px 8px;
+}
+.mxg {
+  display: grid;
+  grid-template-columns: repeat(8, 1fr);
+  gap: 3px;
+}
+#plist .mxg button {
+  display: block;
+  width: auto;
+  aspect-ratio: 1;
+  min-height: 0;
+  margin: 0;
+  padding: 0;
+  border: 1px solid var(--line);
+  border-radius: 5px;
+}
+#plist .mxg .in {
+  border-color: var(--btn);
+  background: color-mix(in srgb, var(--btn) 26%, transparent);
+}
+.mxn {
+  display: flex;
+  align-items: end;
+  gap: 8px;
+  margin-top: 11px;
+  font-size: 14px;
+}
+.mxn label {
+  flex: 1;
+}
+.mxn span {
+  padding-bottom: 8px;
+}
+.mxn input {
+  display: block;
+  width: 100%;
+  height: 36px;
+  margin-top: 3px;
+  padding: 0 8px;
+}
+#plist .mxn .pri {
+  width: auto;
+  min-height: 36px;
+  margin: 0;
+  padding: 0 16px;
 }
 .adds {
   display: flex;
@@ -2048,7 +2169,7 @@ math-field::part(virtual-keyboard-toggle) {
   padding: 0 3px;
   text-align: center;
   border-color: transparent !important;
-  font-size: 13.5px;
+  font-size: 13px;
   color: var(--soft);
 }
 .sl input:hover,
@@ -2065,7 +2186,7 @@ math-field::part(virtual-keyboard-toggle) {
   grid-column: 1/-1;
   padding-left: 8px;
   color: var(--soft);
-  font-size: 13.5px;
+  font-size: 13px;
 }
 .x.on .stp {
   display: block;
@@ -2076,7 +2197,7 @@ math-field::part(virtual-keyboard-toggle) {
 .dm {
   display: block;
   padding: 0 8px 4px;
-  font-size: 14.5px;
+  font-size: 14px;
 }
 .dm input {
   width: 52px;
@@ -2110,22 +2231,22 @@ math-field::part(virtual-keyboard-toggle) {
   text-align: center;
   font-size: 16px;
 }
-.ghost {
+:where(#tool) .ghost {
   min-height: 58px;
   opacity: 0.5;
   cursor: text;
 }
-.ghost:hover {
+:where(#tool) .ghost:hover {
   opacity: 0.85;
 }
-.ghost .lc {
+:where(#tool) .ghost .lc {
   height: 100%;
 }
 .fx {
   padding: 13px 16px;
 }
 .fx h2 {
-  font: 600 18px/1.25 var(--ctl);
+  font: 600 18px/1.25 var(--ui);
   margin-bottom: 8px;
 }
 #stage {
@@ -2158,10 +2279,10 @@ math-field::part(virtual-keyboard-toggle) {
   padding: 20px;
   background: color-mix(in srgb, var(--panel) 85%, transparent);
   z-index: 2;
-  font-family: var(--ctl);
+  font-family: var(--ui);
 }
 #wait b {
-  font: 600 20px/1.2 var(--ctl);
+  font: 600 20px/1.2 var(--ui);
 }
 #wait p {
   margin: 6px 0 0;
@@ -2206,16 +2327,15 @@ math-field::part(virtual-keyboard-toggle) {
 #zoom {
   display: flex;
   flex-direction: column;
+  gap: 3px;
+  padding: 3px;
 }
 #zoom button {
-  width: 36px;
-  height: 36px;
-  padding: 8px;
+  width: 30px;
+  height: 30px;
+  padding: 5px;
+  border-radius: 6px;
   color: var(--soft);
-}
-#zoom button + button {
-  border-top: 1px solid var(--line);
-  border-radius: 0 0 8px 8px;
 }
 #xo {
   position: absolute;
@@ -2234,13 +2354,13 @@ math-field::part(virtual-keyboard-toggle) {
   background: var(--panel);
   border: 1px solid var(--edge);
   border-radius: 11px;
-  box-shadow: 0 10px 34px #0004;
+  box-shadow: var(--sh-panel);
   padding: 13px 15px;
   z-index: 5;
-  font-family: var(--ctl);
+  font-family: var(--ui);
 }
 #gs h2 {
-  font: 600 17px/1.3 var(--ctl);
+  font: 600 17px/1.3 var(--ui);
   margin-bottom: 4px;
 }
 #ax .gh {
@@ -2285,7 +2405,7 @@ math-field::part(virtual-keyboard-toggle) {
   padding: 9px 12px 10px;
   background: var(--s1);
   border-top: 1px solid var(--line);
-  font-family: var(--ctl);
+  font-family: var(--ui);
 }
 #kp button {
   min-height: 38px;
@@ -2344,7 +2464,7 @@ math-field::part(virtual-keyboard-toggle) {
   gap: 4px 26px;
   padding: 11px 18px;
   border-top: 1px solid var(--line);
-  font: 600 16px/1.4 var(--ctl);
+  font: 600 16px/1.4 var(--ui);
   font-variant-numeric: tabular-nums;
 }
 #ro .bad {
@@ -2385,7 +2505,7 @@ math-field::part(virtual-keyboard-toggle) {
 /* whiteboard */
 #m-plan {
   color: var(--ink);
-  font-family: var(--ctl);
+  font-family: var(--ui);
 }
 #bv {
   position: absolute;
@@ -2466,7 +2586,7 @@ svg.e path {
   flex-direction: column;
   justify-content: center;
   padding: 6px 12px;
-  font: 17px/1.4 var(--ctl);
+  font: 17px/1.4 var(--ui);
   text-align: center;
   outline: none;
   overflow-wrap: anywhere;
@@ -2481,7 +2601,7 @@ svg.e path {
   max-width: 560px;
   min-width: 24px;
   line-height: 1.5;
-  font-family: var(--ctl);
+  font-family: var(--ui);
 }
 .txt:not([style*='width:']) {
   width: max-content;
@@ -2502,7 +2622,7 @@ svg.e path {
   padding-left: calc(var(--d) * 1.5em);
 }
 .ln[data-k='h'] {
-  font: 600 1.45em/1.35 var(--serif);
+  font: 600 1.45em/1.35 var(--ui);
   padding: 0 0 0.12em;
 }
 .ln[data-k='ck'],
@@ -2540,7 +2660,7 @@ svg.e path {
 }
 .ln[data-k='ck'][data-x]::before {
   background: var(--btn)
-    url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16' fill='none' stroke='white' stroke-width='2.4'%3E%3Cpath d='M3.500 8.500l3 3 6-7'/%3E%3C/svg%3E")
+    url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16' fill='none' stroke='white' stroke-width='2.2'%3E%3Cpath d='M3.500 8.500l3 3 6-7'/%3E%3C/svg%3E")
     center / 86%;
   border-color: var(--btn);
 }
@@ -2668,6 +2788,9 @@ svg.e path {
   align-items: center;
   z-index: 3;
 }
+:is(#bl0, #bz) button + button {
+  margin-left: 3px;
+}
 #bl0 {
   left: 12px;
   top: 12px;
@@ -2686,7 +2809,7 @@ svg.e path {
   bottom: 14px;
 }
 #bz [data-a='one'] {
-  font-size: 13.5px;
+  font-size: 13px;
   min-width: 50px;
   padding: 0;
   min-height: 36px;
@@ -2696,9 +2819,9 @@ svg.e path {
   translate: -50% 0;
   bottom: 14px;
   padding: 5px;
-  gap: 2px;
+  gap: 4px;
   border-radius: 13px;
-  box-shadow: 0 4px 18px #0003;
+  box-shadow: var(--sh-panel);
 }
 #bt0 .ib {
   width: 40px;
@@ -2714,8 +2837,8 @@ svg.e path {
   left: 50%;
   translate: -50% 0;
   bottom: 74px;
-  padding: 4px 6px;
-  gap: 1px;
+  padding: 5px 7px;
+  gap: 4px;
   max-width: calc(100% - 24px);
   flex-wrap: wrap;
   justify-content: center;
@@ -2735,7 +2858,7 @@ svg.e path {
 #bp .ib[aria-pressed='true'],
 .wd[aria-pressed='true'] {
   background: var(--hover);
-  color: var(--blue);
+  color: var(--accent);
 }
 .wd {
   width: 32px;
@@ -2758,15 +2881,15 @@ svg.e path {
   z-index: 3;
   background: var(--panel);
   border: 1px solid var(--line);
-  border-radius: 12px;
-  box-shadow: 0 6px 24px #0002;
+  border-radius: 11px;
+  box-shadow: var(--sh-panel);
   padding: 8px 10px 10px 14px;
 }
 #bsug h3 {
   display: flex;
   align-items: center;
   justify-content: space-between;
-  font: 600 15px/1.3 var(--ctl);
+  font: 600 15px/1.3 var(--ui);
 }
 #bsug p {
   color: var(--soft);
@@ -2780,7 +2903,7 @@ svg.e path {
   margin-left: -8px;
   text-align: left;
   padding: 8px;
-  font: 16px/1.45 var(--serif);
+  font: 16px/1.45 var(--ui);
   color: var(--soft);
   border: 1px dashed transparent;
 }
@@ -2844,8 +2967,9 @@ body > :is(#pbar, #verrs, #psp) {
 }
 #pbar {
   display: flex;
+  flex-wrap: wrap;
   align-items: center;
-  gap: 8px;
+  gap: 6px 8px;
   padding: 6px 12px 6px 10px;
   min-height: 50px;
   border-bottom: 1px solid var(--line);
@@ -2854,7 +2978,17 @@ body > :is(#pbar, #verrs, #psp) {
 #pt {
   display: flex;
   align-items: center;
-  gap: 2px;
+  gap: 4px;
+}
+#pbs {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  margin-left: auto;
+}
+#pbs .gh {
+  min-height: 36px;
+  white-space: nowrap;
 }
 #pt.off {
   visibility: hidden;
@@ -3070,12 +3204,6 @@ body > :is(#pbar, #verrs, #psp) {
   overflow: hidden;
   text-overflow: ellipsis;
 }
-#pat .gh {
-  min-height: 32px;
-  font-size: 14px;
-  white-space: nowrap;
-  background: var(--panel);
-}
 #pax svg {
   transition: rotate 0.15s;
 }
@@ -3090,7 +3218,7 @@ body > :is(#pbar, #verrs, #psp) {
 #pab > p,
 .hint p {
   margin: 4px 0;
-  font-size: 14.5px;
+  font-size: 14px;
   color: var(--soft);
 }
 .hint {
@@ -3102,7 +3230,7 @@ body > :is(#pbar, #verrs, #psp) {
 }
 .hint p {
   color: inherit;
-  font: 16px/1.45 var(--serif);
+  font: 16px/1.45 var(--ui);
 }
 .hint .ib {
   position: absolute;
@@ -3115,7 +3243,7 @@ body > :is(#pbar, #verrs, #psp) {
 #cst .err,
 .hint .err {
   color: var(--warnink);
-  font: 14.5px/1.45 var(--ctl);
+  font: 14px/1.45 var(--ui);
 }
 #viewbox {
   position: relative;
@@ -3141,7 +3269,7 @@ body > :is(#pbar, #verrs, #psp) {
   max-height: 34%;
   overflow: auto;
   flex: none;
-  font: 14px/1.45 var(--ctl);
+  font: 14px/1.45 var(--ui);
 }
 #verrs button {
   width: 100%;
@@ -3169,9 +3297,7 @@ body > :is(#pbar, #verrs, #psp) {
   margin: 0 auto;
   padding: clamp(22px, 7%, 56px);
   background: #fff;
-  box-shadow:
-    0 1px 2px #0003,
-    0 8px 24px #0002;
+  box-shadow: var(--sh-page);
 }
 #pv [data-l] {
   cursor: text;
@@ -3186,7 +3312,7 @@ body > :is(#pbar, #verrs, #psp) {
 .paper {
   color: #000;
   font:
-    17px/1.5 'STIX Two Text',
+    17px/1.5 'Newsreader',
     Georgia,
     serif;
   overflow-wrap: anywhere;
@@ -3194,7 +3320,7 @@ body > :is(#pbar, #verrs, #psp) {
 }
 .paper h1 {
   font:
-    600 1.55em/1.2 'STIX Two Text',
+    600 1.55em/1.2 'Newsreader',
     Georgia,
     serif;
   margin: 0;
@@ -3204,7 +3330,7 @@ body > :is(#pbar, #verrs, #psp) {
 .paper h3,
 .paper h4 {
   font:
-    600 1.22em/1.25 'STIX Two Text',
+    600 1.22em/1.25 'Newsreader',
     Georgia,
     serif;
   margin: 0;
@@ -3423,7 +3549,7 @@ figcaption {
   padding: 14px 16px;
 }
 #cs0 h2 {
-  font: 600 24px/1.2 var(--serif);
+  font: 600 24px/1.2 var(--ui);
 }
 #cs0 > p {
   color: var(--soft);
@@ -3432,7 +3558,7 @@ figcaption {
 }
 #cs0 table {
   border-collapse: collapse;
-  font: 16px/1.4 var(--ctl);
+  font: 16px/1.4 var(--ui);
   font-variant-numeric: tabular-nums;
 }
 #cs0 th,
@@ -3476,7 +3602,7 @@ figcaption {
 .pat li {
   padding: 7px 0;
   border-bottom: 1px solid var(--line);
-  font-size: 14.5px;
+  font-size: 14px;
   line-height: 1.45;
 }
 .pat b {
@@ -3514,15 +3640,15 @@ figcaption {
 #near,
 #hlp,
 #bar .act {
-  font-family: var(--ctl);
+  font-family: var(--ui);
 }
 #cst h2 {
-  font: 600 18px/1.25 var(--ctl);
+  font: 600 18px/1.25 var(--ui);
   min-height: 34px;
 }
 #cst h3,
 #pab h3 {
-  font: 600 14px/1.3 var(--ctl);
+  font: 600 14px/1.3 var(--ui);
   color: var(--soft);
   display: flex;
   justify-content: space-between;
@@ -3601,7 +3727,7 @@ figcaption {
   margin: 0;
 }
 .var button {
-  color: var(--blue);
+  color: var(--accent);
   width: 34px;
   height: 34px;
 }
@@ -3647,7 +3773,7 @@ figcaption {
 }
 .ideas span {
   grid-column: 1/-1;
-  font: 16px/1.45 var(--serif);
+  font: 16px/1.45 var(--ui);
   overflow-wrap: anywhere;
 }
 #talk {
@@ -3665,8 +3791,8 @@ figcaption {
   flex-direction: column;
   background: var(--panel);
   border: 1px solid var(--edge);
-  border-radius: 13px;
-  box-shadow: 0 14px 44px #0004;
+  border-radius: 11px;
+  box-shadow: var(--sh-panel);
   overflow: hidden;
   resize: both;
 }
@@ -3683,7 +3809,7 @@ figcaption {
 #talk header span {
   flex: 1;
   color: var(--soft);
-  font-size: 13.5px;
+  font-size: 13px;
   white-space: nowrap;
   overflow: hidden;
   text-overflow: ellipsis;
@@ -3698,12 +3824,12 @@ figcaption {
   border-radius: 20px;
   background: var(--btn);
   color: #fff;
-  font: 700 16px/1 var(--ctl);
+  font: 700 16px/1 var(--ui);
   box-shadow: 0 2px 7px #0003;
 }
 #ask svg {
   width: 20px;
-  stroke-width: 2.1;
+  stroke-width: 1.8;
 }
 #ask:hover {
   filter: brightness(1.12);
@@ -3735,12 +3861,13 @@ figcaption {
   display: flex;
   background: var(--panel);
   border: 1px solid var(--edge);
-  border-radius: 10px;
-  box-shadow: 0 6px 22px #0004;
+  border-radius: 11px;
+  box-shadow: var(--sh-panel);
   padding: 3px;
 }
 #near {
   align-items: center;
+  gap: 3px;
 }
 #near > span {
   width: 1px;
@@ -3752,7 +3879,7 @@ figcaption {
   min-height: 34px;
   padding: 0 11px;
   font-weight: 600;
-  color: var(--blue);
+  color: var(--accent);
 }
 #near [data-w]:hover {
   background: var(--hover);
@@ -3777,7 +3904,7 @@ figcaption {
   margin-top: 0;
 }
 .q {
-  font: 15px/1.45 var(--serif);
+  font: 15px/1.45 var(--ui);
   background: rgb(var(--hl) / 0.28);
   padding: 6px 10px;
   border-radius: 5px;
@@ -3821,7 +3948,7 @@ figcaption {
 .err {
   background: var(--warn);
   color: var(--warnink);
-  padding: 8px 12px;
+  padding: 10px 12px;
   border-radius: 7px;
 }
 .tips {
@@ -3834,13 +3961,13 @@ figcaption {
   border-radius: 14px;
   min-height: 30px;
   padding: 2px 11px;
-  font-size: 13.5px;
+  font-size: 14px;
   color: var(--soft);
   text-align: left;
 }
 .tips button:hover {
-  color: var(--blue);
-  border-color: var(--blue);
+  color: var(--accent);
+  border-color: var(--accent);
 }
 #quote {
   display: flex;
@@ -3850,7 +3977,7 @@ figcaption {
   background: rgb(var(--hl) / 0.28);
   border-radius: 7px;
   padding: 4px 4px 4px 11px;
-  font: 15px/1.4 var(--serif);
+  font: 15px/1.4 var(--ui);
 }
 #quote > span {
   flex: 1;
@@ -3860,7 +3987,7 @@ figcaption {
 }
 #quote .gh {
   min-height: 30px;
-  font: 600 13.5px/1 var(--ui);
+  font: 600 14px/1 var(--ui);
   background: var(--panel);
   white-space: nowrap;
 }
@@ -3875,7 +4002,7 @@ figcaption {
   gap: 6px;
   margin: 0 12px 12px;
   border: 1px solid var(--edge);
-  border-radius: 12px;
+  border-radius: 10px;
   padding: 4px;
   flex: none;
 }
@@ -3917,7 +4044,7 @@ figcaption {
   width: 36px;
   height: 36px;
   padding: 7px;
-  color: var(--blue);
+  color: var(--accent);
 }
 #eqb:hover {
   background: var(--hover);
@@ -3925,7 +4052,7 @@ figcaption {
 #eqb svg {
   display: block;
   width: 100%;
-  stroke-width: 2;
+  stroke-width: 1.8;
 }
 .eq {
   display: inline-block;
@@ -3961,7 +4088,7 @@ figcaption {
   gap: 10px;
   align-items: center;
   z-index: 9;
-  box-shadow: 0 6px 24px #0005;
+  box-shadow: var(--sh-panel);
   max-width: calc(100vw - 32px);
   min-height: 44px;
 }
@@ -3997,8 +4124,8 @@ figcaption {
   background: var(--panel);
   color: var(--ink);
   border: 1px solid var(--edge);
-  border-radius: 10px;
-  box-shadow: 0 10px 34px #0004;
+  border-radius: 11px;
+  box-shadow: var(--sh-panel);
   font: 15px/1.45 var(--ui);
 }
 #menu {
@@ -4031,11 +4158,11 @@ dialog {
   border: 1px solid var(--line);
   border-radius: 13px;
   padding: 0;
-  box-shadow: 0 24px 70px #0007;
+  box-shadow: var(--sh-dialog);
   font: 15px/1.5 var(--ui);
 }
 dialog::backdrop {
-  background: #1a0a1080;
+  background: color-mix(in srgb, var(--night) 50%, transparent);
 }
 #dlg {
   width: min(460px, calc(100vw - 24px));
@@ -4044,7 +4171,7 @@ dialog::backdrop {
   padding: 22px;
 }
 dialog h2 {
-  font: 600 22px/1.2 var(--serif);
+  font: 600 22px/1.2 var(--ui);
 }
 #dlg p {
   margin: 9px 0 0;
@@ -4087,7 +4214,7 @@ dialog h2 {
 }
 #dz0 span {
   color: var(--soft);
-  font-size: 13.5px;
+  font-size: 14px;
 }
 #dz0:hover,
 .over {
@@ -4111,12 +4238,15 @@ dialog h2 {
   border-bottom: 1px solid var(--line);
 }
 #settings nav {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
   overflow: auto;
   padding: 12px 8px;
   border-right: 1px solid var(--line);
 }
 #settings nav button {
-  display: block;
+  flex: none;
   width: 100%;
   text-align: left;
   min-height: 38px;
@@ -4127,7 +4257,7 @@ dialog h2 {
 }
 #settings nav [aria-current='true'] {
   background: var(--hover);
-  color: var(--blue);
+  color: var(--accent);
   font-weight: 600;
 }
 #parts {
@@ -4159,7 +4289,7 @@ dialog h2 {
 #mfs {
   font: var(--msize)/1.6 var(--mono);
   background: var(--s2);
-  border-radius: 8px;
+  border-radius: 9px;
   padding: 11px 13px;
   white-space: pre-wrap;
 }
@@ -4183,7 +4313,7 @@ legend {
   border-radius: 9px;
   padding: 7px;
   text-align: center;
-  font-size: 13.5px;
+  font-size: 14px;
   cursor: pointer;
   position: relative;
 }
@@ -4192,8 +4322,8 @@ legend {
   opacity: 0;
 }
 .theme:has(:checked) {
-  border-color: var(--blue);
-  box-shadow: 0 0 0 1px var(--blue);
+  border-color: var(--accent);
+  box-shadow: 0 0 0 1px var(--accent);
   font-weight: 600;
 }
 .theme:has(:focus-visible) {
@@ -4237,10 +4367,10 @@ legend {
   background: var(--rail);
   color: var(--railtext);
   border-color: transparent;
-  padding: 0 clamp(12px, 3vw, 30px);
+  padding: 0 10px 0 clamp(12px, 3vw, 30px);
 }
 #app:has(#bar.band) {
-  grid-template-rows: 72px minmax(0, 1fr);
+  grid-template-rows: 60px minmax(0, 1fr);
 }
 #bar.band :focus-visible {
   outline-color: var(--railfocus);
@@ -4263,11 +4393,11 @@ legend {
   align-items: center;
   justify-content: center;
   gap: 9px;
-  min-height: 40px;
-  min-width: 122px;
+  min-height: 36px;
+  min-width: 114px;
   padding: 0 20px 0 17px;
   border-radius: 10px;
-  font: 600 17px/1 var(--ctl);
+  font: 600 16px/1 var(--ui);
   color: var(--railtext);
   transition: color 0.26s;
 }
@@ -4298,27 +4428,36 @@ legend {
   background: #fff;
   color: var(--deep);
   font-weight: 600;
-  min-height: 42px;
-  padding: 0 18px;
+  min-height: 38px;
+  padding: 0 16px;
   border-radius: 10px;
-  margin-right: 10px;
+  margin-right: 6px;
   white-space: nowrap;
 }
 .act svg {
   width: 18px;
-  stroke-width: 2.4;
+  stroke-width: 2.2;
 }
 .act:hover {
   background: var(--railon);
+}
+#hold {
+  position: absolute;
+  z-index: 7;
+  top: 0;
+  pointer-events: none;
+}
+#hold[hidden] {
+  display: none;
 }
 /* the Reader. It fills the page once a book is open */
 #rd {
   position: absolute;
   z-index: 4;
   left: 0;
-  top: var(--band, 72px);
+  top: var(--band, 60px);
   width: 100%;
-  height: calc(100% - var(--band, 72px));
+  height: calc(100% - var(--band, 60px));
   border: 0;
   background: var(--panel);
 }
@@ -4335,7 +4474,7 @@ legend {
   content: '';
   position: absolute;
   inset: 0 0 auto;
-  height: var(--band, 72px);
+  height: var(--band, 60px);
   background: color-mix(in srgb, var(--night) 50%, transparent);
 }
 #look0 {
@@ -4351,8 +4490,8 @@ legend {
   border-radius: 11px;
   background: var(--panel);
   border: 1px solid var(--edge);
-  box-shadow: 0 8px 28px #0004;
-  font-family: var(--ctl);
+  box-shadow: var(--sh-menu);
+  font-family: var(--ui);
   white-space: nowrap;
 }
 #look0::before {
@@ -4360,7 +4499,7 @@ legend {
   width: 17px;
   height: 17px;
   border: 2.5px solid var(--line);
-  border-top-color: var(--blue);
+  border-top-color: var(--accent);
   border-radius: 50%;
   animation: turn 0.8s linear infinite;
 }
@@ -4377,7 +4516,7 @@ legend {
   margin: 0 0 12px -8px;
   min-height: 32px;
   color: var(--btn);
-  font: 600 14px/1.3 var(--ctl);
+  font: 600 14px/1.3 var(--ui);
   text-align: left;
 }
 .src svg {
@@ -4450,7 +4589,7 @@ legend {
   background: var(--hover);
 }
 #dset h3 {
-  font: 600 14px/1.3 var(--ctl);
+  font: 600 14px/1.3 var(--ui);
   margin: 10px 0 4px;
 }
 #dhl {
@@ -4480,10 +4619,12 @@ legend {
   text-overflow: ellipsis;
 }
 
-@media (max-width: 1180px) and (min-width: 861px) {
+@media (min-width: 861px) {
   #cols span {
     display: none;
   }
+}
+@media (max-width: 1180px) and (min-width: 861px) {
   #gw {
     --xp: 250px;
   }
@@ -4493,10 +4634,6 @@ legend {
   #pat {
     gap: 5px;
     padding-left: 12px;
-  }
-  #pat .gh {
-    padding: 0 8px;
-    font-size: 13px;
   }
   #bt0 .ib {
     width: 36px;
@@ -4547,11 +4684,6 @@ legend {
   }
   #bt span {
     display: none;
-  }
-  #bt > div {
-    flex-direction: column;
-    gap: 0;
-    align-items: start;
   }
   #bt b {
     max-width: 100%;
@@ -4641,7 +4773,7 @@ legend {
 @media (max-width: 520px) {
   #cols button {
     padding: 0 5px;
-    font-size: 13.5px;
+    font-size: 13px;
   }
   #cols svg {
     display: none;
@@ -4694,6 +4826,7 @@ legend {
     grid-template: auto auto minmax(0, 1fr) auto / minmax(0, 1fr);
   }
   #settings nav {
+    flex-direction: row;
     border: 0;
     border-bottom: 1px solid var(--line);
     display: flex;
@@ -4706,7 +4839,11 @@ legend {
     white-space: nowrap;
   }
   #pbar {
+    gap: 4px;
+  }
+  #pbs {
     flex-wrap: wrap;
+    margin-left: 0;
     gap: 4px;
   }
   #asg {
@@ -4762,8 +4899,12 @@ legend {
   padding: 5px;
   border-color: var(--line);
   border-radius: 11px;
-  box-shadow: 0 10px 30px #0003;
-  font-family: var(--ctl);
+  box-shadow: var(--sh-menu);
+  font-family: var(--ui);
+}
+#hlp > button + button,
+:is(#menu, #plist, #comp) > button + button {
+  margin-top: 3px;
 }
 :is(#menu, #plist, #comp, #hlp > div ~ *) button,
 #hlp > button,
@@ -4780,7 +4921,7 @@ legend {
 #keys {
   border-collapse: collapse;
   width: 100%;
-  font-family: var(--ctl);
+  font-family: var(--ui);
 }
 #keys th {
   text-align: left;
@@ -4799,7 +4940,7 @@ kbd {
   border: 1px solid var(--edge);
   border-bottom-width: 2px;
   border-radius: 6px;
-  font: 600 12.5px/1.4 var(--ctl);
+  font: 600 12.5px/1.4 var(--ui);
   text-align: center;
 }
 @media (max-width: 520px) {
@@ -4893,4 +5034,17 @@ kbd {
   #hfold {
     padding: 0 6px;
   }
+}
+
+/* the window's buttons reach into the corner */
+.bare #bar {
+  padding-right: 0;
+}
+@media (max-width: 860px) {
+  .bare #labbar {
+    padding-right: 6px;
+  }
+}
+#bar.band .tools {
+  height: 100%;
 }

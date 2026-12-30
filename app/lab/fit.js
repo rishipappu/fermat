@@ -224,8 +224,8 @@ const Fit = (() => {
     for (const x of m.exprs || [])
       if (!x.hide)
         try {
-          const r = Tex.read(x.latex, d, !!m.axes?.deg);
-          if (r.type !== 'assign') L.push({ ...r, ...x.opt, dom: { ...r.dom, ...x.dom } });
+          for (const r of x.rs ?? [Tex.read(x.latex, d, !!m.axes?.deg)])
+            if (r.type !== 'assign') L.push({ ...r, ...x.opt, dom: { ...r.dom, ...x.dom } });
         } catch {}
     return { e, L };
   }

@@ -87,6 +87,7 @@ else {
 }
 
 app.on('window-all-closed', () => {
+  if (replacing) return;
   if (process.platform !== 'darwin') app.quit();
 });
 app.on('activate', () => {
@@ -99,9 +100,25 @@ function prefer() {
   keys = keysNow(store.load().prefs?.keys);
   win?.webContents.setZoomFactor(textSize());
   drawMenu();
+  display();
 }
-/* for the window in front: the reader's own, or the tutorial's */
-const drawMenu = () => Menu.setApplicationMenu(menu(practice?.focused ? practice.place : place));
+/* for what is in front: the reader's own page, or the tutorial over it */
+const drawMenu = () => Menu.setApplicationMenu(menu(practice?.isOpen ? practice.place : place));
+/* 'borderless' has no title bar, 'windowed' has the one of the system, and 'fullscreen' covers the taskbar too */
+const DISPLAYS = ['borderless', 'windowed', 'fullscreen'];
+const displayNow = () => {
+  const chosen = store.load().prefs?.display;
+  return DISPLAYS.includes(chosen) ? chosen : DISPLAYS[0];
+};
+/* a window cannot gain or lose its title bar, so for that another one opens, with what was on the screen */
+let shownAs;
+function display() {
+  const now = displayNow();
+  if (!win || now === shownAs) return;
+  shownAs = now;
+  if ((now === 'windowed') !== win.framed) return replaceWindow();
+  if (win.isFullScreen() !== (now === 'fullscreen')) win.setFullScreen(now === 'fullscreen');
+}
 /* the window's own title bar and menus follow the light or dark choice made in the page */
 function matchTheme() {
   const choice = store.load().theme;
@@ -146,7 +163,13 @@ async function start() {
   await library.load();
   await library.installed(path.join(data, 'books-folder.txt'));
   labs.installed(path.join(data, 'labs-folder.txt'));
-  practice = new Practice(path.join(data, 'tutorial.json'), { serve: servePage, options: windowOptions, onChange: drawMenu });
+  practice = new Practice(path.join(data, 'tutorial.json'), {
+    serve: servePage,
+    options: windowOptions,
+    onChange: () => (drawMenu(), tellState()),
+    onQuit: () => app.quit(),
+    onWindow: act,
+  });
   protocol.handle('fermat', servePage);
   session.defaultSession.setPermissionRequestHandler((_contents, permission, done) => done(permission === 'clipboard-sanitized-write'));
   connect();
@@ -164,6 +187,7 @@ function labFiles(argv, from = process.cwd()) {
   return argv.filter((arg) => /\.flab$/i.test(arg) && !arg.startsWith('-')).map((file) => path.resolve(from, file));
 }
 function open(files) {
+  if (files.length) practice?.close();
   if (listening && files.length) win?.webContents.send('labs:opened', bring(files));
   else waiting.push(...files);
 }
@@ -292,6 +316,14 @@ function connect() {
     drawMenu();
   });
   on('learn', learn);
+  on('quit', () => app.quit());
+  on('window', act);
+  /* what the page showed before its window was replaced */
+  handle('resume', () => {
+    const was = resume;
+    resume = null;
+    return was;
+  });
   handle('gpu', () => hasGPU);
   handle('save-file', (name, bytes) => saveAs(name, () => bytes));
   handle('save-pdf', (name) => saveAs(`${name}.pdf`, () => win.webContents.printToPDF({ preferCSSPageSize: true, printBackground: true })));
@@ -404,23 +436,67 @@ const windowOptions = () => ({
   },
 });
 
-/* the tutorial, which looks the way the reader set up their own window */
+/* the tutorial, which looks the way the reader set up Fermat */
 async function learn() {
+  if (!win) return;
   const { theme, colors, font, prefs = {} } = store.load();
   const { calm, dim, text } = prefs || {};
-  practice.open({ look: { theme, colors, font, prefs: { calm, dim, text } }, keys: KEYS, gpu: await hasGPU });
+  await practice.open(win, { look: { theme, colors, font, prefs: { calm, dim, text } }, keys: KEYS, gpu: await hasGPU });
+}
+/* Fermat has not been used on this computer: no lesson was opened, and nothing was ever saved */
+const isNew = () => practice.isNew && !Object.keys(store.load()).length && !waiting.length;
+
+/* the buttons at the top right, for a window without a title bar */
+function act(what) {
+  if (!win) return;
+  if (what === 'minimize') win.minimize();
+  if (what !== 'maximize') return;
+  /* the page keeps the choice, so it is the one that changes it */
+  if (win.isFullScreen()) win.webContents.send('command', 'leave-fullscreen');
+  else if (win.isMaximized()) win.unmaximize();
+  else win.maximize();
+}
+function tellState() {
+  if (!win || win.isDestroyed()) return;
+  const state = win.isFullScreen() ? 'fullscreen' : win.isMaximized() ? 'maximized' : '';
+  for (const page of [win.webContents, practice.view?.webContents]) page?.send('window:state', state);
+}
+
+let resume = null;
+let replacing = false;
+async function replaceWindow() {
+  if (replacing) return;
+  replacing = true;
+  const old = win;
+  resume = await old.webContents.executeJavaScript('App.resume()').catch(() => null);
+  practice.close();
+  /* the page saves as it closes, and only then the next one reads */
+  old.once('closed', () => createWindow());
+  old.close();
 }
 
 async function createWindow() {
   const placeFile = path.join(app.getPath('userData'), 'window.json');
   const box = JSON.parse(await fs.readFile(placeFile, 'utf8').catch(() => '{}'));
+  shownAs = displayNow();
+  const windowed = shownAs === 'windowed';
   win = new BrowserWindow({
     ...windowOptions(),
     width: box.width || 1360,
     height: box.height || 880,
+    frame: windowed,
+    fullscreen: shownAs === 'fullscreen',
   });
-  if (box.maximized) win.maximize();
-  win.once('ready-to-show', () => win.show());
+  win.framed = windowed;
+  replacing = false;
+  if (box.maximized ?? !windowed) win.maximize();
+  const shown = win;
+  const show = () => shown.isDestroyed() || shown.show();
+  if (isNew()) {
+    /* the tutorial is the first thing to be seen, so the window waits for it */
+    const late = setTimeout(show, 6000);
+    learn().finally(() => (clearTimeout(late), show()));
+  } else win.once('ready-to-show', show);
   win.webContents.setWindowOpenHandler(() => ({ action: 'deny' }));
   win.webContents.on('will-frame-navigate', (event) => {
     /* the page may load itself again, which it does after a backup is restored */
@@ -433,11 +509,19 @@ async function createWindow() {
   });
   win.on('close', () => {
     const { width, height } = win.getNormalBounds();
-    writeSafely(placeFile, JSON.stringify({ width, height, maximized: win.isMaximized() }));
+    writeSafely(
+      placeFile,
+      JSON.stringify({ width, height, maximized: win.isMaximized() || (win.isFullScreen() && box.maximized !== false) }),
+    );
     answers.cancelAll();
     store.flush();
   });
-  win.on('focus', drawMenu);
+  for (const change of ['maximize', 'unmaximize', 'enter-full-screen', 'leave-full-screen']) win.on(change, tellState);
+  win.webContents.on('did-finish-load', tellState);
+  win.on('focus', () => {
+    if (practice.isOpen) practice.view.webContents.focus();
+    drawMenu();
+  });
   win.on('closed', () => {
     win = null;
     practice.close();
@@ -454,7 +538,7 @@ function menu(place) {
   const command = (label, name, key = name) => ({
     label,
     accelerator: keys[key],
-    click: (_item, to) => (to ?? win)?.webContents.send('command', name),
+    click: () => (practice.view ?? win)?.webContents.send('command', name),
   });
   /* the page listens for these keys itself, so the menu only shows them */
   const shown = (label, name) => ({ ...command(label, name), registerAccelerator: false });

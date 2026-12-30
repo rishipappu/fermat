@@ -147,7 +147,7 @@ function tilings(n) {
   for (let i = 2; i <= n; i++) T[i] = [...T[i - 1].map((t) => t + '|'), ...T[i - 2].map((t) => t + '=')];
   return T[n];
 }
-const PAL = ['#b3264e', '#1f8a8c', '#d99a1c', '#3f6fc4', '#8358b5', '#5a9440'];
+const PAL = ['#c62f5b', '#1f8a8c', '#bd8010', '#3f6fc4', '#8358b5', '#5a9440'];
 const RAMP = [
   [74, 13, 31],
   [176, 34, 78],
@@ -273,18 +273,19 @@ class Scene {
     const rows = this.m.exprs?.length ? Rows.of(this.m) : [];
     (this.m.exprs || []).forEach((x, i) => {
       if (x.hide || !Rows.ready(rows[i])) return;
-      const { r } = rows[i];
-      this.L.push({
-        ...r,
-        ...x.opt,
-        dom: { ...r.dom, ...x.dom },
-        color: x.color,
-        dash: DASH[x.dash ?? Math.floor(i / PAL.length) % 4],
-        tag: this.m.axes?.labels === true ? i + 1 : 0,
-        id: x.id,
-        on: x.id === this.on,
-        mine: true,
-      });
+      Rows.parts(rows[i]).forEach((r, part) =>
+        this.L.push({
+          ...r,
+          ...x.opt,
+          dom: { ...r.dom, ...x.dom },
+          color: x.color,
+          dash: DASH[x.dash ?? Math.floor(i / PAL.length) % 4],
+          tag: this.m.axes?.labels === true && !part ? i + 1 : 0,
+          id: x.id,
+          on: x.id === this.on,
+          mine: true,
+        }),
+      );
     });
     return this.L;
   }
@@ -361,6 +362,7 @@ class Scene {
     g.clearRect(0, 0, w, h);
     const css = getComputedStyle(c);
     this.ink = css.color;
+    this.face = css.fontFamily;
     this.soft = css.borderTopColor;
     this.line = css.outlineColor;
     this.paper = css.backgroundColor;
@@ -382,8 +384,8 @@ class Scene {
   }
   text(s, x, y, { size = 13, color = this.ink, align = 'center', weight = 500, math } = {}) {
     this.g.font = math
-      ? `${math === 'name' ? 'italic' : weight > 550 ? 'bold' : ''} ${size + 4}px ${math === 'name' ? 'KaTeX_Math' : 'KaTeX_Main'}, "STIX Two Text", serif`
-      : `${weight} ${size}px "Instrument Sans", "Noto Sans Math", system-ui, sans-serif`;
+      ? `${math === 'name' ? 'italic' : weight > 550 ? 'bold' : ''} ${size + 4}px ${math === 'name' ? 'KaTeX_Math' : 'KaTeX_Main'}, "Newsreader", serif`
+      : `${weight} ${size}px ${this.face}`;
     this.g.textAlign = align;
     this.g.fillStyle = color;
     this.g.fillText(s, x, y);
@@ -505,7 +507,7 @@ class Scene {
       g.globalAlpha = 1;
     }
     const put = (s, x, y, align) => {
-      g.font = '500 12.5px "Instrument Sans", system-ui, sans-serif';
+      g.font = `500 12.5px ${this.face}`;
       g.textAlign = align;
       g.lineWidth = 4;
       g.strokeStyle = this.paper;
@@ -551,7 +553,7 @@ class Scene {
       if (vert) {
         if (X(t) > 14 && X(t) < W - 14) put(s, X(t), clamp(zy + 13, 11, H - 11), 'center');
       } else if (Y(t) > 10 && Y(t) < H - 10) {
-        g.font = '500 12.5px "Instrument Sans", system-ui, sans-serif';
+        g.font = `500 12.5px ${this.face}`;
         const tw = g.measureText(s).width;
         zx - 7 - tw < 4 ? put(s, 5, Y(t), 'left') : put(s, Math.min(zx - 7, W - 5), Y(t), 'right');
       }
@@ -802,7 +804,7 @@ class Scene {
     for (const l of this.L) {
       if (!l.label || l.mine) continue;
       const s = this.fill(l.label);
-      g.font = '600 13px "Instrument Sans", system-ui, sans-serif';
+      g.font = `600 13px ${this.face}`;
       const tw = g.measureText(s).width;
       g.fillStyle = this.paper;
       g.fillRect(L + 8, ly - 11, tw + 34, 22);
@@ -900,7 +902,7 @@ class Scene {
     g.arc(x, y, 5.5, 0, 7);
     g.fillStyle = PAL[o.color % PAL.length];
     g.fill();
-    g.font = '600 14px "Instrument Sans", system-ui, sans-serif';
+    g.font = `600 14px ${this.face}`;
     const w = g.measureText(s).width + 16,
       bx = clamp(x + 10, 4, this.w - w - 4),
       by = y > 44 ? y - 38 : y + 12;

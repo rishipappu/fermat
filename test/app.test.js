@@ -3,7 +3,7 @@ const assert = require('node:assert/strict');
 const fs = require('node:fs/promises');
 const path = require('node:path');
 const { PDFDocument, StandardFonts } = require('pdf-lib');
-const { fakeModel, fakeServer, launch, makeBook, tempDir } = require('./helpers');
+const { fakeModel, fakeServer, launch, makeBook, more, tempDir } = require('./helpers');
 const { TOC, scanned } = require('./scanned');
 const { Library } = require('../src/library');
 
@@ -150,7 +150,7 @@ test('makes and renames folders, on the disk too', async () => {
   await page.waitForTimeout(100);
   assert.equal(await isOpen(), true);
   await page.evaluate(() => (document.getElementById('lib').scrollTop = 0));
-  await page.waitForFunction(() => !document.getElementById('opts').matches(':popover-open'));
+  await page.waitForFunction(() => !document.getElementById('opts').matches(':popover-open'), null, { timeout: 5000 });
   await page.evaluate(() => (document.getElementById('lib').style.height = ''));
 });
 
@@ -236,6 +236,8 @@ test('moves, renames and removes a textbook and its file', async () => {
     ['By hand', /The empty folder/],
   ]) {
     await option(page.getByRole('button', { name: `Options for ${name}`, exact: true }), 'Move to the');
+    /* the folder is counted first */
+    await page.waitForSelector('#sure[open]');
     assert.match(await page.innerText('#sub'), words);
     await page.click('#suo');
     await page.waitForFunction((n) => ![...document.querySelectorAll('h3')].some((h) => h.textContent === n), name);
@@ -281,7 +283,7 @@ test('shows one folder, folds folders away, and searches folders and textbooks',
 
 test('changes the theme', async () => {
   const { page } = run;
-  await page.outer.click('#set');
+  await more(page.outer, 'set');
   await page.outer.click('[data-part=folders]');
   assert.equal(await page.outer.innerText('#bkept span'), library);
   await page.outer.click('[data-part=looks]');
@@ -295,6 +297,12 @@ test('opens a book, builds its contents and searches it', async () => {
   const { page } = run;
   await openGroups();
   await page.waitForSelector('#toc .go >> text=Chapter 2');
+  /* a row under the pointer never touches the chosen one */
+  const gaps = await page.locator('#toc .row').evaluateAll((all) => {
+    const box = all.map((x) => x.getBoundingClientRect());
+    return box.slice(1).map((b, i) => b.top - box[i].bottom);
+  });
+  assert.ok(gaps.length && gaps.every((g) => g >= 2.9), gaps.join());
   await page.locator('#toc .go', { hasText: 'Chapter 3' }).click();
   assert.equal(await page.inputValue('#pno'), '7');
   await page.fill('#q', 'Theorem 11');
@@ -310,7 +318,7 @@ const addKey = async (key) => {
 };
 const useService = async (name) => {
   const { page } = run;
-  await page.click('#bar .set');
+  await more(page, 'set');
   await page.outer.click('[data-part=answers]');
   await page.outer.selectOption('#service', name);
   await page.waitForFunction((n) => AI.current().id === n, name);
@@ -377,7 +385,7 @@ test('answers on this computer without the internet, letting the model search th
   const net = (offline) => page.context().setOffline(offline);
   await net(true);
   await page.waitForFunction(() => !navigator.onLine);
-  await page.waitForSelector('#bar .net[aria-label^="No internet connection, but Fermat can still answer"]');
+  await page.waitForSelector('#bar .more[aria-label*="No internet"]');
   replies.push(
     { text: 'Let me look.', tool: { name: 'search_book', input: { query: 'Theorem 5' } } },
     { text: 'It is $x^2$, see page 5.' },
@@ -425,7 +433,7 @@ test('explains what went wrong with the model, and starts it again', async () =>
 });
 
 const openSettings = async () => {
-  await run.page.click('#bar .set');
+  await more(run.page, 'set');
   await run.page.outer.click('[data-part=answers]');
 };
 
@@ -722,7 +730,7 @@ test('a note opens a new lab, the lab finds the concept in a textbook, and each 
 
 test('a book opens at the zoom that was chosen, and again when Fermat starts', async () => {
   let { page } = run;
-  await page.outer.click('#set');
+  await more(page.outer, 'set');
   await page.outer.click('[data-part=reads]');
   await page.outer.selectOption('#s-zoom', '1.5');
   await page.outer.check('[data-pref=reopen]');
@@ -735,7 +743,7 @@ test('a book opens at the zoom that was chosen, and again when Fermat starts', a
   run = await launch({ data, url: server.url });
   ({ page } = run);
   await page.waitForSelector('.page.ready canvas');
-  await page.click('.set:visible');
+  await more(page, 'set');
   await page.outer.click('[data-part=reads]');
   await page.outer.selectOption('#s-zoom', { index: 0 });
   await page.outer.uncheck('[data-pref=reopen]');
@@ -758,10 +766,10 @@ test('selects an area with the keyboard', async () => {
 
 test('offline view keeps notes and hides questions', async () => {
   const { page } = run;
-  await page.click('#bar .net');
+  await more(page, 'net');
   assert.equal(await page.isVisible('#ask'), false);
   assert.equal(await page.isVisible('.ans'), true);
-  await page.click('#bar .net');
+  await more(page, 'net');
   assert.equal(await page.isVisible('#ask'), true);
 });
 
@@ -770,7 +778,7 @@ test('remembers dark mode and the grid after a restart', async () => {
   await page.click('#lbar');
   const before = await run.page.evaluate(() => getComputedStyle(document.querySelector('#lib')).backgroundColor);
   const start = await page.evaluate(() => document.documentElement.dataset.mode);
-  await page.outer.click('#th');
+  await more(page.outer, 'th');
   await page.waitForFunction((was) => getComputedStyle(document.querySelector('#lib')).backgroundColor !== was, before);
   await page.click('[data-v=grid]');
   assert.deepEqual(run.errors, []);
@@ -779,7 +787,7 @@ test('remembers dark mode and the grid after a restart', async () => {
   ({ page } = run);
   await page.waitForSelector('#ll.grid .bk');
   assert.notEqual(await page.evaluate(() => document.documentElement.dataset.mode), start);
-  await page.outer.click('#set');
+  await more(page.outer, 'set');
   /* the Reader hears of it a moment later */
   const inUse = (color) => page.waitForFunction((c) => document.documentElement.dataset.hl === c, color);
   await inUse('yellow');
@@ -802,13 +810,13 @@ test('remembers dark mode and the grid after a restart', async () => {
   const isOpen = () => page.outer.evaluate(() => document.getElementById('settings').open);
   await page.outer.click('#settings .x0');
   assert.equal(await isOpen(), false);
-  await page.outer.click('#set');
+  await more(page.outer, 'set');
   const box = await page.outer.locator('#settings').boundingBox();
   await page.mouse.click(box.x + 5, box.y + 150);
   assert.equal(await isOpen(), true);
   await page.mouse.click(box.x - 20, box.y + 150);
   assert.equal(await isOpen(), false);
-  await page.outer.click('#set');
+  await more(page.outer, 'set');
   await page.outer.click('[data-part=about]');
   assert.equal(await page.outer.innerText('#ver'), `Fermat ${await run.app.evaluate(({ app }) => app.getVersion())}`);
   await page.outer.click('[data-part=looks]');
@@ -844,20 +852,20 @@ test('says when a new version is ready, and offers to restart', async () => {
       for (const frame of BrowserWindow.getAllWindows()[0].webContents.mainFrame.framesInSubtree)
         frame.send('updates:status', { version: '1.0.0', next: '1.1.0', percent: 40, state: s });
     }, state);
-  await page.click('#bar .set');
+  await more(page, 'set');
   await page.outer.click('[data-part=about]');
   await tell('downloading');
   await page.outer.waitForSelector('#updn >> text=Downloading version 1.1.0… 40%');
   assert.equal(await page.outer.isDisabled('#upd'), true);
   await tell('ready');
   await page.outer.waitForSelector('#upd >> text=Restart to update');
-  await page.waitForSelector('#bar .set[aria-label*="1.1.0 is ready"]');
+  await page.waitForSelector('#bar .more.new[aria-label*="1.1.0 is ready"]');
   await page.keyboard.press('Escape');
-  await page.click('#bar .set');
+  await more(page, 'set');
   await page.outer.waitForFunction(() => document.activeElement.id === 'upd');
   await tell('current');
   await page.outer.waitForSelector('#updn >> text=You have the latest version');
-  await page.waitForSelector('#bar .set[aria-label=Settings]');
+  await page.waitForSelector('#bar .more:not(.new)');
   await page.keyboard.press('Escape');
 });
 

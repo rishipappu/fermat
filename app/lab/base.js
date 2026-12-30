@@ -393,8 +393,6 @@ function applyConf() {
   r.style.setProperty('--mono', `"${Conf.mono.replace(/["\\]/g, '')}", ui-monospace, Menlo, Consolas, monospace`);
   r.style.setProperty('--msize', Conf.msize + 'px');
   r.classList.toggle('nonums', !Conf.nums);
-  $('th').title = $('th').ariaLabel = Theme.now() === 'dark' ? 'Switch to light mode' : 'Switch to dark mode';
-  $('aa').title = $('aa').ariaLabel = `Use a ${r.dataset.font === 'serif' ? 'sans-serif' : 'serif'} font beside your work`;
   onLook.forEach((f) => f());
   if (typeof Link !== 'undefined') Link.look();
 }
@@ -466,11 +464,10 @@ $('th').onclick = () => Theme.set(Theme.now() === 'dark' ? 'light' : 'dark');
 function net() {
   const on = navigator.onLine;
   document.documentElement.classList.toggle('offline', !on);
-  $('net').title = $('net').ariaLabel = on ? 'Online' : 'Offline. Your work still saves, but Fermat can’t answer';
+  Topbar.net(on ? 'Online' : 'Offline', on ? '' : 'Your work still saves');
 }
 addEventListener('online', net);
 addEventListener('offline', net);
-$('net').onclick = () => toast($('net').title + '.');
 net();
 
 /* a divider says where it stands, as a share of the space it divides */

@@ -2,7 +2,7 @@ const { after, before, test } = require('node:test');
 const assert = require('node:assert/strict');
 const fs = require('node:fs/promises');
 const path = require('node:path');
-const { fakeServer, launch, tempDir } = require('./helpers');
+const { fakeServer, launch, more, tempDir } = require('./helpers');
 
 let data, server, run, learn;
 const problems = [];
@@ -26,6 +26,8 @@ const start = async (press) => {
   learn.on('console', (message) => message.type() === 'error' && problems.push(message.text()));
   await learn.waitForSelector('dialog.learn[open]');
 };
+/* the click may still be going on when it has closed the page, which is no failure */
+const leave = (page, button) => Promise.all([page.waitForEvent('close'), page.click(button).catch(() => {})]);
 /* what the tutorial shows: a step, or the list of lessons */
 const shown = () =>
   learn.evaluate(() => {
@@ -34,8 +36,9 @@ const shown = () =>
     return card ? `${card.querySelector('.count span').textContent}: ${card.querySelector('h2').textContent}` : '';
   });
 
-test('every step of the tutorial works in the practice window', async () => {
-  await start(() => run.page.click('#tutb'));
+test('every step of the tutorial works, over the page in the same window', async () => {
+  await start(() => more(run.page, 'tutb'));
+  assert.equal(await run.app.evaluate(({ BrowserWindow }) => BrowserWindow.getAllWindows().length), 1);
   const steps = await learn.evaluate(() =>
     Tutorial.LESSONS.flatMap((l) => l.steps.map((s, i) => `${l.title}, ${i + 1} of ${l.steps.length}: ${s.title}`)),
   );
@@ -88,8 +91,44 @@ test('the tutorial leaves the books, labs, notes and token use alone', async () 
 });
 
 test('remembers the finished lessons', async () => {
-  await Promise.all([learn.waitForEvent('close'), learn.click('.learn [data-l=close]')]);
-  await start(() => run.page.click('#tutb'));
+  await leave(learn, '.learn [data-l=close]');
+  await start(() => more(run.page, 'tutb'));
   await learn.waitForSelector('text=You finished every lesson');
   assert.equal(JSON.parse(await fs.readFile(path.join(data, 'tutorial.json'), 'utf8')).done.length, 11);
+});
+
+test('opens by itself the first time, and only then', async () => {
+  const fresh = await tempDir();
+  let once;
+  try {
+    for (const first of [true, false]) {
+      once = await launch({ data: fresh, url: server.url, place: null, tutorial: true });
+      const views = () => once.app.windows().length;
+      let main = once.page;
+      if (first) {
+        /* either of the two can be the first to report, so they are told apart by what is in them */
+        const teaches = (w) => w.evaluate(() => !!document.querySelector('dialog.learn[open] h2')?.checkVisibility()).catch(() => false);
+        const end = Date.now() + 30000;
+        let lesson;
+        while (!lesson && Date.now() < end) {
+          for (const w of once.app.windows()) if (await teaches(w)) lesson = w;
+          await new Promise((next) => setTimeout(next, 50));
+        }
+        assert.ok(lesson, 'the tutorial opens');
+        assert.equal(await lesson.textContent('.learn h2'), 'Welcome to Fermat');
+        main = once.app.windows().find((w) => w !== lesson);
+        await leave(lesson, 'text=Skip for now');
+      }
+      /* what is under it asks what to open */
+      await main.waitForSelector('#start:not([hidden])');
+      await main.waitForTimeout(500);
+      assert.equal(views(), 1);
+      await once.app.close();
+      once = null;
+    }
+  } finally {
+    /* after a failure too, or the files stay in use and the run never ends */
+    await once?.app.close().catch(() => {});
+    await fs.rm(fresh, { recursive: true, force: true, maxRetries: 10, retryDelay: 200 }).catch(() => {});
+  }
 });

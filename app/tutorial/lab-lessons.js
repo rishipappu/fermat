@@ -600,7 +600,7 @@
           before: () => Chat.close(),
         },
         {
-          at: () => [$('det'), $('save'), $('bt')],
+          at: () => $('bt'),
           title: 'Your work saves itself',
           text: ['Fermat saves a lab every few seconds while you work. The pencil changes its title and description.'],
           side: 'below',

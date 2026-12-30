@@ -76,17 +76,32 @@ const App = (() => {
       exprs: [{ id: 'w', latex: 'z=\\sin(x)\\cos(y)', color: 0 }],
       layers: [],
     });
+  /* from the Reader to the Lab and back: one fades into the other, once both are ready to be seen */
+  let swapping = null;
+  async function swap(change) {
+    if (swapping) return;
+    if (Prefs.calm() || document.hidden || !document.startViewTransition) return change();
+    try {
+      swapping = document.startViewTransition(change);
+      swapping.ready.catch(() => {});
+      await swapping.finished;
+    } finally {
+      swapping = null;
+    }
+  }
   let menuNow = 'labs';
   let reading = false; // the Reader covers the page. A lab can stay open behind it
-  $('tolab').onclick = () => home('labs');
-  $('toreader').onclick = () => home('books');
+  $('tolab').onclick = () => swap(() => home('labs'));
+  $('toreader').onclick = () => toReader();
   if (Keys.mac) for (const b of document.querySelectorAll('[title*="(Ctrl+"]')) b.title = b.title.replace('Ctrl+', '⌘');
   $('swap').onclick = (e) => {
     const m = e.target.closest('button')?.dataset.m;
     if (!m || m === menuNow) return;
-    if (m === 'labs' && lab) return back();
-    if (m === 'books') Link.say('library');
-    home(m);
+    if (m === 'labs') return swap(() => (lab ? back() : home(m)));
+    toReader(() => {
+      Link.say('library');
+      home(m);
+    });
   };
   $('addbook').onclick = () => Link.say('add');
 
@@ -184,6 +199,17 @@ const App = (() => {
     $('app').hidden = false;
     Link.show(true);
     head();
+  }
+  /* there may be a book to open first. The page waits for it a moment, so that it does not show another one on the way */
+  async function toReader(change = () => home('books'), book = false) {
+    if (!Link.ready()) {
+      Link.early();
+      await Link.until(Link.ready, 1500);
+    }
+    return swap(async () => {
+      change();
+      if (book) await Link.until(Link.full, 700);
+    });
   }
   /* from the Reader to the lab that was open */
   function back() {
@@ -349,7 +375,7 @@ const App = (() => {
     $('swap').hidden = on;
     $('swap').dataset.on = menuNow;
     for (const b of $('swap').querySelectorAll('button')) b.setAttribute('aria-pressed', b.dataset.m === menuNow);
-    $('labbar').hidden = $('back').hidden = $('torb').hidden = $('bt').hidden = !on;
+    $('labbar').hidden = $('back').hidden = $('rl').hidden = $('bt').hidden = !on;
     const from = lab && placeOf();
     $('torb').title = from ? `Back to ${from.book}, page ${from.label}` : 'Go to the Reader. This lab stays open';
     $('new').hidden = $('openf').hidden = on || menuNow !== 'labs';
@@ -577,7 +603,7 @@ const App = (() => {
   const placeOf = () => lab.place || lab.doc?.from || null;
   $('torb').onclick = () => {
     const p = placeOf();
-    p ? Link.source(p) : read();
+    toReader(() => (p ? Link.source(p) : read()), !!p);
   };
   /* from a note in the Reader, with the place of that note, so there is a way back to it */
   async function openLab(id, place) {
@@ -875,7 +901,7 @@ const App = (() => {
     $('tl').innerHTML = lab.items
       .map(
         (x, k) =>
-          `<div class="tab ${k === lab.cur ? 'on' : ''}"><button data-k="${k}" aria-current="${k === lab.cur}" title="${esc(x.prob ? `${called(x)}, ${x.prob}` : called(x))}. Double-click to rename"><span>${esc(called(x))}</span>${x.prob ? `<small>${esc(label(x))}</small>` : ''}</button><button class="cx" data-x="${k}" aria-label="Close ${esc(called(x))} ${esc(x.prob || '')}" title="Close (${keyName('close-tab')})">${CROSS}</button></div>`,
+          `<div class="tab ${k === lab.cur ? 'on' : ''}"><div class="in"><button data-k="${k}" aria-current="${k === lab.cur}" title="${esc(x.prob ? `${called(x)}, ${x.prob}` : called(x))}. Double-click to rename">${TOOLS[x.tool] && !x.start ? `<svg viewBox="0 0 72 54" aria-hidden="true">${TOOLS[x.tool].pic}</svg>` : ''}<span>${esc(called(x))}</span>${x.prob ? `<small>${esc(label(x))}</small>` : ''}</button><button class="cx" data-x="${k}" aria-label="Close ${esc(called(x))} ${esc(x.prob || '')}" title="Close (${keyName('close-tab')})">${CROSS}</button></div></div>`,
       )
       .join('');
     $('asg').hidden = !can || i.tool === 'new' || !!i.start;
@@ -1117,9 +1143,10 @@ const App = (() => {
   };
   Prefs.onChange(names);
   Fermat.onCommand((c) => {
+    if (c === 'leave-fullscreen') return Prefs.set('display', 'borderless');
     if (document.querySelector('dialog[open]')) return;
-    if (c === 'reader') return home('books');
-    if (c === 'lab') return lab ? back() : home('labs');
+    if (c === 'reader') return toReader(lab ? read : undefined);
+    if (c === 'lab') return swap(() => (lab ? back() : home('labs')));
     if (c === 'new-lab' || c === 'open-lab')
       return lab ? leave().then(() => !lab && (c === 'new-lab' ? make() : pick())) : c === 'new-lab' ? make() : pick();
     if (reading) return Link.say('command', { name: c });
@@ -1186,14 +1213,22 @@ const App = (() => {
   Fermat.labs.onOpened(opened);
 
   /* the first time, a window asks. After that Fermat opens as the settings say, or on the menu that was used last */
-  function begin() {
+  async function begin() {
     applyConf();
     Labs.refresh();
     drawRoot();
     drawBooks();
     names();
     const opens = { reader: 'books', lab: 'labs' }[store.get('opens')] || Keep.get('menu');
-    if (opens) home(opens);
+    /* the window was replaced, which the display setting does. Everything goes back to where it was */
+    const was = await Fermat.resume();
+    if (was) {
+      home(was.menu);
+      const l = was.lab && Labs.find(was.lab);
+      if (was.menu === 'labs' && l) await enter(l);
+      if (was.menu === 'books' && was.book) Link.say('reopen');
+      if (was.settings) (await Settings.open('looks'), $('s-display').focus());
+    } else if (opens) home(opens);
     else {
       $('start').hidden = false;
       drawWave();
@@ -1203,7 +1238,9 @@ const App = (() => {
     const restored = sessionStorage.getItem('restored');
     if (restored) (sessionStorage.removeItem('restored'), toast(restored));
     Fermat.labs.waiting().then((l) => l.length && opened(l));
+    Link.early();
   }
+  Win.start(() => !$('start').hidden || (reading ? !Link.full() && !Link.isVeiled() : !lab && !$('home').hidden));
   $('add').onclick = fresh;
   $('tutb').onclick = $('learn').onclick = () => Fermat.learn();
   $('learnb').onclick = () => {
@@ -1228,6 +1265,12 @@ const App = (() => {
   return {
     begin,
     clearChats,
+    swap,
+    /* for the window that takes the place of this one */
+    resume() {
+      if (lab && !empty()) keep();
+      return $('app').hidden ? null : { menu: menuNow, lab: lab?.id, book: reading && Link.full(), settings: $('settings').open };
+    },
     /* saves the open lab, before a backup is made or restored */
     keep: () => lab && dirty && !empty() && keep(),
     where,

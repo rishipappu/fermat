@@ -1,0 +1,424 @@
+/* What the Reader and the Lab look the same in: the two fonts, dropdowns and tooltips. */
+/* The switch in the top bar (Aa) chooses one font for all of Fermat. Only what is read or written as a document keeps its own:
+   the pages of a book, homework, proofs and code. */
+:root {
+  /* the height of the top bar of a book and of a lab */
+  --top: 56px;
+  /* one set of shadows: a page, a menu, a panel that floats, a dialog, and a small thing over the rail */
+  --sh-page: 0 1px 2px #0003, 0 8px 24px #0002;
+  --sh-menu: 0 10px 30px #0003;
+  --sh-panel: 0 10px 34px #0004;
+  --sh-dialog: 0 24px 70px #0007;
+  --sh-rail: 0 0 0 1px #ffffff26, 0 4px 16px #0005;
+  --serif: 'Newsreader', 'Noto Sans Math', Georgia, serif;
+  --sans: 'Manrope', system-ui, sans-serif;
+  --ui: 'Manrope', 'Noto Sans Math', system-ui, sans-serif;
+}
+:root[data-font='serif'] {
+  --ui: 'Newsreader', 'Noto Sans Math', Georgia, serif;
+}
+/* dropdowns. Closed they look the same everywhere, and where the browser allows it the list does too */
+select {
+  appearance: none;
+  cursor: pointer;
+  min-height: 38px;
+  padding: 0 38px 0 13px;
+  font: 500 15px/1.3 var(--ui);
+  text-overflow: ellipsis;
+  background: var(--panel)
+    url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23877d80' stroke-width='2.2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M6 9l6 6 6-6'/%3E%3C/svg%3E")
+    no-repeat right 11px center/16px;
+  transition:
+    border-color 0.12s,
+    background-color 0.12s;
+}
+select:hover {
+  border-color: var(--accent);
+  background-color: var(--hover);
+}
+@supports (appearance: base-select) {
+  select,
+  ::picker(select) {
+    appearance: base-select;
+  }
+  select {
+    display: inline-flex;
+    align-items: center;
+  }
+  select::picker-icon {
+    display: none;
+  }
+  ::picker(select) {
+    margin-block: 6px;
+    min-width: anchor-size(width);
+    max-width: min(420px, calc(100vw - 16px));
+    max-height: min(420px, 60vh);
+    padding: 5px;
+    border: 1px solid var(--line);
+    border-radius: 11px;
+    background: var(--panel);
+    color: var(--ink);
+    box-shadow: var(--sh-menu);
+    font-family: var(--ui);
+    scrollbar-width: thin;
+  }
+  option {
+    min-height: 38px;
+    padding: 0 14px 0 10px;
+    border-radius: 7px;
+    font-weight: 500;
+  }
+  option:is(:hover, :focus-visible) {
+    background: var(--hover);
+    outline: none;
+  }
+  option + option {
+    margin-top: 3px;
+  }
+  option:checked {
+    color: var(--accent);
+    font-weight: 600;
+  }
+  option::checkmark {
+    color: var(--accent);
+  }
+  optgroup {
+    font: 600 13px/1.3 var(--ui);
+    color: var(--soft);
+    padding-top: 6px;
+  }
+  optgroup option {
+    font-size: 15px;
+    color: var(--ink);
+  }
+}
+option,
+optgroup {
+  background: var(--panel);
+  color: var(--ink);
+}
+/* tooltips */
+#tip {
+  position: fixed;
+  inset: auto;
+  margin: 0;
+  width: max-content;
+  max-width: min(280px, calc(100vw - 16px));
+  padding: 7px 11px;
+  border: 0;
+  border-radius: 8px;
+  background: var(--night);
+  color: #fff;
+  font: 500 13px/1.4 var(--ui);
+  overflow-wrap: anywhere;
+  box-shadow: var(--sh-rail);
+}
+#tip b {
+  display: block;
+  font-size: 14px;
+}
+/* buttons answer to the pointer, and to being pressed */
+button {
+  transition:
+    background-color 0.12s,
+    border-color 0.12s,
+    box-shadow 0.12s,
+    filter 0.12s;
+}
+.pri:hover:enabled,
+#send:hover:enabled,
+#as:hover:enabled {
+  filter: brightness(1.16);
+  box-shadow: 0 2px 8px #0003;
+}
+.pri:active:enabled {
+  filter: brightness(0.94);
+  box-shadow: none;
+}
+.calm button {
+  transition: none;
+}
+@media (prefers-reduced-motion: reduce) {
+  button {
+    transition: none;
+  }
+}
+/* the switch between a book and a lab. It is in the same place in both, so only what is under it changes */
+#bar .rl {
+  display: flex;
+  flex: none;
+  gap: 3px;
+  margin-right: 4px;
+  padding: 3px;
+  border-radius: 11px;
+  background: var(--hover);
+}
+#bar .rl[hidden] {
+  display: none;
+}
+#bar .rl button {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  height: 30px;
+  min-height: 0;
+  min-width: 0;
+  padding: 0 11px 0 9px;
+  border: 0;
+  border-radius: 8px;
+  color: var(--accent);
+  font: 600 15px/1 var(--ui);
+}
+#bar .rl button:hover {
+  background: color-mix(in srgb, var(--btn) 14%, transparent);
+}
+#bar .rl button[aria-pressed='true'] {
+  background: var(--btn);
+  color: #fff;
+  cursor: default;
+}
+#bar .rl svg {
+  width: 18px;
+  height: 18px;
+  flex: none;
+}
+@media (max-width: 1180px) {
+  #bar .rl button {
+    padding: 0 8px;
+  }
+  #bar .rl span {
+    display: none;
+  }
+}
+/* the right end of a top bar: the button of the menu, and the window's own buttons in the corner */
+.tools {
+  display: flex;
+  align-items: center;
+  align-self: stretch;
+  flex: none;
+  height: var(--top);
+}
+:is(#bar, #nt) .tools .more {
+  position: relative;
+  display: grid;
+  place-items: center;
+  width: 40px;
+  min-width: 0;
+  height: 36px;
+  padding: 0;
+  border-radius: 8px;
+  color: inherit;
+}
+.more:is(:hover, [aria-expanded='true']) {
+  background: var(--hover);
+}
+:is(#nt, .band) .more:is(:hover, [aria-expanded='true']) {
+  background: #ffffff24 !important;
+}
+.more svg {
+  width: 20px;
+  height: 20px;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 1.8;
+  stroke-linecap: round;
+}
+/* the connection, and beside it whether a new version is ready */
+.more i {
+  position: absolute;
+  right: 5px;
+  bottom: 5px;
+}
+:is(.more, .net) i {
+  display: block;
+  width: 9px;
+  height: 9px;
+  border-radius: 50%;
+  background: #2f9e6b;
+  box-shadow: 0 0 0 2px var(--under, var(--panel));
+}
+:is(#nt, .band) {
+  --under: var(--rail);
+}
+.offline :is(.more, .net) i {
+  border: 2px solid var(--bad, #d9534f);
+  background: var(--under, var(--panel));
+}
+.offline :is(#nt, .band) .more i {
+  border-color: #fff;
+}
+.more.new::after {
+  content: '';
+  position: absolute;
+  top: 5px;
+  right: 5px;
+  width: 9px;
+  height: 9px;
+  border-radius: 50%;
+  background: #ffc94d;
+  box-shadow: 0 0 0 2px var(--under, var(--panel));
+}
+.wbs {
+  display: none;
+  align-self: stretch;
+  margin-left: 8px;
+}
+.bare .wbs {
+  display: flex;
+}
+:is(#bar, #nt, #start) .tools .wb {
+  display: grid;
+  place-items: center;
+  width: 46px;
+  min-width: 0;
+  height: 100%;
+  padding: 0;
+  border: 0;
+  border-radius: 0;
+  background: none;
+  color: inherit;
+}
+:is(#bar, #nt, #start) .tools .wb:hover {
+  background: color-mix(in srgb, currentColor 13%, transparent);
+}
+:is(#bar, #nt, #start) .tools .quit:hover {
+  background: #c42b1c;
+  color: #fff;
+}
+.tools .wb:focus-visible {
+  outline-offset: -3px;
+}
+:is(#bar, #nt, #start) .tools .wb svg {
+  width: 12px;
+  height: 12px;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 1.1;
+}
+.filled .wb .big,
+:root:not(.filled) .wb .small {
+  display: none;
+}
+#more {
+  position: fixed;
+  inset: auto;
+  margin: 0;
+  width: 264px;
+  max-width: calc(100vw - 16px);
+  padding: 5px;
+  border: 1px solid var(--line);
+  border-radius: 11px;
+  background: var(--panel);
+  color: var(--ink);
+  box-shadow: var(--sh-menu);
+  font-family: var(--ui);
+}
+#more button {
+  display: flex;
+  align-items: center;
+  gap: 11px;
+  width: 100%;
+  min-height: 40px;
+  padding: 0 11px;
+  border-radius: 7px;
+  text-align: left;
+  font: 500 15px/1.3 var(--ui);
+  color: inherit;
+}
+#more button + button {
+  margin-top: 3px;
+}
+#more button:disabled {
+  opacity: 1;
+  cursor: default;
+}
+#more button:is(:hover, :focus-visible):enabled {
+  background: var(--hover);
+}
+#more hr {
+  margin: 5px 11px;
+  border: 0;
+  border-top: 1px solid var(--line);
+}
+#more .pic {
+  display: grid;
+  place-items: center;
+  flex: none;
+  width: 24px;
+  color: var(--soft);
+  font: 600 17px/1 var(--serif);
+}
+#more svg {
+  width: 20px;
+  height: 20px;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 1.8;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+#more .say {
+  flex: 1;
+}
+#more small {
+  color: var(--soft);
+  font-size: 13px;
+}
+#more .new small {
+  color: var(--accent);
+}
+/* a switch, on or off */
+#more .sw {
+  position: relative;
+  flex: none;
+  width: 34px;
+  height: 20px;
+  border-radius: 10px;
+  background: var(--edge);
+  transition: background-color 0.15s;
+}
+#more .sw::after {
+  content: '';
+  position: absolute;
+  inset: 3px auto 3px 3px;
+  width: 14px;
+  border-radius: 50%;
+  background: #fff;
+  transition: translate 0.15s;
+}
+#more [aria-checked='true'] .sw {
+  background: var(--btn);
+}
+#more [aria-checked='true'] .sw::after {
+  translate: 14px 0;
+}
+.calm #more :is(.sw, .sw::after) {
+  transition: none;
+}
+/* one page of Fermat fades into the other */
+::view-transition-group(root) {
+  animation-duration: 0.22s;
+}
+::view-transition-old(root),
+::view-transition-new(root) {
+  animation-duration: 0.22s;
+  animation-timing-function: ease-out;
+}
+/* there is no title bar to move the window with, so the free parts of the top bar do it */
+.bare :is(#bar, #start::before, #hold) {
+  -webkit-app-region: drag;
+}
+.bare :is(button, input, select, a, .rl, #swap, #cols, #nav, #labbar, dialog, [popover], #near, #toast) {
+  -webkit-app-region: no-drag;
+}
+/* the X that empties a search field */
+input[type='search']::-webkit-search-cancel-button {
+  appearance: none;
+  width: 18px;
+  height: 18px;
+  margin-left: 6px;
+  background: currentColor;
+  mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='2.2' stroke-linecap='round'%3E%3Cpath d='M7 7l10 10M17 7L7 17'/%3E%3C/svg%3E")
+    center / contain no-repeat;
+  cursor: pointer;
+}

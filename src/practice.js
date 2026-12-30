@@ -1,6 +1,6 @@
-/* The window of the tutorial: the app's own pages in a session of their own, without the bridge to the main process. A stand-in
+/* The tutorial, which covers the page in the window of Fermat: the app's own pages in a session of their own, without the bridge to the main process. A stand-in
    for that bridge (app/tutorial/practice.js) is added to both pages, with a sample book, sample homework and prepared answers. */
-const { BrowserWindow, ipcMain, session } = require('electron');
+const { WebContentsView, ipcMain, session } = require('electron');
 const fs = require('node:fs');
 const path = require('node:path');
 const { writeSafely } = require('./store');
@@ -29,14 +29,15 @@ function withTutorial(name, html) {
 
 class Practice {
   /* file: where the finished lessons are kept. onChange: what is on the screen or in front changed */
-  constructor(file, { serve, options, onChange }) {
-    Object.assign(this, { file, serve, options, onChange, window: null, place: 'start', done: [] });
+  constructor(file, { serve, options, onChange, onQuit, onWindow }) {
+    Object.assign(this, { file, serve, options, onChange, view: null, window: null, place: 'start', done: [], isNew: false });
     try {
       this.done = lessons(JSON.parse(fs.readFileSync(file, 'utf8')).done);
     } catch (error) {
-      if (error.code !== 'ENOENT') console.error(`Could not read which lessons are finished: ${error.message}`);
+      if (error.code === 'ENOENT') this.isNew = true;
+      else console.error(`Could not read which lessons are finished: ${error.message}`);
     }
-    const own = (event) => !!this.window && event.sender === this.window.webContents;
+    const own = (event) => !!this.view && event.sender === this.view.webContents;
     ipcMain.on('practice:start', (event) => {
       event.returnValue = own(event) ? this.start : null;
     });
@@ -46,15 +47,18 @@ class Practice {
       this.place = String(name);
       onChange();
     });
-    ipcMain.on('practice:close', (event) => own(event) && this.window.close());
+    ipcMain.on('practice:close', (event) => own(event) && this.close());
+    ipcMain.on('practice:quit', (event) => own(event) && onQuit());
+    ipcMain.on('practice:window', (event, what) => own(event) && onWindow(what));
   }
 
-  get focused() {
-    return !!this.window?.isFocused();
+  get isOpen() {
+    return !!this.view;
   }
 
   finish(done) {
     this.done = lessons(done);
+    this.isNew = false;
     try {
       writeSafely(this.file, JSON.stringify({ done: this.done }));
     } catch (error) {
@@ -62,14 +66,13 @@ class Practice {
     }
   }
 
-  /* start: what the page needs to look like the reader's own window */
-  open(start) {
-    if (this.window) {
-      if (this.window.isMinimized()) this.window.restore();
-      return this.window.focus();
-    }
+  /* start: what the page needs to look like the reader's own. Resolves once the tutorial can be seen */
+  open(window, start) {
+    if (this.view) return this.view.webContents.focus();
     this.start = { ...start, saved: this.done, size: fs.statSync(BOOK).size };
     this.place = 'start';
+    /* it opens by itself only once */
+    if (this.isNew) this.finish(this.done);
     /* in memory only */
     const own = session.fromPartition('practice');
     if (!own.protocol.isProtocolHandled('fermat')) {
@@ -81,28 +84,54 @@ class Practice {
       });
       own.setPermissionRequestHandler((_contents, permission, done) => done(permission === 'clipboard-sanitized-write'));
     }
-    const options = this.options();
-    const window = new BrowserWindow({
-      ...options,
-      title: 'Learn Fermat',
-      webPreferences: { ...options.webPreferences, session: own, preload: path.join(__dirname, 'practice-preload.js') },
+    const { webPreferences, backgroundColor } = this.options();
+    const view = new WebContentsView({
+      webPreferences: { ...webPreferences, session: own, preload: path.join(__dirname, 'practice-preload.js') },
     });
+    this.view = view;
     this.window = window;
-    window.once('ready-to-show', () => window.show());
-    window.webContents.setWindowOpenHandler(() => ({ action: 'deny' }));
-    window.webContents.on('will-frame-navigate', (event) => {
+    view.setBackgroundColor(backgroundColor);
+    view.webContents.setWindowOpenHandler(() => ({ action: 'deny' }));
+    view.webContents.on('will-frame-navigate', (event) => {
       if (event.url !== (event.isMainFrame ? HOME : READER)) event.preventDefault();
     });
-    window.on('focus', this.onChange);
-    window.on('closed', () => {
-      this.window = null;
-      this.onChange();
+    this.fit = () => {
+      const [width, height] = window.getContentSize();
+      view.setBounds({ x: 0, y: 0, width, height });
+    };
+    this.fit();
+    window.on('resize', this.fit);
+    /* the page stays in sight until the tutorial has been drawn */
+    return new Promise((shown) => {
+      const show = () => {
+        clearTimeout(late);
+        if (this.view === view && !window.isDestroyed() && !window.contentView.children.includes(view)) {
+          window.contentView.addChildView(view);
+          view.webContents.focus();
+          this.onChange();
+        }
+        shown();
+      };
+      const late = setTimeout(show, 5000);
+      view.webContents.once('did-finish-load', () => {
+        this.onChange();
+        setTimeout(show, 60);
+      });
+      view.webContents.loadURL(HOME);
     });
-    window.loadURL(HOME);
   }
 
   close() {
-    this.window?.close();
+    const { view, window } = this;
+    if (!view) return;
+    this.view = this.window = null;
+    if (!window.isDestroyed()) {
+      window.off('resize', this.fit);
+      window.contentView.removeChildView(view);
+      window.webContents.focus();
+    }
+    view.webContents.close();
+    this.onChange();
   }
 }
 const lessons = (done) => (Array.isArray(done) ? done.filter((n) => Number.isInteger(n) && n >= 0 && n < 100) : []);

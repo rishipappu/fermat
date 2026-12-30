@@ -13,6 +13,7 @@
     <link rel="stylesheet" href="vendor/katex/katex.min.css" />
     <script src="early.js"></script>
     <link rel="stylesheet" href="themes.css" />
+    <link rel="stylesheet" href="shared.css" />
     <link rel="stylesheet" href="style.css" />
   </head>
   <body>
@@ -84,18 +85,8 @@
       </section>
       <section id="np" hidden aria-label="Notes">
         <div id="nt">
-          <button id="nbk">Back to library</button
-          ><button class="th">
-            <svg viewBox="0 0 24 24" aria-hidden="true">
-              <path class="moon" d="M20 14.500A8 8 0 0 1 9.500 4 8 8 0 1 0 20 14.500z" />
-              <g class="sun">
-                <circle cx="12" cy="12" r="4" />
-                <path
-                  d="M12 3v2M12 19v2M3 12h2M19 12h2M5.600 5.600l1.500 1.500M16.900 16.900l1.500 1.500M18.400 5.600l-1.500 1.500M7.100 16.900l-1.500 1.500"
-                />
-              </g>
-            </svg></button
-          ><button class="net"><i></i></button>
+          <button id="nbk">Back to library</button>
+          <div class="tools" data-menu></div>
           <div id="nd"></div>
         </div>
         <div id="nh">
@@ -147,13 +138,21 @@
         <button id="menu" aria-label="Show or hide contents">
           <svg viewBox="0 0 24 24"><path d="M4 6h16M4 12h10M4 18h13" /></svg>
         </button>
+        <div id="rl" class="rl" role="group" aria-label="Reader or Lab">
+          <button aria-pressed="true" title="You are in the Reader">
+            <svg viewBox="0 0 24 24" aria-hidden="true">
+              <path
+                d="M12 6.500C10 5 7 4.500 3.500 4.500v13.500c3.500 0 6.500.5 8.500 2 2-1.500 5-2 8.500-2V4.500C17 4.500 14 5 12 6.500zM12 6.500V20"
+              /></svg
+            ><span>Reader</span></button
+          ><button id="tolab" title="Go to the Lab">
+            <svg viewBox="0 0 24 24" aria-hidden="true">
+              <path d="M9 3h6M10 3v6l-5.500 9.500A1.700 1.700 0 0 0 6 21h12a1.700 1.700 0 0 0 1.500-2.500L14 9V3M7.500 15h9" /></svg
+            ><span>Lab</span>
+          </button>
+        </div>
         <button id="lbar">
           <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M15 5l-7 7 7 7" /></svg>Library
-        </button>
-        <button id="tolab" hidden>
-          <svg viewBox="0 0 24 24" aria-hidden="true">
-            <path d="M9 3h6M10 3v6l-5.500 9.500a1.700 1.700 0 0 0 1.500 2.500h12a1.700 1.700 0 0 0 1.500-2.500L14 9V3M7.500 15h9" /></svg
-          ><span>Lab</span>
         </button>
         <div id="bk">
           <img id="bc" alt="" hidden />
@@ -184,27 +183,10 @@
             <svg viewBox="0 0 24 24"><path d="M6 12h12M12 6v12" /></svg>
           </button>
         </div>
-        <button id="ff2" class="aa">Aa</button
-        ><button class="th">
-          <svg viewBox="0 0 24 24" aria-hidden="true">
-            <path class="moon" d="M20 14.500A8 8 0 0 1 9.500 4 8 8 0 1 0 20 14.500z" />
-            <g class="sun">
-              <circle cx="12" cy="12" r="4" />
-              <path
-                d="M12 3v2M12 19v2M3 12h2M19 12h2M5.600 5.600l1.500 1.500M16.900 16.900l1.500 1.500M18.400 5.600l-1.500 1.500M7.100 16.900l-1.500 1.500"
-              />
-            </g>
-          </svg></button
-        ><button class="set" aria-label="Settings" title="Settings">
-          <svg viewBox="0 0 24 24" aria-hidden="true">
-            <path d="M4 7h9M19 7h1M4 17h1M11 17h9" />
-            <circle cx="16" cy="7" r="2.6" />
-            <circle cx="8" cy="17" r="2.6" />
-          </svg></button
-        ><button class="net"><i></i></button>
         <button id="mbtn" aria-label="Open margin notes">
           <svg viewBox="0 0 24 24"><path d="M5 5h14v11H10l-5 4z" /></svg>
         </button>
+        <div class="tools" data-menu></div>
       </header>
       <div id="view" role="main" tabindex="0" aria-label="Book pages"></div>
       <div id="keys" role="application" tabindex="0" aria-label="Select an area" aria-describedby="kh" hidden>

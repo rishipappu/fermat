@@ -5,7 +5,7 @@ document.body.insertAdjacentHTML(
     <form method="dialog" id="setf">
       <div class="top">
         <h2 id="sth">Settings</h2>
-        <button class="x x0" value="close" aria-label="Close settings" title="Close">
+        <button class="x0" value="close" aria-label="Close settings" title="Close">
           <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18" /></svg>
         </button>
       </div>
@@ -36,6 +36,16 @@ document.body.insertAdjacentHTML(
             <option value="reader">Open the Reader</option>
             <option value="lab">Open the Lab</option>
           </select>
+          <label for="s-display">Display</label
+          ><select id="s-display" data-pref="display" aria-describedby="s-displayn">
+            <option value="borderless">Borderless windowed</option>
+            <option value="windowed">Windowed</option>
+            <option value="fullscreen">Fullscreen</option>
+          </select>
+          <p class="tip" id="s-displayn">
+            Borderless has no title bar, so drag the top bar to move the window and its edges to resize it. Fullscreen also covers the
+            taskbar.
+          </p>
           <label for="s-text">Size of text and buttons</label
           ><select id="s-text" data-pref="text" aria-describedby="s-textn">
             <option value="0.9">Small</option>
@@ -47,7 +57,7 @@ document.body.insertAdjacentHTML(
           <p class="tip" id="s-textn">For menus, chats and the rest of the app. The pages of a book have their own zoom.</p>
           <label class="ck"><input type="checkbox" data-pref="calm" aria-describedby="s-calmn" /> Reduce motion</label>
           <p class="tip" id="s-calmn">
-            Turns off animations, such as the sliding Reader and Lab switcher. They are also off if your device asks for that.
+            Turns off animations, such as the fade between the Reader and the Lab. They are also off if your device asks for that.
           </p>
           <fieldset id="themes">
             <legend>Themes</legend>

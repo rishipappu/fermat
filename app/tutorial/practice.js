@@ -271,10 +271,13 @@ Now draw. Each new edge either leads to a new dot, or joins two old dots and cut
     savePDF: async () => '',
     openKeyPage: nothing,
     gpu: async () => gpu,
+    resume: async () => null,
     place: Practice.place,
     onCommand: Practice.onCommand,
-    /* the ? button */
-    learn: () => Tutorial.learn(),
+    /* Learn Fermat, in the menu at the top right */
+    learn: () => (globalThis.Tutorial ?? parent.Tutorial).learn(),
+    quit: () => (globalThis.Practice ?? parent.Practice).quit(),
+    window: { act: (what) => (globalThis.Practice ?? parent.Practice).act(what), onState: Practice.onState },
     learned: saved,
   };
 }

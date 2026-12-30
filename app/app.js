@@ -447,7 +447,7 @@
   /* pages */
   const cx = document.createElement('canvas').getContext('2d');
   const layer = (L, ar) => {
-    cx.font = '100px "STIX Two Text",Georgia,serif';
+    cx.font = '100px "Newsreader",Georgia,serif';
     return (
       '<div class="tl">' +
       L.map((l, i) => {
@@ -2161,7 +2161,7 @@ Open section: ${t ? t[1] : ''}. Open page: ${label(n.page)}.
   $('zo').onclick = () => zoom(st.z - 0.1);
 
   /* opening a book */
-  const fonts = Promise.race([document.fonts.load('100px "STIX Two Text"'), new Promise((r) => setTimeout(r, 1200))]).catch(() => {});
+  const fonts = Promise.race([document.fonts.load('100px "Newsreader"'), new Promise((r) => setTimeout(r, 1200))]).catch(() => {});
   let opening = 0;
   const still = (on) =>
     ['nav', 'find', 'toc', 'margin'].forEach((i) => {
@@ -2349,24 +2349,11 @@ Open section: ${t ? t[1] : ''}. Open page: ${label(n.page)}.
     $('lib').hidden = false;
     Lib.refresh();
   }
-  /* the font choice covers the contents and chat columns only */
+  /* one font for all of Fermat, except the pages of the book */
   function setFont(v) {
     document.documentElement.dataset.font = v;
     store.set('font', v);
-    document.querySelectorAll('.aa').forEach((b) => {
-      const t = 'Use a ' + (v === 'serif' ? 'sans-serif' : 'serif') + ' font in the contents and chat columns';
-      b.title = t;
-      b.setAttribute('aria-label', t);
-    });
   }
-  Theme.onchange = () => {
-    const t = Theme.now() === 'dark' ? 'Switch to light mode' : 'Switch to dark mode';
-    document.querySelectorAll('.th').forEach((b) => {
-      b.title = t;
-      b.setAttribute('aria-label', t);
-    });
-  };
-  Theme.onchange();
   document.querySelectorAll('.th').forEach((b) => {
     b.onclick = () => Theme.set(Theme.now() === 'dark' ? 'light' : 'dark');
   });
@@ -2379,21 +2366,9 @@ Open section: ${t ? t[1] : ''}. Open page: ${label(n.page)}.
     const on = online(),
       real = navigator.onLine;
     document.documentElement.classList.toggle('offline', !on);
-    document.querySelectorAll('.net').forEach((b) => {
-      b.title = on
-        ? `${real ? 'Online' : 'No internet connection, but Fermat can still answer'}\nClick to switch to the offline view`
-        : real || AI.offline()
-          ? 'Offline\nClick to go back online'
-          : 'Offline\nNo internet connection';
-      b.setAttribute(
-        'aria-label',
-        on
-          ? `${real ? 'Online' : 'No internet connection, but Fermat can still answer'}. Switch to the offline view`
-          : real || AI.offline()
-            ? 'Offline. Go back online'
-            : 'Offline. No internet connection',
-      );
-    });
+    /* what a press does, where one does something */
+    const can = on ? 'Go offline' : real || AI.offline() ? 'Go online' : '';
+    Topbar.net(on ? (real ? 'Online' : 'No internet') : 'Offline', can, !!can);
     $('cols').querySelector('[data-c=ask] span').textContent = on ? 'Ask' : 'Notes';
     if (!on) {
       area(false);
@@ -2413,16 +2388,17 @@ Open section: ${t ? t[1] : ''}. Open page: ${label(n.page)}.
   addEventListener('offline', net);
   $('lbtn').onclick = $('lbar').onclick = showLib;
   net();
+  Win.start(() => !$('lib').hidden && $('np').hidden);
   freshLabs();
   addEventListener('focus', freshLabs);
   if (LabLink) {
     LabLink.onChange = freshLabs;
     /* a lab that is open behind the book is one press away */
     LabLink.onBehind = (title) => {
-      $('tolab').hidden = !title;
-      $('tolab').title = `Back to ${title}`;
+      $('tolab').title = title ? `Back to ${title}` : 'Go to the Lab';
     };
     $('tolab').onclick = () => LabLink.back();
+    $('tutb').onclick = () => LabLink.learn();
   }
   later(() => libs().then(() => Lib.refresh()));
   /* a book's file has a new name, so what was saved for it goes along */
@@ -2467,11 +2443,12 @@ Open section: ${t ? t[1] : ''}. Open page: ${label(n.page)}.
   Settings.onchange = net;
   /* menu commands from the main process */
   /* the book that was open when Fermat closed, if the settings ask for that */
-  if (Prefs.get('reopen') && st.open)
-    Lib.ready().then(() => {
-      const it = Lib.find(st.open);
-      if (it && !book && !opening && !$('lib').hidden) openBook(it);
-    });
+  const reopen = () => {
+    const it = st.open && Lib.find(st.open);
+    if (it && !book && !opening && !$('lib').hidden) openBook(it);
+  };
+  LabLink.reopen = reopen;
+  if (Prefs.get('reopen')) Lib.ready().then(reopen);
   LabLink.onCommand((c) => {
     if (c === 'settings') Settings.open();
     else if (c === 'add') {

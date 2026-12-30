@@ -12,7 +12,7 @@
   --railtext: #fbe3e8;
   --railon: #fde3e8;
   --railonsoft: #7a3044;
-  --blue: #8c1a3a;
+  --accent: #8c1a3a;
   --btn: #8c1a3a;
   --edge: #93727c;
   --hover: #f8edef;
@@ -39,7 +39,7 @@
   --railtext: #fbe3e8;
   --railon: #fde3e8;
   --railonsoft: #7a3044;
-  --blue: #f5a6b8;
+  --accent: #f5a6b8;
   --btn: #a52a4c;
   --edge: #977480;
   --hover: #38242b;
@@ -66,7 +66,7 @@
   --railtext: #f8e6de;
   --railon: #fae6dd;
   --railonsoft: #743b1f;
-  --blue: #7f3500;
+  --accent: #7f3500;
   --btn: #7f3500;
   --edge: #90766b;
   --hover: #f7eeeb;
@@ -93,7 +93,7 @@
   --railtext: #f8e6de;
   --railon: #fae6dd;
   --railonsoft: #743b1f;
-  --blue: #edb094;
+  --accent: #edb094;
   --btn: #9a4100;
   --edge: #95786d;
   --hover: #372620;
@@ -120,7 +120,7 @@
   --railtext: #ebecdb;
   --railon: #ebecdb;
   --railonsoft: #50500e;
-  --blue: #505300;
+  --accent: #505300;
   --btn: #505300;
   --edge: #7e7e66;
   --hover: #f0f1ea;
@@ -147,7 +147,7 @@
   --railtext: #ebecdb;
   --railon: #ebecdb;
   --railonsoft: #50500e;
-  --blue: #c3c58b;
+  --accent: #c3c58b;
   --btn: #626500;
   --edge: #828167;
   --hover: #2c2c1d;
@@ -174,7 +174,7 @@
   --railtext: #e1eee2;
   --railon: #e0efe2;
   --railonsoft: #265933;
-  --blue: #005f2d;
+  --accent: #005f2d;
   --btn: #005f2d;
   --edge: #6f8271;
   --hover: #ecf2ed;
@@ -201,7 +201,7 @@
   --railtext: #e1eee2;
   --railon: #e0efe2;
   --railonsoft: #265933;
-  --blue: #9dcea6;
+  --accent: #9dcea6;
   --btn: #067338;
   --edge: #718672;
   --hover: #222e23;
@@ -228,7 +228,7 @@
   --railtext: #dcefed;
   --railon: #dbf0ee;
   --railonsoft: #005958;
-  --blue: #035a5a;
+  --accent: #035a5a;
   --btn: #035a5a;
   --edge: #678381;
   --hover: #eaf2f2;
@@ -255,7 +255,7 @@
   --railtext: #dcefed;
   --railon: #dbf0ee;
   --railonsoft: #005958;
-  --blue: #88cfcc;
+  --accent: #88cfcc;
   --btn: #006e6e;
   --edge: #688684;
   --hover: #1c2f2d;
@@ -282,7 +282,7 @@
   --railtext: #deecfc;
   --railon: #ddecfe;
   --railonsoft: #1c4e84;
-  --blue: #004c98;
+  --accent: #004c98;
   --btn: #004c98;
   --edge: #697f96;
   --hover: #ebf1f8;
@@ -309,7 +309,7 @@
   --railtext: #deecfc;
   --railon: #ddecfe;
   --railonsoft: #1c4e84;
-  --blue: #93c4fc;
+  --accent: #93c4fc;
   --btn: #005eb5;
   --edge: #6a829b;
   --hover: #1e2c3a;
@@ -336,7 +336,7 @@
   --railtext: #ece7fb;
   --railon: #ece7fc;
   --railonsoft: #543e7e;
-  --blue: #5c3391;
+  --accent: #5c3391;
   --btn: #5c3391;
   --edge: #7e7894;
   --hover: #f1eff8;
@@ -363,7 +363,7 @@
   --railtext: #ece7fb;
   --railon: #ece7fc;
   --railonsoft: #543e7e;
-  --blue: #c6b3f6;
+  --accent: #c6b3f6;
   --btn: #6e44ab;
   --edge: #807a99;
   --hover: #2c2839;
@@ -390,7 +390,7 @@
   --railtext: #e9eaec;
   --railon: #e9ebed;
   --railonsoft: #494d54;
-  --blue: #484e58;
+  --accent: #484e58;
   --btn: #484e58;
   --edge: #7a7d80;
   --hover: #eff0f1;
@@ -417,7 +417,7 @@
   --railtext: #e9eaec;
   --railon: #e9ebed;
   --railonsoft: #494d54;
-  --blue: #bbc0c7;
+  --accent: #bbc0c7;
   --btn: #59606b;
   --edge: #7d7f83;
   --hover: #292b2d;

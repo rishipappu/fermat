@@ -1,18 +1,18 @@
 @font-face {
-  font-family: 'Instrument Sans';
+  font-family: 'Manrope';
   font-weight: 400 700;
   font-display: swap;
-  src: url(fonts/instrument-sans-latin-wght-normal.woff2) format('woff2');
+  src: url(fonts/manrope-latin-wght-normal.woff2) format('woff2');
 }
 @font-face {
-  font-family: 'STIX Two Text';
+  font-family: 'Newsreader';
   font-weight: 400 700;
   font-display: swap;
-  src: url(fonts/stix-two-text-latin-wght-normal.woff2) format('woff2');
+  src: url(fonts/newsreader-latin-wght-normal.woff2) format('woff2');
 }
 :root {
   --rail: #641329;
-  --deep: #3f0b1a;
+  --foot: #3f0b1a;
   --button: #8c1a3a;
   --gold: #ffe08a;
   --ink: #26111a;
@@ -20,17 +20,63 @@
   --pale: #fbe6ea;
   --desk: #e8dfe1;
   --line: #dfcfd3;
-  --serif: 'STIX Two Text', Georgia, serif;
+  --serif: 'Newsreader', Georgia, serif;
+  --page: #fff;
+  --tint: #f8edef;
+  --text: #54363f;
+  --edge: #93727c;
+  --link: #8c1a3a;
+  --over: #641329;
+  --focus: #c8325c;
+  color-scheme: light;
+}
+:root[data-mode='dark'] {
+  --rail: #3f0b1a;
+  --foot: #2a0812;
+  --button: #a52a4c;
+  --ink: #f6eaed;
+  --soft: #c5a7af;
+  --desk: #2a1b20;
+  --line: #47303a;
+  --page: #1b1114;
+  --tint: #2a1b20;
+  --text: #dcc6cc;
+  --edge: #977480;
+  --link: #f5a6b8;
+  --over: #bd3a5e;
+  --focus: #f08aa2;
+  color-scheme: dark;
+}
+/* the button that switches between them */
+.look {
+  display: grid;
+  place-items: center;
+  width: 44px;
+  height: 44px;
+  margin-right: -12px;
+  border-radius: 10px;
+  background: none;
+  color: #fff;
+}
+.look:hover {
+  background: #ffffff24;
+}
+.look svg {
+  stroke-width: 1.9;
+}
+[data-mode='light'] .sun,
+[data-mode='dark'] .moon {
+  display: none;
 }
 * {
   box-sizing: border-box;
 }
 body {
   margin: 0;
-  background: #fff;
+  background: var(--page);
   color: var(--ink);
   font:
-    17px/1.55 'Instrument Sans',
+    17px/1.55 'Manrope',
     system-ui,
     sans-serif;
 }
@@ -53,11 +99,11 @@ svg {
   stroke-linejoin: round;
 }
 a {
-  color: var(--button);
+  color: var(--link);
   text-underline-offset: 4px;
 }
 :focus-visible {
-  outline: 3px solid #c8325c;
+  outline: 3px solid var(--focus);
   outline-offset: 3px;
 }
 header :focus-visible,
@@ -119,11 +165,11 @@ footer {
   text-decoration: none;
 }
 .button:hover {
-  background: var(--rail);
+  background: var(--over);
 }
 .button.gold {
   background: var(--gold);
-  color: var(--deep);
+  color: #3f0b1a;
   font-size: 18px;
 }
 .button.gold:hover {
@@ -149,6 +195,7 @@ nav {
 nav > div {
   display: flex;
   flex-wrap: wrap;
+  align-items: center;
   gap: 0 18px;
 }
 nav > div a {
@@ -191,14 +238,14 @@ nav a:hover {
 }
 .shot {
   padding-inline: clamp(12px, 5vw, 72px);
-  background: linear-gradient(var(--rail) 46%, #fff 46%);
+  background: linear-gradient(var(--rail) 46%, var(--page) 46%);
 }
 .frame {
   overflow: hidden;
   border-radius: 12px;
   background: #24171b;
   box-shadow:
-    0 0 0 1px #26111a29,
+    0 0 0 1px color-mix(in srgb, var(--edge) 40%, transparent),
     0 24px 60px #3f0b1a52;
 }
 /* on a phone, show the page and the answer at a size that can be read */
@@ -220,7 +267,7 @@ nav a:hover {
 }
 button {
   border: 0;
-  background: #fff;
+  background: var(--page);
   color: var(--ink);
   font: inherit;
   cursor: pointer;
@@ -232,7 +279,7 @@ button {
 #modes {
   display: flex;
   overflow: hidden;
-  border: 1px solid #93727c;
+  border: 1px solid var(--edge);
   border-radius: 10px;
 }
 #modes button {
@@ -296,7 +343,7 @@ button {
   display: grid;
   grid-template-columns: repeat(auto-fit, minmax(min(230px, 100%), 1fr));
   gap: 0 40px;
-  border-top: 2px solid var(--rail);
+  border-top: 2px solid var(--link);
 }
 .facts > div {
   padding: 24px 0 8px;
@@ -306,13 +353,13 @@ button {
   font-size: 18px;
 }
 .facts p {
-  color: #54363f;
+  color: var(--text);
 }
 
 /* the Lab */
 #lab {
   padding-block: clamp(56px, 7vw, 96px);
-  background: #f8edef;
+  background: var(--tint);
 }
 #lab .wrap {
   display: grid;
@@ -340,7 +387,7 @@ button {
 /* API keys */
 #key {
   padding-block: clamp(56px, 7vw, 96px);
-  background: var(--deep);
+  background: var(--foot);
   color: var(--pale);
 }
 #key .halves {
@@ -400,13 +447,13 @@ button {
 }
 #systems button {
   padding: 26px;
-  border: 2px solid #93727c;
+  border: 2px solid var(--edge);
   border-radius: 14px;
   font-size: 16px;
   text-align: left;
 }
 #systems button:hover {
-  border-color: var(--button);
+  border-color: var(--link);
 }
 #systems [aria-pressed='true'] {
   border-color: var(--button);
@@ -420,7 +467,7 @@ button {
 .install {
   padding: clamp(22px, 3vw, 36px);
   border-radius: 14px;
-  background: #f8edef;
+  background: var(--tint);
 }
 .install .get {
   gap: 12px;

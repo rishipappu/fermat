@@ -2,7 +2,7 @@ const { after, before, test } = require('node:test');
 const assert = require('node:assert/strict');
 const fs = require('node:fs/promises');
 const path = require('node:path');
-const { fakeServer, launch, reader, tempDir } = require('./helpers');
+const { fakeServer, launch, more, reader, tempDir } = require('./helpers');
 
 let data, server, run;
 const replies = [];
@@ -51,7 +51,7 @@ const openLab = async (title) => {
   await run.page.waitForFunction(() => App.lab);
 };
 const settings = async (part) => {
-  await run.page.click('#set');
+  await more(run.page, 'set');
   await run.page.click(`[data-part=${part}]`);
 };
 const done = () => run.page.click('#settings [value=ok]');
@@ -66,6 +66,11 @@ test('asks what to open the first time, and moves between the Reader and the Lab
   await page.click('#swap [data-m=labs]');
   await page.waitForSelector('.bk');
   assert.equal(await page.locator('.bk').count(), 3);
+  const [one, two] = await page
+    .locator('.bk')
+    .filter({ hasNotText: 'Homework 3' })
+    .evaluateAll((all) => all.map((x) => x.getBoundingClientRect().toJSON()));
+  assert.ok(two.top - one.bottom >= 2.9, 'rows keep a gap');
   await restart(null);
   page = run.page;
   /* the Lab was used last */
@@ -401,6 +406,189 @@ test('draws the same model with a graphics card', async (t) => {
   const apart = without.reduce((sum, v, i) => sum + Math.abs(v - withCard[i]), 0) / without.length;
   assert.ok(without.some((v) => v < 100));
   assert.ok(apart < 6, `the pictures differ by ${apart}`);
+});
+
+test('adds a matrix of any size to a 2D or 3D graph, and calculates with it', async () => {
+  const { page } = run;
+  const rows = (exprs) =>
+    page.evaluate((exprs) => {
+      const m = { view: '2d', vars: {}, exprs: exprs.map((latex) => ({ latex })) };
+      return Rows.of(m).map((k) => k.bad || (k.type === 'matrix' ? k.M.at({}) : Number(Rows.value(k, m))));
+    }, exprs);
+  const [A, B] = ['A=\\begin{bmatrix}2&1\\\\1&3\\end{bmatrix}', 'B=\\begin{bmatrix}1&2&3\\\\4&5&6\\end{bmatrix}'];
+  const got = await rows([A, B, 'AB', 'B^T', '\\det A', '2A-A', 'BA']);
+  assert.deepEqual(got.slice(2, 6), [
+    [
+      [6, 9, 12],
+      [13, 17, 21],
+    ],
+    [
+      [1, 4],
+      [2, 5],
+      [3, 6],
+    ],
+    5,
+    [
+      [2, 1],
+      [1, 3],
+    ],
+  ]);
+  assert.match(got[6], /3|column/);
+  for (const view of ['2d', '3d']) {
+    await model(view, []);
+    await page.click('[data-t=plus]');
+    await page.locator('#menu button', { hasText: 'Matrix' }).click();
+    await page.click('[data-at="2,3"]');
+    const last = () => page.evaluate(() => Matrix.only(Model.cur().exprs.at(-1).latex));
+    assert.deepEqual([(await last()).r, (await last()).c], [2, 3]);
+    await page.click('[aria-label="Add a row"]');
+    assert.deepEqual([(await last()).r, (await last()).c], [3, 3]);
+  }
+});
+
+test('the proof buttons are together, and the whiteboard opens one menu at a time', async () => {
+  const { page } = run;
+  await page.click('#add');
+  await page.click('.tiles [data-t=proof]');
+  for (const id of ['pah', 'pac']) assert.ok(await page.locator(`#pbs #${id}`).isVisible());
+  const tops = await page.evaluate(() => ['#pah', '#pac'].map((id) => document.querySelector(id).offsetTop));
+  assert.equal(tops[0], tops[1]);
+  await page.click('#add');
+  await page.click('.tiles [data-t=plan]');
+  const open = () =>
+    page.evaluate(() => [!document.querySelector('#bsug').hidden, document.querySelector('#menu').matches(':popover-open')]);
+  await page.click('[data-a=ideas]');
+  assert.deepEqual(await open(), [true, false]);
+  await page.click('[data-a=more]');
+  assert.deepEqual(await open(), [false, true]);
+  await page.click('[data-a=ideas]');
+  assert.deepEqual(await open(), [true, false]);
+});
+
+test('the labs page names the kind of tab only when there is one', async () => {
+  const { page } = run;
+  const row = async () => {
+    await page.click('#back');
+    return page.locator('.bk', { has: page.locator('.bt', { hasText: 'Tabs here' }) }).innerText();
+  };
+  await page.click('#back');
+  await page.click('#new');
+  await page.fill('#lt0', 'Tabs here');
+  await page.click('#dlg .pri');
+  await page.click('.tiles [data-t="2d"]');
+  await page.click('[data-graph]');
+  const one = await row();
+  assert.match(one, /2D/);
+  assert.doesNotMatch(one, /\d tab/);
+  await openLab('Tabs here');
+  await page.click('#add');
+  await page.click('.tiles [data-t=proof]');
+  const two = await row();
+  assert.match(two, /2 tabs/);
+  assert.doesNotMatch(two, /2D|proof/i);
+});
+
+test('one font button changes the Reader and the Lab, and the top bar has the same tooltips', async () => {
+  const { page } = run;
+  await page.click('#swap [data-m=books]');
+  const book = await reader(page);
+  const fonts = async () => [
+    await page.evaluate(() => getComputedStyle(document.body).fontFamily.split(',')[0]),
+    await book.evaluate(() => getComputedStyle(document.body).fontFamily.split(',')[0]),
+  ];
+  const before = await fonts();
+  assert.equal(before[0], before[1]);
+  await more(page, 'aa');
+  /* the Reader is a page of its own, and hears of it a moment later */
+  await book.waitForFunction((old) => getComputedStyle(document.body).fontFamily.split(',')[0] !== old, before[1], { timeout: 3000 });
+  const after = await fonts();
+  assert.equal(after[0], after[1]);
+  assert.notEqual(after[0], before[0]);
+  assert.ok([before[0], after[0]].some((f) => /Manrope/.test(f)));
+  await more(page, 'aa');
+  const x = page.locator('.quit:visible');
+  await x.hover();
+  await page.waitForSelector('#tip:popover-open >> text=Close Fermat');
+  assert.equal(await x.getAttribute('title'), null);
+});
+
+test('the window buttons work, and are only there without a title bar', async () => {
+  const { page } = run;
+  /* a test machine may have nothing that can maximize a window, so the window only notes what it was asked */
+  await run.app.evaluate(({ BrowserWindow }) => {
+    const [win] = BrowserWindow.getAllWindows();
+    let full = false;
+    globalThis.asked = [];
+    win.isMaximized = () => full;
+    win.minimize = () => globalThis.asked.push('minimize');
+    win.maximize = () => (globalThis.asked.push('maximize'), (full = true), win.emit('maximize'));
+    win.unmaximize = () => (globalThis.asked.push('restore'), (full = false), win.emit('unmaximize'));
+  });
+  await page.locator('.wb.min:visible').click();
+  await page.locator('.wb.max:visible').click();
+  await page.waitForSelector('.wb.max[aria-label="Restore"]:visible');
+  await page.locator('.wb.max:visible').click();
+  await page.waitForSelector('.wb.max[aria-label="Maximize"]:visible');
+  assert.deepEqual(await run.app.evaluate(() => globalThis.asked), ['minimize', 'maximize', 'restore']);
+});
+
+test('the menu at the top right works with the keyboard', async () => {
+  const { page } = run;
+  const at = () => page.evaluate(() => document.activeElement.id || document.activeElement.className);
+  await page.locator('#bar .more').press('Enter');
+  assert.equal(await at(), 'aa');
+  await page.keyboard.press('ArrowUp');
+  assert.equal(await at(), 'set');
+  await page.keyboard.press('Escape');
+  assert.equal(await at(), 'more');
+  assert.equal(await page.getAttribute('#bar .more', 'aria-expanded'), 'false');
+});
+
+test('changes how Fermat is displayed, and stays where it was', async () => {
+  const shown = () =>
+    run.app.evaluate(({ BrowserWindow }) =>
+      BrowserWindow.getAllWindows().map((w) => ({ bar: w.getBounds().height > w.getContentBounds().height, full: w.isFullScreen() })),
+    );
+  assert.equal(await run.page.evaluate(() => Prefs.get('display')), 'borderless');
+  assert.deepEqual(await shown(), [{ bar: false, full: false }]);
+  for (const kind of ['windowed', 'borderless']) {
+    await settings('looks');
+    const next = run.app.waitForEvent('window');
+    await run.page.selectOption('#s-display', kind);
+    run.page = await next;
+    await run.page.waitForSelector('#settings[open]');
+    assert.equal(await run.page.inputValue('#s-display'), kind);
+    assert.equal(await run.page.locator('#bar .wb.quit').isVisible(), kind !== 'windowed');
+    assert.equal((await shown()).length, 1);
+    await done();
+  }
+});
+
+test('Escape closes what is open first, then Fermat', async () => {
+  const { page } = run;
+  if (await page.locator('#back').isVisible()) await page.click('#back');
+  await page.locator('#swap [data-m=labs]').click();
+  await page.waitForSelector('.bk');
+  let closed = false;
+  run.app.on('close', () => (closed = true));
+  await page.click('#new');
+  await page.keyboard.press('Escape');
+  await page.waitForSelector('#dlg', { state: 'hidden' });
+  await page.waitForTimeout(1000);
+  assert.equal(closed, false);
+  const end = run.app.waitForEvent('close');
+  await page.keyboard.press('Escape').catch(() => {});
+  await end;
+  await restart(null);
+  /* and so does the X */
+  const over = run.app.waitForEvent('close');
+  await run.page
+    .locator('.quit:visible')
+    .first()
+    .click()
+    .catch(() => {});
+  await over;
+  await restart(null);
 });
 
 test('nothing went wrong on the pages', () => assert.deepEqual(run.errors, []));

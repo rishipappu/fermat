@@ -19,6 +19,7 @@ const LabLink = (() => {
     make: (o) => askFor('newlab', o),
     open: (id) => up('openlab', { lab: id }),
     back: () => up('back'),
+    learn: () => up('learn'),
     onBehind: null,
     settings: (part) => up('settings', { part }),
     onFind: (f) => (find = f),
@@ -51,6 +52,7 @@ const LabLink = (() => {
       }
       up('found', { id: m.id, count });
     },
+    reopen: () => Lib.ready().then(() => api.reopen?.()),
     goto: (m) => Lib.ready().then(() => api.goTo?.(m)),
     library: () => document.getElementById('app').hidden || document.getElementById('lbar').click(),
     add: () => Lib.add(),
@@ -77,7 +79,12 @@ const LabLink = (() => {
     });
     let was = '';
     const tell = () => {
-      const now = { full: !$('app').hidden || !$('np').hidden, veil: !!document.querySelector('dialog[open]') };
+      const { left, width, height } = $('bk').getBoundingClientRect(),
+        now = {
+          full: !$('app').hidden || !$('np').hidden,
+          veil: !!document.querySelector('dialog[open]'),
+          hold: { left, width, height: width && height ? $('bar').offsetHeight : 0 },
+        };
       if (JSON.stringify(now) !== was) up('place', now);
       was = JSON.stringify(now);
     };
@@ -87,6 +94,7 @@ const LabLink = (() => {
     AI.refresh().then(() => Settings.onchange?.());
     Fermat.updates.onStatus(markSettings);
     Fermat.updates.status().then(markSettings);
+    new ResizeObserver(tell).observe($('bk'));
     up('ready');
     tell();
   }

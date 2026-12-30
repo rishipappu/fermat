@@ -188,6 +188,6 @@ const Formula = (() => {
   return {
     names: [...Object.keys(FN), ...Object.keys(CONST), ...Object.keys(LOOP)],
     parse: get,
-    value: (text, env) => (typeof text === 'number' ? text : get(String(text)).run(env)),
+    value: (text, env) => (typeof text === 'number' ? text : get(typeof text === 'function' ? text : String(text)).run(env)),
   };
 })();

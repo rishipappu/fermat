@@ -1,4 +1,12 @@
-/* The docs pages. The colors and fonts come from ../style.css. */
+/* The docs pages. The other colors and the fonts come from ../style.css. */
+:root {
+  --care: #fff4cf;
+  --tag: #fff0bd;
+}
+[data-mode='dark'] {
+  --care: #3d3313;
+  --tag: #51431a;
+}
 .skip {
   position: absolute;
   left: -999px;
@@ -8,7 +16,7 @@
   top: 12px;
   z-index: 1;
   padding: 8px 14px;
-  background: #fff;
+  background: var(--page);
 }
 header a[aria-current] {
   text-decoration: underline;
@@ -36,7 +44,7 @@ header a[aria-current] {
   margin: 0 0 4px 12px;
   color: var(--soft);
   font:
-    600 15px/1.4 'Instrument Sans',
+    600 15px/1.4 'Manrope',
     system-ui,
     sans-serif;
 }
@@ -58,7 +66,7 @@ header a[aria-current] {
 }
 .side a:hover,
 .menu a:hover {
-  background: #f8edef;
+  background: var(--tint);
 }
 .side a[aria-current],
 .menu a[aria-current] {
@@ -92,7 +100,7 @@ main ol {
 }
 main .lead {
   margin-bottom: 26px;
-  color: #54363f;
+  color: var(--text);
   font-size: 20px;
   line-height: 1.5;
 }
@@ -103,7 +111,7 @@ main li {
   margin-bottom: 8px;
 }
 main ol > li::marker {
-  color: var(--button);
+  color: var(--link);
   font-weight: 700;
 }
 figure {
@@ -111,7 +119,7 @@ figure {
   margin: 22px 0 28px;
   border-radius: 12px;
   box-shadow:
-    0 0 0 1px #26111a29,
+    0 0 0 1px color-mix(in srgb, var(--edge) 40%, transparent),
     0 12px 32px #3f0b1a26;
 }
 .scroll {
@@ -131,7 +139,7 @@ td {
   vertical-align: top;
 }
 thead th {
-  border-bottom: 2px solid var(--rail);
+  border-bottom: 2px solid var(--link);
 }
 .fix th {
   width: 44%;
@@ -140,10 +148,10 @@ thead th {
 kbd {
   display: inline-block;
   padding: 1px 7px;
-  border: 1px solid #c9b3b9;
+  border: 1px solid var(--edge);
   border-bottom-width: 2px;
   border-radius: 6px;
-  background: #fff;
+  background: var(--page);
   font:
     500 15px/1.4 ui-monospace,
     Menlo,
@@ -153,17 +161,17 @@ kbd {
 main code {
   padding: 1px 6px;
   border-radius: 5px;
-  background: #f8edef;
+  background: var(--tint);
 }
 main .note,
 main .care,
 main .try {
   padding: 16px 20px;
   border-radius: 12px;
-  background: #f8edef;
+  background: var(--tint);
 }
 main .care {
-  background: #fff4cf;
+  background: var(--care);
 }
 main .try {
   margin-top: 40px;
@@ -171,7 +179,7 @@ main .try {
 .key {
   padding: 2px 9px;
   border-radius: 99px;
-  background: #fff0bd;
+  background: var(--tag);
   font-size: 14px;
   white-space: nowrap;
 }
@@ -190,7 +198,7 @@ main .try {
   text-decoration: none;
 }
 .doors a:hover {
-  background: var(--deep);
+  background: var(--foot);
 }
 .doors b {
   display: block;
@@ -203,13 +211,13 @@ main .try {
 }
 .files a {
   padding: 12px 16px;
-  border: 1px solid #93727c;
+  border: 1px solid var(--edge);
   border-radius: 10px;
   font-weight: 600;
   text-decoration: none;
 }
 .files a:hover {
-  background: #f8edef;
+  background: var(--tint);
 }
 .files small,
 .turn small {
@@ -236,7 +244,7 @@ main .try {
   width: 14px;
   height: 14px;
   margin-right: 10px;
-  border: 2px solid var(--button);
+  border: 2px solid var(--link);
   border-radius: 4px;
   vertical-align: -2px;
 }

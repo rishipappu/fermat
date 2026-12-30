@@ -85,6 +85,25 @@ const Rows = (() => {
         if (defs[k]) twice.add(k);
         else defs[k] = h ? { args: h[2].split(',').map((a) => a.trim()), body: h[3] } : { body: v[2] };
       });
+      /* letters that stand for a matrix, or for something made from one. They are not written into the other rows */
+      const mats = {};
+      for (let more = true; more;) {
+        more = false;
+        for (const [k, d] of Object.entries(defs))
+          if (!d.args && (Matrix.written(d.body) || Matrix.names(d.body).some((c) => c !== k && c in mats)))
+            ((mats[k] = d), delete defs[k], (more = true));
+      }
+      const read = new Map(),
+        find = (k) => {
+          const d = Object.hasOwn(mats, k) && mats[k];
+          if (!d) return null;
+          if (!read.has(k)) {
+            read.set(k, null);
+            read.set(k, Matrix.read(write(d.body, defs), find, deg));
+          }
+          if (!read.get(k)) throw Error('This definition refers to itself');
+          return read.get(k);
+        };
       l = src.map((s, i) => {
         const x = m.exprs[i];
         if (x.note !== undefined) return { type: 'note' };
@@ -92,6 +111,36 @@ const Rows = (() => {
         try {
           const h = HEAD.exec(s),
             v = !h && VAL.exec(s);
+          if (!h && !x.table && (Matrix.written(s) || Matrix.names(s).some((c) => c in mats))) {
+            const own = v && !OWN.includes(v[1]);
+            if (own && twice.has(v[1])) throw Error(`${v[1]} is defined more than once`);
+            const one = Matrix.only(s);
+            /* one column or one row with as many numbers as there are axes is a vector, or a field or a curve */
+            if (
+              one &&
+              !/vmatrix/i.test(one.env) &&
+              ((one.r === dim && one.c === 1) || (one.r === 1 && one.c === dim)) &&
+              !/\\placeholder/.test(s)
+            ) {
+              const full = write(s, Object.fromEntries(Object.entries(defs).filter(([k]) => k !== v?.[1]))),
+                r = Tex.read(full, dim, deg);
+              return { type: 'expr', r, need: r.vars, full, one };
+            }
+            const M = Matrix.read(write(own ? v[2] : s, defs), find, deg);
+            if (M.r === undefined) return { type: 'value', f: M.at, need: M.need };
+            /* its columns are drawn when they are places on the graph */
+            const rs =
+              M.r === dim && M.c <= 12
+                ? Array.from({ length: M.c }, (_, c) => ({
+                    type: 'vector',
+                    comps: Array.from({ length: dim }, (_, r) => (e) => M.at(e)[r][c]),
+                    name: own ? v[1] + (M.c > 1 ? [...String(c + 1)].map((q) => '₀₁₂₃₄₅₆₇₈₉'[q]).join('') : '') : '',
+                    kind: 'Vector',
+                    vars: M.need,
+                  }))
+                : [];
+            return { type: 'matrix', M, one, need: M.need, rs };
+          }
           const num = /^[^=<>]+=([\s\S]+)$/.exec(s);
           if (num && NUM.test(num[1])) {
             const a = Tex.read(s, dim, deg);
@@ -125,10 +174,13 @@ const Rows = (() => {
     }
     return l.map((k) => (k.need?.length ? { ...k, miss: k.need.filter((c) => !(c in env)) } : k));
   }
-  const ready = (k) => k.r && !k.miss?.length;
+  /* what a row draws. A matrix draws each of its columns */
+  const parts = (k) => k.rs ?? (k.r ? [k.r] : []);
+  const ready = (k) => parts(k).length > 0 && !k.miss?.length;
   return {
     of,
     ready,
+    parts,
     value(k, m) {
       try {
         const v = Formula.value(k.f, Object.fromEntries(Object.entries(m.vars || {}).map(([q, x]) => [q, x.v])));
@@ -140,7 +192,10 @@ const Rows = (() => {
     /* the model with only what can be drawn, for fitting the axes */
     drawn: (m) => {
       const l = of(m);
-      return { ...m, exprs: (m.exprs || []).map((x, i) => ({ ...x, latex: l[i].full })).filter((x, i) => ready(l[i]) && !x.hide) };
+      return {
+        ...m,
+        exprs: (m.exprs || []).map((x, i) => ({ ...x, latex: l[i].full, rs: l[i].rs })).filter((x, i) => ready(l[i]) && !x.hide),
+      };
     },
   };
 })();

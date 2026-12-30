@@ -1,6 +1,6 @@
 /* Tooltips in the app's own style, for anything with a title. The title stays on the element until the tooltip
    shows, so assistive technology reads it as usual. A first line ending in a line break is set in bold. */
-{
+(() => {
   const tip = document.createElement('div');
   tip.id = 'tip';
   tip.role = 'tooltip';
@@ -55,10 +55,13 @@
     else timer = setTimeout(hide, 180);
   });
   document.documentElement.addEventListener('pointerleave', hide);
+  /* focus that comes back from a menu or window that closed is not someone asking what the button is */
+  let closed = -1e3;
+  addEventListener('beforetoggle', (e) => e.newState === 'closed' && e.target !== tip && (closed = performance.now()), true);
   addEventListener('focusin', (e) => {
     const el = over(e);
     /* a closing menu gives the focus back while the next one opens, so wait for where it ends up */
-    if (el?.matches(':focus-visible')) setTimeout(() => el === document.activeElement && show(el));
+    if (el?.matches(':focus-visible') && performance.now() - closed > 250) setTimeout(() => el === document.activeElement && show(el));
     else if (on && !on.contains(e.target)) hide();
   });
   addEventListener('focusout', hide);
@@ -75,4 +78,4 @@
     },
     true,
   );
-}
+})();

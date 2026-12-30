@@ -4,12 +4,13 @@ const assert = require('node:assert/strict');
 const fs = require('node:fs/promises');
 const path = require('node:path');
 const { _electron } = require('playwright-core');
-const { enter, makeBook, tempDir } = require('./helpers');
+const { enter, makeBook, settle, tempDir } = require('./helpers');
 
 async function main(program) {
   const data = await tempDir();
   const books = await tempDir();
   await makeBook(path.join(books, 'groups.pdf'), { title: 'Groups First', author: 'Ada Example', topic: 'Groups' });
+  await settle(data);
   const app = await _electron.launch({ executablePath: program, args: [`--user-data-dir=${data}`], timeout: 60000 });
   try {
     const { version, packaged } = await app.evaluate(({ app }) => ({ version: app.getVersion(), packaged: app.isPackaged }));
