@@ -235,9 +235,9 @@
     });
     const how = book.how;
     $('toc').innerHTML = book.making
-      ? `<div class="none" role="status">${book.making === 'read' ? '<span class="sr">Loading contents</span>' : '<span class="spin"></span>This PDF has no contents list. Building one from the book…'}</div><div class="skl" aria-hidden="true">${bars(48, 72, 60, 80, 55, 68, 44, 75, 62)}</div>`
+      ? `<div class="none" role="status">${book.making === 'read' ? '<span class="sr">Loading contents</span>' : '<span class="spin"></span>This PDF has no usable contents list. Building one from the book…'}</div><div class="skl" aria-hidden="true">${bars(48, 72, 60, 80, 55, 68, 44, 75, 62)}</div>`
       : (how
-          ? `<p class="tn">${how === 'pages' ? 'This PDF has no headings Fermat can read, so it is listed by page.' : 'This PDF came without a contents list, so Fermat built this one from the book.'}</p>`
+          ? `<p class="tn">${how === 'pages' ? 'This PDF has no headings Fermat can read, so it is listed by page.' : 'This PDF came without a usable contents list, so Fermat built this one from the book.'}</p>`
           : '') + h;
   }
   /* a PDF without an outline gets one built from its pages, and it is remembered for next time */
@@ -257,7 +257,7 @@
       useToc(b, o);
       const all = outs();
       delete all[b.id];
-      all[b.id] = o;
+      all[b.id] = { ...o, v: Outline.version };
       for (const k of Object.keys(all).slice(0, -30)) delete all[k];
       store.set('outlines', all);
     }
@@ -2293,7 +2293,7 @@ Open section: ${t ? t[1] : ''}. Open page: ${label(n.page)}.
   function lack(b) {
     if (b.toc.length < 3) {
       const o = outs()[b.id];
-      if (o) useToc(b, o);
+      if (o?.v === Outline.version) useToc(b, o);
       else b.making = true;
     }
   }
