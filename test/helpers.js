@@ -282,6 +282,14 @@ async function enter(page, place) {
   return page;
 }
 
+/* chooses something in the menu at the top right of a page: 'aa', 'th', 'net', 'tutb' or 'set' */
+async function more(page, id) {
+  await page.locator('.more:visible').first().click();
+  await page.click(`#${id}`);
+  /* it stays open after a switch */
+  if (await page.locator('#more').isVisible()) await page.keyboard.press('Escape');
+}
+
 /* The Reader is a frame in the page of the Lab. What this returns finds and clicks things in the frame, and has the keyboard,
    the mouse and the window of the page (outer). */
 async function reader(outer) {
@@ -304,4 +312,4 @@ async function reader(outer) {
 
 const tempDir = () => fs.mkdtemp(path.join(os.tmpdir(), 'fermat-test-'));
 
-module.exports = { enter, settle, fakeModel, fakeServer, launch, makeBook, reader, tempDir };
+module.exports = { enter, settle, fakeModel, fakeServer, launch, makeBook, more, reader, tempDir };

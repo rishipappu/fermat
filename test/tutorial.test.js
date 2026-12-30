@@ -2,7 +2,7 @@ const { after, before, test } = require('node:test');
 const assert = require('node:assert/strict');
 const fs = require('node:fs/promises');
 const path = require('node:path');
-const { fakeServer, launch, tempDir } = require('./helpers');
+const { fakeServer, launch, more, tempDir } = require('./helpers');
 
 let data, server, run, learn;
 const problems = [];
@@ -35,7 +35,7 @@ const shown = () =>
   });
 
 test('every step of the tutorial works, over the page in the same window', async () => {
-  await start(() => run.page.click('#tutb'));
+  await start(() => more(run.page, 'tutb'));
   assert.equal(await run.app.evaluate(({ BrowserWindow }) => BrowserWindow.getAllWindows().length), 1);
   const steps = await learn.evaluate(() =>
     Tutorial.LESSONS.flatMap((l) => l.steps.map((s, i) => `${l.title}, ${i + 1} of ${l.steps.length}: ${s.title}`)),
@@ -90,7 +90,7 @@ test('the tutorial leaves the books, labs, notes and token use alone', async () 
 
 test('remembers the finished lessons', async () => {
   await Promise.all([learn.waitForEvent('close'), learn.click('.learn [data-l=close]')]);
-  await start(() => run.page.click('#tutb'));
+  await start(() => more(run.page, 'tutb'));
   await learn.waitForSelector('text=You finished every lesson');
   assert.equal(JSON.parse(await fs.readFile(path.join(data, 'tutorial.json'), 'utf8')).done.length, 11);
 });

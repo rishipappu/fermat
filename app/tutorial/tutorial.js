@@ -218,7 +218,7 @@ const Tutorial = (() => {
       <div class="in"><h2 id="leh" tabindex="-1">Welcome to Fermat</h2>
       <p>Fermat is a place to read math textbooks and work through their problems.</p>
       <p>This tutorial uses the real app and a real textbook that anyone may share, so you can try everything before you add a book of your own. You don’t need an account or a key for it.</p>
-      <p>You can leave at any time and come back to it with the ? button beside Settings. Everything here is for practice, so nothing you do changes your own books, labs or settings.</p>
+      <p>You can leave at any time and come back to it from the menu at the top right. Everything here is for practice, so nothing you do changes your own books, labs or settings.</p>
       <div class="end"><button class="ghost" data-l="close">Skip for now</button><button class="ghost" data-l="list">See the lessons</button><button class="pri" data-l="0" style="margin-left:auto">Start</button></div></div>`;
     dialog.showModal();
     q('.pri', dialog).focus();

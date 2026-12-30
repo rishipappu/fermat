@@ -380,10 +380,13 @@
       ready: library,
       steps: [
         {
-          at: () => $('set'),
+          /* first the button, then the menu that it opens */
+          at: () => ($('more').matches(':popover-open') ? $('more') : document.querySelector('#bar .more')),
           title: 'Open Settings',
-          text: ['Colors, highlights, your books folder and where answers come from are all here.'],
-          turn: 'choose Settings.',
+          text: [
+            'This button has the font, dark mode and your connection. Colors, your folders and where answers come from are in Settings.',
+          ],
+          turn: 'open this menu and choose Settings.',
           side: 'below',
           wait: () => $('settings').open,
           help: () => $('set').click(),
@@ -417,9 +420,9 @@
           after: () => $('settings').close(),
         },
         {
-          at: () => $('tutb'),
+          at: () => document.querySelector('#bar .more'),
           title: 'Come back whenever you like',
-          text: ['Every lesson stays here, and you can take them in any order.'],
+          text: ['Every lesson stays in this menu, under <b>Learn Fermat</b>. You can take them in any order.'],
           side: 'below',
         },
       ],

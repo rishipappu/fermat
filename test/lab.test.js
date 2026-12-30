@@ -2,7 +2,7 @@ const { after, before, test } = require('node:test');
 const assert = require('node:assert/strict');
 const fs = require('node:fs/promises');
 const path = require('node:path');
-const { fakeServer, launch, reader, tempDir } = require('./helpers');
+const { fakeServer, launch, more, reader, tempDir } = require('./helpers');
 
 let data, server, run;
 const replies = [];
@@ -51,7 +51,7 @@ const openLab = async (title) => {
   await run.page.waitForFunction(() => App.lab);
 };
 const settings = async (part) => {
-  await run.page.click('#set');
+  await more(run.page, 'set');
   await run.page.click(`[data-part=${part}]`);
 };
 const done = () => run.page.click('#settings [value=ok]');
@@ -493,19 +493,50 @@ test('one font button changes the Reader and the Lab, and the top bar has the sa
   ];
   const before = await fonts();
   assert.equal(before[0], before[1]);
-  await page.click('#aa');
+  await more(page, 'aa');
   /* the Reader is a page of its own, and hears of it a moment later */
   await book.waitForFunction((old) => getComputedStyle(document.body).fontFamily.split(',')[0] !== old, before[1], { timeout: 3000 });
   const after = await fonts();
   assert.equal(after[0], after[1]);
   assert.notEqual(after[0], before[0]);
   assert.ok([before[0], after[0]].some((f) => /Manrope/.test(f)));
-  await page.click('#aa');
+  await more(page, 'aa');
   const x = page.locator('.quit:visible');
   await x.hover();
-  await page.waitForSelector('#tip:popover-open');
-  assert.equal(await page.textContent('#tip'), 'Close Fermat');
+  await page.waitForSelector('#tip:popover-open >> text=Close Fermat');
   assert.equal(await x.getAttribute('title'), null);
+});
+
+test('the window buttons work, and are only there without a title bar', async () => {
+  const { page } = run;
+  /* a test machine may have nothing that can maximize a window, so the window only notes what it was asked */
+  await run.app.evaluate(({ BrowserWindow }) => {
+    const [win] = BrowserWindow.getAllWindows();
+    let full = false;
+    globalThis.asked = [];
+    win.isMaximized = () => full;
+    win.minimize = () => globalThis.asked.push('minimize');
+    win.maximize = () => (globalThis.asked.push('maximize'), (full = true), win.emit('maximize'));
+    win.unmaximize = () => (globalThis.asked.push('restore'), (full = false), win.emit('unmaximize'));
+  });
+  await page.locator('.wb.min:visible').click();
+  await page.locator('.wb.max:visible').click();
+  await page.waitForSelector('.wb.max[aria-label="Restore"]:visible');
+  await page.locator('.wb.max:visible').click();
+  await page.waitForSelector('.wb.max[aria-label="Maximize"]:visible');
+  assert.deepEqual(await run.app.evaluate(() => globalThis.asked), ['minimize', 'maximize', 'restore']);
+});
+
+test('the menu at the top right works with the keyboard', async () => {
+  const { page } = run;
+  const at = () => page.evaluate(() => document.activeElement.id || document.activeElement.className);
+  await page.locator('#bar .more').press('Enter');
+  assert.equal(await at(), 'aa');
+  await page.keyboard.press('ArrowUp');
+  assert.equal(await at(), 'set');
+  await page.keyboard.press('Escape');
+  assert.equal(await at(), 'more');
+  assert.equal(await page.getAttribute('#bar .more', 'aria-expanded'), 'false');
 });
 
 test('changes how Fermat is displayed, and stays where it was', async () => {
@@ -522,6 +553,7 @@ test('changes how Fermat is displayed, and stays where it was', async () => {
     run.page = await next;
     await run.page.waitForSelector('#settings[open]');
     assert.equal(await run.page.inputValue('#s-display'), kind);
+    assert.equal(await run.page.locator('#bar .wb.quit').isVisible(), kind !== 'windowed');
     assert.equal((await shown()).length, 1);
     await done();
   }

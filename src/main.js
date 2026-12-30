@@ -166,8 +166,9 @@ async function start() {
   practice = new Practice(path.join(data, 'tutorial.json'), {
     serve: servePage,
     options: windowOptions,
-    onChange: drawMenu,
+    onChange: () => (drawMenu(), tellState()),
     onQuit: () => app.quit(),
+    onWindow: act,
   });
   protocol.handle('fermat', servePage);
   session.defaultSession.setPermissionRequestHandler((_contents, permission, done) => done(permission === 'clipboard-sanitized-write'));
@@ -316,6 +317,7 @@ function connect() {
   });
   on('learn', learn);
   on('quit', () => app.quit());
+  on('window', act);
   /* what the page showed before its window was replaced */
   handle('resume', () => {
     const was = resume;
@@ -444,6 +446,22 @@ async function learn() {
 /* Fermat has not been used on this computer: no lesson was opened, and nothing was ever saved */
 const isNew = () => practice.isNew && !Object.keys(store.load()).length && !waiting.length;
 
+/* the buttons at the top right, for a window without a title bar */
+function act(what) {
+  if (!win) return;
+  if (what === 'minimize') win.minimize();
+  if (what !== 'maximize') return;
+  /* the page keeps the choice, so it is the one that changes it */
+  if (win.isFullScreen()) win.webContents.send('command', 'leave-fullscreen');
+  else if (win.isMaximized()) win.unmaximize();
+  else win.maximize();
+}
+function tellState() {
+  if (!win || win.isDestroyed()) return;
+  const state = win.isFullScreen() ? 'fullscreen' : win.isMaximized() ? 'maximized' : '';
+  for (const page of [win.webContents, practice.view?.webContents]) page?.send('window:state', state);
+}
+
 let resume = null;
 let replacing = false;
 async function replaceWindow() {
@@ -498,6 +516,8 @@ async function createWindow() {
     answers.cancelAll();
     store.flush();
   });
+  for (const change of ['maximize', 'unmaximize', 'enter-full-screen', 'leave-full-screen']) win.on(change, tellState);
+  win.webContents.on('did-finish-load', tellState);
   win.on('focus', () => {
     if (practice.isOpen) practice.view.webContents.focus();
     drawMenu();

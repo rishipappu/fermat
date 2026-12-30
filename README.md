@@ -60,7 +60,7 @@ See what it looks like and download it at [rishipappu.github.io/fermat](https://
 ## Make it yours
 
 - Highlights are a see-through yellow. Settings has other colors, including colorblind-friendly and high-contrast ones, and themes for the whole app.
-- Light and dark mode follow your device until you choose one. The **Aa** button switches everything beside the page between a serif and a sans-serif font.
+- Light and dark mode follow your device until you choose one. The menu at the top right switches between them, and between a serif and a sans-serif font.
 - Choose the size of text and buttons, less motion, short or detailed help, a monthly limit on use, and your own keyboard shortcuts.
 - Back up your notes, labs and settings to one file, and restore them on another computer.
 - Fermat fills the screen without a title bar. Settings can give it an ordinary window, or make it fullscreen.
@@ -94,9 +94,9 @@ Fermat looks for a new version once a week and downloads it in the background. T
 
 ## Use it
 
-The first time, Fermat opens with a tutorial. It uses a sample textbook and prepared answers, so you need no key and nothing of yours changes. You can skip it, and open it again with the **?** button beside Settings. Then Fermat asks whether to open the Reader or the Lab. A switch at the top changes between them.
+The first time, Fermat opens with a tutorial. It uses a sample textbook and prepared answers, so you need no key and nothing of yours changes. You can skip it, and open it again from the menu at the top right, under **Learn Fermat**. Then Fermat asks whether to open the Reader or the Lab. A switch at the top changes between them.
 
-To close Fermat, choose the **X** at the top right, or press Esc on the page with your textbooks or your labs.
+To close Fermat, choose the **X** in the corner, or press Esc on the page with your textbooks or your labs.
 
 ### 1. Add your textbooks
 
@@ -162,7 +162,7 @@ npm run dist
 
 `npm run dist` makes an installer for the system you run it on, in `dist/`. GitHub also builds Fermat for Windows, Mac and Linux for each pull request and each change to `main`, and `test/packaged.js` checks that the finished apps start and open a book.
 
-The installer replaces any older version it finds, and keeps notes, settings and API keys. Its pages are in `build/installer/installer.nsh`. The pictures there come from `npx electron scripts/installer-art.js`. The three fonts are Manrope and STIX Two Text (both under the SIL Open Font License), cut down to one weight each and renamed. `test/installer.ps1` checks updating on real Windows, as part of each build.
+The installer replaces any older version it finds, and keeps notes, settings and API keys. Its pages are in `build/installer/installer.nsh`. The pictures there come from `npx electron scripts/installer-art.js`. The three fonts are Manrope and Newsreader (both under the SIL Open Font License), cut down to one weight each and renamed. `test/installer.ps1` checks updating on real Windows, as part of each build.
 
 ### Release a new version
 

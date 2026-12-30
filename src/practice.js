@@ -29,7 +29,7 @@ function withTutorial(name, html) {
 
 class Practice {
   /* file: where the finished lessons are kept. onChange: what is on the screen or in front changed */
-  constructor(file, { serve, options, onChange, onQuit }) {
+  constructor(file, { serve, options, onChange, onQuit, onWindow }) {
     Object.assign(this, { file, serve, options, onChange, view: null, window: null, place: 'start', done: [], isNew: false });
     try {
       this.done = lessons(JSON.parse(fs.readFileSync(file, 'utf8')).done);
@@ -49,6 +49,7 @@ class Practice {
     });
     ipcMain.on('practice:close', (event) => own(event) && this.close());
     ipcMain.on('practice:quit', (event) => own(event) && onQuit());
+    ipcMain.on('practice:window', (event, what) => own(event) && onWindow(what));
   }
 
   get isOpen() {
@@ -112,7 +113,10 @@ class Practice {
         shown();
       };
       const late = setTimeout(show, 5000);
-      view.webContents.once('did-finish-load', () => setTimeout(show, 60));
+      view.webContents.once('did-finish-load', () => {
+        this.onChange();
+        setTimeout(show, 60);
+      });
       view.webContents.loadURL(HOME);
     });
   }

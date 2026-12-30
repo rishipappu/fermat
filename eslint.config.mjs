@@ -18,6 +18,7 @@ const page = {
   Keys: 'writable',
   markSettings: 'writable',
   Win: 'writable',
+  Topbar: 'writable',
   LabLink: 'writable',
   fade: 'writable',
   Highlight: 'writable',

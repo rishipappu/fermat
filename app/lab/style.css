@@ -197,13 +197,10 @@ math-field::part(virtual-keyboard-toggle) {
   inset: 0 0 auto;
   height: 40px;
 }
-#start > .quit {
+#start > .tools {
   position: absolute;
-  top: 14px;
-  right: 14px;
-  width: 40px;
-  height: 40px;
-  padding: 10px;
+  top: 0;
+  right: 0;
   color: var(--railtext);
 }
 #newto {
@@ -290,7 +287,7 @@ math-field::part(virtual-keyboard-toggle) {
   height: 100%;
   position: relative;
   display: grid;
-  grid-template-rows: 56px minmax(0, 1fr);
+  grid-template-rows: 48px minmax(0, 1fr);
 }
 #bar {
   display: flex;
@@ -332,27 +329,43 @@ math-field::part(virtual-keyboard-toggle) {
   display: flex;
   align-items: center;
   gap: 8px;
-  margin-right: 8px;
+  margin-right: 6px;
   flex: none;
 }
+/* the title, with what belongs to it: a pencil to change it, and when it was saved */
+#det,
 #save {
   position: relative;
+  display: flex;
+  align-items: center;
+  flex: none;
+  gap: 5px;
+  height: 24px;
+  padding: 0 6px;
+  border-radius: 6px;
+  color: var(--soft);
+}
+#det svg,
+#save svg {
+  width: 15px;
+  height: 15px;
+}
+#det:hover,
+#save:hover {
+  background: var(--hover);
+  color: var(--blue);
 }
 #save.un::after {
   content: '';
-  position: absolute;
-  top: 4px;
-  right: 4px;
-  width: 8px;
-  height: 8px;
+  width: 7px;
+  height: 7px;
   border-radius: 50%;
   background: var(--blue);
-  box-shadow: 0 0 0 2px var(--panel);
 }
 #bt > div {
   display: flex;
-  align-items: baseline;
-  gap: 10px;
+  align-items: center;
+  gap: 2px;
 }
 #bt b {
   overflow: hidden;
@@ -360,7 +373,6 @@ math-field::part(virtual-keyboard-toggle) {
 }
 #ls {
   flex: none;
-  color: var(--soft);
   font: 13px/1.25 var(--ui);
 }
 #ls:empty {
@@ -378,7 +390,7 @@ math-field::part(virtual-keyboard-toggle) {
   display: flex;
   align-items: center;
   gap: 6px;
-  height: 32px;
+  height: 28px;
   padding: 0 10px;
   border-radius: 7px;
   color: var(--soft);
@@ -402,25 +414,6 @@ math-field::part(virtual-keyboard-toggle) {
 }
 #cols [aria-pressed='true'] .f {
   opacity: 1;
-}
-#aa {
-  padding: 0;
-}
-:root[data-mode='light'] .sun,
-:root[data-mode='dark'] .moon {
-  display: none;
-}
-#net i {
-  display: block;
-  width: 10px;
-  height: 10px;
-  border-radius: 50%;
-  background: #2f9e6b;
-  margin: auto;
-}
-.offline #net i {
-  background: none;
-  border: 2px solid var(--bad);
 }
 
 /* the page of labs, laid out like the page of textbooks */
@@ -3318,7 +3311,7 @@ body > :is(#pbar, #verrs, #psp) {
 .paper {
   color: #000;
   font:
-    17px/1.5 'STIX Two Text',
+    17px/1.5 'Newsreader',
     Georgia,
     serif;
   overflow-wrap: anywhere;
@@ -3326,7 +3319,7 @@ body > :is(#pbar, #verrs, #psp) {
 }
 .paper h1 {
   font:
-    600 1.55em/1.2 'STIX Two Text',
+    600 1.55em/1.2 'Newsreader',
     Georgia,
     serif;
   margin: 0;
@@ -3336,7 +3329,7 @@ body > :is(#pbar, #verrs, #psp) {
 .paper h3,
 .paper h4 {
   font:
-    600 1.22em/1.25 'STIX Two Text',
+    600 1.22em/1.25 'Newsreader',
     Georgia,
     serif;
   margin: 0;
@@ -4373,10 +4366,10 @@ legend {
   background: var(--rail);
   color: var(--railtext);
   border-color: transparent;
-  padding: 0 clamp(12px, 3vw, 30px);
+  padding: 0 10px 0 clamp(12px, 3vw, 30px);
 }
 #app:has(#bar.band) {
-  grid-template-rows: 72px minmax(0, 1fr);
+  grid-template-rows: 60px minmax(0, 1fr);
 }
 #bar.band :focus-visible {
   outline-color: var(--railfocus);
@@ -4399,11 +4392,11 @@ legend {
   align-items: center;
   justify-content: center;
   gap: 9px;
-  min-height: 40px;
-  min-width: 122px;
+  min-height: 36px;
+  min-width: 114px;
   padding: 0 20px 0 17px;
   border-radius: 10px;
-  font: 600 17px/1 var(--ui);
+  font: 600 16px/1 var(--ui);
   color: var(--railtext);
   transition: color 0.26s;
 }
@@ -4434,10 +4427,10 @@ legend {
   background: #fff;
   color: var(--deep);
   font-weight: 600;
-  min-height: 42px;
-  padding: 0 18px;
+  min-height: 38px;
+  padding: 0 16px;
   border-radius: 10px;
-  margin-right: 10px;
+  margin-right: 6px;
   white-space: nowrap;
 }
 .act svg {
@@ -4461,9 +4454,9 @@ legend {
   position: absolute;
   z-index: 4;
   left: 0;
-  top: var(--band, 72px);
+  top: var(--band, 60px);
   width: 100%;
-  height: calc(100% - var(--band, 72px));
+  height: calc(100% - var(--band, 60px));
   border: 0;
   background: var(--panel);
 }
@@ -4480,7 +4473,7 @@ legend {
   content: '';
   position: absolute;
   inset: 0 0 auto;
-  height: var(--band, 72px);
+  height: var(--band, 60px);
   background: color-mix(in srgb, var(--night) 50%, transparent);
 }
 #look0 {
@@ -4625,10 +4618,12 @@ legend {
   text-overflow: ellipsis;
 }
 
-@media (max-width: 1180px) and (min-width: 861px) {
+@media (min-width: 861px) {
   #cols span {
     display: none;
   }
+}
+@media (max-width: 1180px) and (min-width: 861px) {
   #gw {
     --xp: 250px;
   }
@@ -4688,11 +4683,6 @@ legend {
   }
   #bt span {
     display: none;
-  }
-  #bt > div {
-    flex-direction: column;
-    gap: 0;
-    align-items: start;
   }
   #bt b {
     max-width: 100%;
@@ -5043,4 +5033,17 @@ kbd {
   #hfold {
     padding: 0 6px;
   }
+}
+
+/* the window's buttons reach into the corner */
+.bare #bar {
+  padding-right: 0;
+}
+@media (max-width: 860px) {
+  .bare #labbar {
+    padding-right: 6px;
+  }
+}
+#bar.band .tools {
+  height: 100%;
 }

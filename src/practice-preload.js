@@ -9,4 +9,6 @@ contextBridge.exposeInMainWorld('Practice', {
   onCommand: (handler) => ipcRenderer.on('command', (_event, name) => handler(name)),
   close: () => ipcRenderer.send('practice:close'),
   quit: () => ipcRenderer.send('practice:quit'),
+  act: (what) => ipcRenderer.send('practice:window', what),
+  onState: (handler) => ipcRenderer.on('window:state', (_event, state) => handler(state)),
 });

@@ -85,21 +85,8 @@
       </section>
       <section id="np" hidden aria-label="Notes">
         <div id="nt">
-          <button id="nbk">Back to library</button
-          ><button class="th">
-            <svg viewBox="0 0 24 24" aria-hidden="true">
-              <path class="moon" d="M20 14.500A8 8 0 0 1 9.500 4 8 8 0 1 0 20 14.500z" />
-              <g class="sun">
-                <circle cx="12" cy="12" r="4" />
-                <path
-                  d="M12 3v2M12 19v2M3 12h2M19 12h2M5.600 5.600l1.500 1.500M16.900 16.900l1.500 1.500M18.400 5.600l-1.500 1.500M7.100 16.900l-1.500 1.500"
-                />
-              </g>
-            </svg></button
-          ><button class="net"><i></i></button
-          ><button class="quit" title="Close Fermat" aria-label="Close Fermat">
-            <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6.500 6.500l11 11M17.500 6.500l-11 11" /></svg>
-          </button>
+          <button id="nbk">Back to library</button>
+          <div class="tools" data-menu></div>
           <div id="nd"></div>
         </div>
         <div id="nh">
@@ -196,35 +183,10 @@
             <svg viewBox="0 0 24 24"><path d="M6 12h12M12 6v12" /></svg>
           </button>
         </div>
-        <button id="ff2" class="aa">Aa</button
-        ><button class="th">
-          <svg viewBox="0 0 24 24" aria-hidden="true">
-            <path class="moon" d="M20 14.500A8 8 0 0 1 9.500 4 8 8 0 1 0 20 14.500z" />
-            <g class="sun">
-              <circle cx="12" cy="12" r="4" />
-              <path
-                d="M12 3v2M12 19v2M3 12h2M19 12h2M5.600 5.600l1.500 1.500M16.900 16.900l1.500 1.500M18.400 5.600l-1.500 1.500M7.100 16.900l-1.500 1.500"
-              />
-            </g>
-          </svg></button
-        ><button class="tut" title="Learn Fermat" aria-label="Learn Fermat">
-          <svg viewBox="0 0 24 24" aria-hidden="true">
-            <circle cx="12" cy="12" r="9" />
-            <path d="M9.500 9.500a2.500 2.500 0 1 1 3.600 2.300c-.8.400-1.100.900-1.100 1.700M12 16.700v.100" />
-          </svg></button
-        ><button class="set" aria-label="Settings" title="Settings">
-          <svg viewBox="0 0 24 24" aria-hidden="true">
-            <path d="M4 7h9M19 7h1M4 17h1M11 17h9" />
-            <circle cx="16" cy="7" r="2.6" />
-            <circle cx="8" cy="17" r="2.6" />
-          </svg></button
-        ><button class="net"><i></i></button
-        ><button class="quit" title="Close Fermat" aria-label="Close Fermat">
-          <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6.500 6.500l11 11M17.500 6.500l-11 11" /></svg>
-        </button>
         <button id="mbtn" aria-label="Open margin notes">
           <svg viewBox="0 0 24 24"><path d="M5 5h14v11H10l-5 4z" /></svg>
         </button>
+        <div class="tools" data-menu></div>
       </header>
       <div id="view" role="main" tabindex="0" aria-label="Book pages"></div>
       <div id="keys" role="application" tabindex="0" aria-label="Select an area" aria-describedby="kh" hidden>

@@ -384,7 +384,7 @@ class Scene {
   }
   text(s, x, y, { size = 13, color = this.ink, align = 'center', weight = 500, math } = {}) {
     this.g.font = math
-      ? `${math === 'name' ? 'italic' : weight > 550 ? 'bold' : ''} ${size + 4}px ${math === 'name' ? 'KaTeX_Math' : 'KaTeX_Main'}, "STIX Two Text", serif`
+      ? `${math === 'name' ? 'italic' : weight > 550 ? 'bold' : ''} ${size + 4}px ${math === 'name' ? 'KaTeX_Math' : 'KaTeX_Main'}, "Newsreader", serif`
       : `${weight} ${size}px ${this.face}`;
     this.g.textAlign = align;
     this.g.fillStyle = color;

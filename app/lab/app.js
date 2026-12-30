@@ -1143,6 +1143,7 @@ const App = (() => {
   };
   Prefs.onChange(names);
   Fermat.onCommand((c) => {
+    if (c === 'leave-fullscreen') return Prefs.set('display', 'borderless');
     if (document.querySelector('dialog[open]')) return;
     if (c === 'reader') return toReader(lab ? read : undefined);
     if (c === 'lab') return swap(() => (lab ? back() : home('labs')));

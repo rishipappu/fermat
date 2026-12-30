@@ -5,10 +5,10 @@
   src: url(fonts/manrope-latin-wght-normal.woff2) format('woff2');
 }
 @font-face {
-  font-family: 'STIX Two Text';
+  font-family: 'Newsreader';
   font-weight: 400 700;
   font-display: swap;
-  src: url(fonts/stix-two-text-latin-wght-normal.woff2) format('woff2');
+  src: url(fonts/newsreader-latin-wght-normal.woff2) format('woff2');
 }
 :root {
   --rail: #641329;
@@ -20,7 +20,7 @@
   --pale: #fbe6ea;
   --desk: #e8dfe1;
   --line: #dfcfd3;
-  --serif: 'STIX Two Text', Georgia, serif;
+  --serif: 'Newsreader', Georgia, serif;
 }
 * {
   box-sizing: border-box;

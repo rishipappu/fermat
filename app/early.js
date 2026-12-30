@@ -93,11 +93,7 @@ const Keys = (() => {
 /* the dot on the Settings buttons, once an update is ready */
 function markSettings(u) {
   const ready = ['ready', 'install-failed'].includes(u.state);
-  for (const b of document.querySelectorAll('.set')) {
-    b.classList.toggle('new', ready);
-    b.title = ready ? `Settings. Version ${u.next} is ready` : 'Settings';
-    b.setAttribute('aria-label', b.title);
-  }
+  Topbar.news(ready ? `Version ${u.next} is ready` : '');
 }
 
 /* light or dark: follows the device until the reader picks one */

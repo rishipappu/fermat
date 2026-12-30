@@ -167,7 +167,7 @@ math-field::part(placeholder) {
   background: #fff;
   color: #000;
   font:
-    500 15px/24px 'STIX Two Text',
+    500 15px/24px 'Newsreader',
     Georgia,
     serif;
 }
@@ -187,17 +187,6 @@ math-field::part(placeholder) {
 }
 .set {
   position: relative;
-}
-.set.new::after {
-  content: '';
-  position: absolute;
-  top: 4px;
-  right: 4px;
-  width: 9px;
-  height: 9px;
-  border-radius: 50%;
-  background: var(--focus);
-  box-shadow: 0 0 0 2px var(--panel);
 }
 
 /* the settings window */

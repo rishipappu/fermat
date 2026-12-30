@@ -20,9 +20,7 @@
   </head>
   <body>
     <main id="start" hidden>
-      <button class="ib quit" title="Close Fermat" aria-label="Close Fermat">
-        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6.500 6.500l11 11M17.500 6.500l-11 11" /></svg>
-      </button>
+      <div class="tools"></div>
       <section id="win" aria-labelledby="wh">
         <h1 id="wh">What would you like to open?</h1>
         <div id="pick">
@@ -105,7 +103,15 @@
           <svg viewBox="0 0 24 24"><path d="M15 5l-7 7 7 7" /></svg><span>Labs</span>
         </button>
         <div id="bt">
-          <div><b id="bn" role="heading" aria-level="1"></b><time id="ls"></time></div>
+          <div>
+            <b id="bn" role="heading" aria-level="1"></b
+            ><button id="det" class="ib" aria-label="Edit title and description" title="Edit title and description">
+              <svg viewBox="0 0 24 24"><path d="M4 20l1-5L16.500 3.500l4 4L9 19z M14 6l4 4" /></svg></button
+            ><button id="save">
+              <svg viewBox="0 0 24 24"><path d="M5 4h11l4 4v12H4V5a1 1 0 0 1 1-1zM8 4v5h7V4M7.500 20v-6.500h9V20" /></svg
+              ><time id="ls"></time>
+            </button>
+          </div>
           <span id="bd"></span>
         </div>
         <button id="openf" class="act alt">
@@ -118,18 +124,13 @@
           <svg viewBox="0 0 24 24"><path d="M12 5v14M5 12h14" /></svg>Add a folder or textbook
         </button>
         <div id="labbar">
-          <button id="det" class="ib" aria-label="Edit title and description" title="Edit title and description">
-            <svg viewBox="0 0 24 24"><path d="M4 20l1-5L16.500 3.500l4 4L9 19z M14 6l4 4" /></svg></button
-          ><button id="save" class="ib">
-            <svg viewBox="0 0 24 24"><path d="M5 4h11l4 4v12H4V5a1 1 0 0 1 1-1zM8 4v5h7V4M7.500 20v-6.500h9V20" /></svg>
-          </button>
           <div id="cols" role="group" aria-label="Columns to show">
-            <button data-c="doc" title="Document">
+            <button data-c="doc" title="Document" aria-label="Document">
               <svg viewBox="0 0 24 24">
                 <rect class="f" x="2" y="4" width="9" height="16" />
                 <rect x="2" y="4" width="20" height="16" rx="2" /></svg
               ><span>Document</span></button
-            ><button data-c="work" title="Work">
+            ><button data-c="work" title="Work" aria-label="Work">
               <svg viewBox="0 0 24 24">
                 <rect class="f" x="13" y="4" width="9" height="16" />
                 <rect x="2" y="4" width="20" height="16" rx="2" /></svg
@@ -140,35 +141,7 @@
             <svg viewBox="0 0 24 24"><path d="M4 5h16v11H11l-4 4v-4H4z" /></svg><span>Ask</span><i></i>
           </button>
         </div>
-        <button id="aa" class="ib aa" title="Switch between serif and sans" aria-label="Switch between serif and sans">Aa</button>
-        <button id="th" class="ib">
-          <svg viewBox="0 0 24 24">
-            <path class="moon" d="M20 14.500A8 8 0 0 1 9.500 4 8 8 0 1 0 20 14.500z" />
-            <g class="sun">
-              <circle cx="12" cy="12" r="4" />
-              <path
-                d="M12 3v2M12 19v2M3 12h2M19 12h2M5.600 5.600l1.500 1.500M16.900 16.900l1.500 1.500M18.400 5.600l-1.500 1.500M7.100 16.900l-1.500 1.500"
-              />
-            </g>
-          </svg>
-        </button>
-        <button id="tutb" class="ib" title="Learn Fermat" aria-label="Learn Fermat">
-          <svg viewBox="0 0 24 24">
-            <circle cx="12" cy="12" r="9" />
-            <path d="M9.500 9.500a2.500 2.500 0 1 1 3.600 2.300c-.8.400-1.100.900-1.100 1.700M12 16.700v.100" />
-          </svg>
-        </button>
-        <button id="set" class="ib set" title="Settings" aria-label="Settings">
-          <svg viewBox="0 0 24 24">
-            <path d="M4 7h9M19 7h1M4 17h1M11 17h9" />
-            <circle cx="16" cy="7" r="2.600" />
-            <circle cx="8" cy="17" r="2.600" />
-          </svg>
-        </button>
-        <button id="net" class="ib"><i></i></button
-        ><button class="ib quit" title="Close Fermat" aria-label="Close Fermat">
-          <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6.500 6.500l11 11M17.500 6.500l-11 11" /></svg>
-        </button>
+        <div class="tools" data-menu></div>
       </header>
 
       <main id="home" aria-label="Labs">
@@ -484,6 +457,7 @@
     <script src="../vendor/katex/katex.min.js"></script>
     <script src="../vendor/mathlive.min.js"></script>
     <script src="../tips.js"></script>
+    <script src="../topbar.js"></script>
     <script src="../window.js"></script>
     <script src="../ai.js"></script>
     <script src="../local.js"></script>

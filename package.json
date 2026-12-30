@@ -19,13 +19,13 @@
   },
   "dependencies": {
     "@anthropic-ai/sdk": "^1.25.0",
+    "@fontsource-variable/newsreader": "^6.0.2",
     "@google/genai": "^3.12.0",
     "electron-updater": "^6.8.11"
   },
   "devDependencies": {
     "@eslint/js": "^10.0.1",
     "@fontsource-variable/manrope": "^6.0.0",
-    "@fontsource-variable/stix-two-text": "^6.0.0",
     "@fontsource/fira-code": "^6.0.0",
     "@fontsource/ibm-plex-mono": "^6.0.1",
     "@fontsource/jetbrains-mono": "^6.0.1",

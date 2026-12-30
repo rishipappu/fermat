@@ -6,6 +6,7 @@ for (const src of [
   'link.js',
   'gpu.js',
   'tips.js',
+  'topbar.js',
   'window.js',
   'figures.js',
   'prompt.js',
