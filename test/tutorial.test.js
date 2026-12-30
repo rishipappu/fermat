@@ -104,20 +104,24 @@ test('opens by itself the first time, and only then', async () => {
     for (const first of [true, false]) {
       once = await launch({ data: fresh, url: server.url, place: null, tutorial: true });
       const views = () => once.app.windows().length;
+      let main = once.page;
       if (first) {
-        const end = Date.now() + 15000;
-        while (views() < 2 && Date.now() < end) await once.page.waitForTimeout(50);
-        const lesson = once.app.windows().find((w) => w !== once.page);
-        /* asked again and again, because a wait that starts while the page still loads can miss what is there */
-        const welcome = () =>
-          lesson.evaluate(() => !!document.querySelector('dialog.learn[open] h2')?.checkVisibility()).catch(() => false);
-        while (!(await welcome()) && Date.now() < end) await once.page.waitForTimeout(50);
+        /* either of the two can be the first to report, so they are told apart by what is in them */
+        const teaches = (w) => w.evaluate(() => !!document.querySelector('dialog.learn[open] h2')?.checkVisibility()).catch(() => false);
+        const end = Date.now() + 30000;
+        let lesson;
+        while (!lesson && Date.now() < end) {
+          for (const w of once.app.windows()) if (await teaches(w)) lesson = w;
+          await new Promise((next) => setTimeout(next, 50));
+        }
+        assert.ok(lesson, 'the tutorial opens');
         assert.equal(await lesson.textContent('.learn h2'), 'Welcome to Fermat');
+        main = once.app.windows().find((w) => w !== lesson);
         await leave(lesson, 'text=Skip for now');
       }
       /* what is under it asks what to open */
-      await once.page.waitForSelector('#start:not([hidden])');
-      await once.page.waitForTimeout(500);
+      await main.waitForSelector('#start:not([hidden])');
+      await main.waitForTimeout(500);
       assert.equal(views(), 1);
       await once.app.close();
       once = null;
