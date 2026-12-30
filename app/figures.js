@@ -272,7 +272,31 @@ const Figures = (() => {
     return { bh, font, left, full, Ls, rows, words, size, prose, edge };
   }
 
-  function find(src, lines, ar) {
+  /* covers, title pages and copyright pages. Their pictures and logos are decoration, not figures.
+     at is { page, count, title } of the book */
+  function front(T, { page, count, title = '' }) {
+    if (!(page <= 8 || page === count)) return false;
+    const rows = T.rows.filter((r) => !T.edge.has(r)),
+      texts = T.Ls.filter((l) => !T.edge.has(l.row)).map((l) => l[4]);
+    /* a worksheet or the first page of a chapter */
+    if (rows.some((r) => /^\(?(\d{1,2}|[a-z])[.)]\s/.test(r.parts[0][4])) || texts.some((t) => CAP.test(t) && /^[A-Z]/.test(t)))
+      return false;
+    if (/\bISBN\b|all rights reserved|creative commons/i.test(texts.join(' '))) return true;
+    if (T.Ls.filter(T.prose).length > 2) return false;
+    if (page === 1) return true;
+    /* the title again, in the largest letters of the page */
+    const plain = (t) => t.toLowerCase().replace(/[^\p{L}\d]/gu, ''),
+      most = Math.max(...T.Ls.map((l) => l[3])),
+      big = plain(
+        T.Ls.filter((l) => l[3] > 0.75 * most)
+          .map((l) => l[4])
+          .join(''),
+      ),
+      name = plain(title);
+    return page <= 8 && big.length > 5 && name.length > 5 && (name.includes(big) || big.includes(name));
+  }
+
+  function find(src, lines, ar, at = {}) {
     if (!lines.length) return [];
     const I = ink(src, lines, ar, common(lines));
     const L = I.shown.map((l) => [...l]);
@@ -686,9 +710,11 @@ const Figures = (() => {
         z = Math.min(100, bot(r) + dy, ...near.filter((k) => k[1] + k[3] / 2 > bot(r)).map((k) => Math.max(k[1], bot(r))));
       return [x, y, Math.min(100, right(r) + dx) - x, z - y].map((v) => +v.toFixed(2));
     };
+    const bare = front(T, at),
+      wanted = (o) => !bare || /\d/.test(o.name);
     return [
-      ...out.filter((o) => o.kind).map((o) => ({ ...o, rect: pad(o.rect, 1, 0.5) })),
-      ...keep.filter((o) => o.rect[2] * o.rect[3] < 8200).map((o) => ({ ...o, rect: pad(o.rect, 1.2, 0.8) })),
+      ...out.filter((o) => o.kind && wanted(o)).map((o) => ({ ...o, rect: pad(o.rect, 1, 0.5) })),
+      ...keep.filter((o) => wanted(o) && o.rect[2] * o.rect[3] < 8200).map((o) => ({ ...o, rect: pad(o.rect, 1.2, 0.8) })),
     ].sort((a, b) => a.rect[1] - b.rect[1]);
   }
   return { find };

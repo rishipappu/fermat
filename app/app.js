@@ -539,7 +539,7 @@
     let f = (book.figs ??= {})[p];
     if (!f) {
       try {
-        f = Figures.find(src, book.pages[p] || [], ar);
+        f = Figures.find(src, book.pages[p] || [], ar, { page: p, count: book.count, title: book.title });
       } catch {
         f = [];
       }
