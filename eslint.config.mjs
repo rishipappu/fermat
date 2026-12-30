@@ -57,6 +57,7 @@ export default [
       globals: {
         App: 'readonly',
         Colors: 'readonly',
+        Figures: 'readonly',
         Theme: 'readonly',
         Chat: 'readonly',
         Formula: 'readonly',
