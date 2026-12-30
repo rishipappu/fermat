@@ -593,6 +593,32 @@ test('selects a figure without covering it', async () => {
   assert.ok(alpha < 0.3, `the figure is behind rgba(${[r, g, b, alpha]})`);
 });
 
+test('takes nothing on a cover for a figure, but keeps a drawing on the first page of a worksheet', async () => {
+  const names = await run.page.evaluate(() => {
+    const pic = document.createElement('canvas');
+    pic.width = 800;
+    pic.height = 1200;
+    const x = pic.getContext('2d');
+    x.fillStyle = '#fff';
+    x.fillRect(0, 0, 800, 1200);
+    x.fillStyle = '#246';
+    x.fillRect(100, 400, 600, 500);
+    const title = [10, 10, 50, 5, 'Linear Algebra', 'a'],
+      author = [10, 85, 20, 2, 'Ada Example', 'b'],
+      question = [10, 25, 60, 2, '1. Find the area of this shape.', 'b'];
+    for (const [left, top, width, height] of [title, author, question])
+      for (let i = 0; i < width; i += 2) x.fillRect((left + i) * 8, top * 12, 9, height * 9);
+    const find = (lines, page) => Figures.find(pic, lines, 1.5, { page, count: 300, title: 'Linear Algebra' }).map((f) => f.name);
+    return {
+      cover: find([title, author], 1),
+      again: find([title, author], 3),
+      worksheet: find([title, question], 1),
+      inside: find([title, author], 40),
+    };
+  });
+  assert.deepEqual(names, { cover: [], again: [], worksheet: ['Figure'], inside: ['Figure'] });
+});
+
 test('selects an example by its heading, and leaves its text free to highlight', async () => {
   const { page } = run;
   await goTo(12);
