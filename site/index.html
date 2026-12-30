@@ -21,6 +21,7 @@
     <meta name="theme-color" content="#641329" />
     <link rel="icon" href="icon.svg" type="image/svg+xml" />
     <link rel="preload" href="fonts/newsreader-latin-wght-normal.woff2" as="font" type="font/woff2" crossorigin />
+    <script src="theme.js"></script>
     <link rel="stylesheet" href="style.css" />
     <script src="main.js" defer></script>
   </head>
@@ -62,20 +63,11 @@
         <div class="wrap">
           <div class="frame">
             <img
-              id="light"
-              src="reader-light.webp"
+              id="readshot"
+              src="reader.webp"
               width="2200"
               height="1375"
               alt="Fermat showing page 261 of Discrete Mathematics by Oscar Levin. The table of contents is on the left, Euler’s formula is highlighted in yellow on the page, and an explanation of it is on the right."
-            />
-            <img
-              id="dark"
-              src="reader-dark.webp"
-              width="2200"
-              height="1375"
-              loading="lazy"
-              hidden
-              alt="Fermat in dark mode, showing the same page, highlight and explanation."
             />
             <img
               id="labshot"
@@ -89,10 +81,9 @@
           </div>
           <div class="under">
             <p id="said">The book is Discrete Mathematics by Oscar Levin. The answer is a sample.</p>
-            <div id="modes" role="group" aria-label="Show the screenshot in" hidden>
-              <button type="button" data-mode="light" aria-pressed="true">Reader</button
-              ><button type="button" data-mode="dark" aria-pressed="false">Dark mode</button
-              ><button type="button" data-mode="lab" aria-pressed="false">Lab</button>
+            <div id="modes" role="group" aria-label="Show a screenshot of" hidden>
+              <button type="button" data-shot="reader" aria-pressed="true">Reader</button
+              ><button type="button" data-shot="lab" aria-pressed="false">Lab</button>
             </div>
           </div>
         </div>

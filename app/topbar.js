@@ -57,10 +57,11 @@ const Topbar = (() => {
       more.querySelector('button').focus({ focusVisible: !e.detail });
     };
   }
-  more.addEventListener('toggle', (e) => {
-    by?.setAttribute('aria-expanded', e.newState === 'open');
+  more.addEventListener('beforetoggle', (e) => {
+    const open = e.newState === 'open';
+    if (!open) shut = performance.now();
+    by?.setAttribute('aria-expanded', open);
   });
-  more.addEventListener('beforetoggle', (e) => e.newState === 'closed' && (shut = performance.now()));
   /* the choices stay in sight while they are tried out, and the other two open something else */
   more.addEventListener('click', (e) => e.target.closest('#tutb, #set') && more.hidePopover(), true);
   more.addEventListener('keydown', (e) => {
