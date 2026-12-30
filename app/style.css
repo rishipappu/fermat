@@ -866,7 +866,7 @@ button {
   border-radius: 10px;
   background: var(--toast);
   color: var(--toastink);
-  box-shadow: 0 4px 14px #0004;
+  box-shadow: var(--sh-panel);
 }
 :is(#undo, #lu) .ghost {
   color: inherit;
@@ -1470,7 +1470,7 @@ dialog.box #heo[hidden] {
   align-items: center;
   gap: 12px;
   width: 100%;
-  min-height: 40px;
+  min-height: 38px;
   padding: 0 12px;
   text-align: left;
 }
