@@ -147,7 +147,7 @@ function tilings(n) {
   for (let i = 2; i <= n; i++) T[i] = [...T[i - 1].map((t) => t + '|'), ...T[i - 2].map((t) => t + '=')];
   return T[n];
 }
-const PAL = ['#b3264e', '#1f8a8c', '#d99a1c', '#3f6fc4', '#8358b5', '#5a9440'];
+const PAL = ['#c62f5b', '#1f8a8c', '#bd8010', '#3f6fc4', '#8358b5', '#5a9440'];
 const RAMP = [
   [74, 13, 31],
   [176, 34, 78],

@@ -297,6 +297,12 @@ test('opens a book, builds its contents and searches it', async () => {
   const { page } = run;
   await openGroups();
   await page.waitForSelector('#toc .go >> text=Chapter 2');
+  /* a row under the pointer never touches the chosen one */
+  const gaps = await page.locator('#toc .row').evaluateAll((all) => {
+    const box = all.map((x) => x.getBoundingClientRect());
+    return box.slice(1).map((b, i) => b.top - box[i].bottom);
+  });
+  assert.ok(gaps.length && gaps.every((g) => g >= 2.9), gaps.join());
   await page.locator('#toc .go', { hasText: 'Chapter 3' }).click();
   assert.equal(await page.inputValue('#pno'), '7');
   await page.fill('#q', 'Theorem 11');

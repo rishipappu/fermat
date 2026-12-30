@@ -198,7 +198,7 @@ main .try {
   text-decoration: none;
 }
 .doors a:hover {
-  background: var(--deep);
+  background: var(--foot);
 }
 .doors b {
   display: block;

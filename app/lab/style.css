@@ -4,7 +4,6 @@
   --warnink: #5c3900;
   --bad: #a3231b;
   --note: #fff8cc;
-  --str: #8a4b00;
   --typ: #1b6c73;
 }
 :root {
@@ -17,7 +16,6 @@
   --warnink: #ffe2a3;
   --bad: #ffb4a8;
   --note: #4a4212;
-  --str: #ffc36b;
   --typ: #7fd0d2;
 }
 * {
@@ -59,12 +57,12 @@ button:disabled {
 input:not([type='range'], [type='checkbox'], [type='radio']),
 textarea {
   border: 1px solid var(--edge);
-  border-radius: 8px;
+  border-radius: 9px;
   background: transparent;
 }
 select {
   border: 1px solid var(--edge);
-  border-radius: 8px;
+  border-radius: 9px;
 }
 input[type='range'],
 input[type='checkbox'],
@@ -100,7 +98,7 @@ svg {
   min-height: 36px;
   padding: 0 11px;
   border: 1px solid var(--edge);
-  color: var(--blue);
+  color: var(--accent);
   font-weight: 600;
 }
 .gh:hover:enabled,
@@ -118,7 +116,7 @@ svg {
   width: 100%;
 }
 .lk {
-  color: var(--blue);
+  color: var(--accent);
   font-weight: 600;
   min-height: 30px;
   padding: 0 6px;
@@ -134,7 +132,7 @@ svg {
   color: var(--soft);
 }
 .tip {
-  font-size: 13.5px;
+  font-size: 14px;
   margin: 6px 0;
 }
 h2,
@@ -152,12 +150,12 @@ h3 {
 }
 math-field {
   border: 1px solid var(--edge);
-  border-radius: 8px;
+  border-radius: 9px;
   background: transparent;
   color: var(--ink);
   font-size: 18px;
   --hue: 340;
-  --caret-color: var(--blue);
+  --caret-color: var(--accent);
   --selection-background-color: var(--railon);
   --selection-color: #26111a;
   --contains-highlight-background-color: transparent;
@@ -210,7 +208,7 @@ math-field::part(virtual-keyboard-toggle) {
 .link {
   padding: 0 2px;
   border-radius: 4px;
-  color: var(--blue);
+  color: var(--accent);
   font-weight: 600;
   text-decoration: underline;
   text-underline-offset: 3px;
@@ -228,8 +226,8 @@ math-field::part(virtual-keyboard-toggle) {
 #win {
   width: min(620px, calc(100vw - 32px));
   background: var(--panel);
-  border-radius: 12px;
-  box-shadow: 0 24px 70px #0008;
+  border-radius: 13px;
+  box-shadow: var(--sh-dialog);
   padding-bottom: 24px;
   overflow: hidden;
 }
@@ -345,6 +343,9 @@ math-field::part(virtual-keyboard-toggle) {
   border-radius: 6px;
   color: var(--soft);
 }
+#det + #save {
+  margin-left: 1px;
+}
 #det svg,
 #save svg {
   width: 15px;
@@ -353,14 +354,14 @@ math-field::part(virtual-keyboard-toggle) {
 #det:hover,
 #save:hover {
   background: var(--hover);
-  color: var(--blue);
+  color: var(--accent);
 }
 #save.un::after {
   content: '';
   width: 7px;
   height: 7px;
   border-radius: 50%;
-  background: var(--blue);
+  background: var(--accent);
 }
 #bt > div {
   display: flex;
@@ -409,7 +410,7 @@ math-field::part(virtual-keyboard-toggle) {
 }
 #cols [aria-pressed='true'] {
   background: var(--hover);
-  color: var(--blue);
+  color: var(--accent);
   font-weight: 600;
 }
 #cols [aria-pressed='true'] .f {
@@ -458,7 +459,7 @@ math-field::part(virtual-keyboard-toggle) {
 }
 #hfl [aria-current='true'] {
   background: var(--hover);
-  color: var(--blue);
+  color: var(--accent);
   font-weight: 600;
 }
 #hfl span {
@@ -478,7 +479,7 @@ math-field::part(virtual-keyboard-toggle) {
   align-items: center;
   gap: 8px;
   margin-top: 6px;
-  color: var(--blue);
+  color: var(--accent);
   font-weight: 600;
 }
 #hfl svg {
@@ -531,7 +532,7 @@ math-field::part(virtual-keyboard-toggle) {
 }
 #hvw button:hover {
   background: var(--hover);
-  color: var(--blue);
+  color: var(--accent);
 }
 #hvw [aria-pressed='true'],
 #hvw [aria-pressed='true']:hover {
@@ -588,7 +589,7 @@ math-field::part(virtual-keyboard-toggle) {
 }
 .fb:hover {
   background: var(--hover);
-  color: var(--blue);
+  color: var(--accent);
 }
 .mo {
   display: grid;
@@ -606,7 +607,7 @@ math-field::part(virtual-keyboard-toggle) {
 .mo:hover,
 .mo[aria-expanded='true'] {
   background: var(--hover);
-  color: var(--blue);
+  color: var(--accent);
 }
 .fn {
   display: flex;
@@ -634,6 +635,9 @@ math-field::part(virtual-keyboard-toggle) {
 }
 #home:not(.grid) .bk {
   border-radius: 10px;
+}
+#home:not(.grid) .bk + .bk {
+  margin-top: 3px;
 }
 #home:not(.grid) .bk + .bk::before {
   content: '';
@@ -688,7 +692,7 @@ math-field::part(virtual-keyboard-toggle) {
 .bk > span {
   overflow-wrap: anywhere;
   line-height: 1.35;
-  font-size: 14.5px;
+  font-size: 14px;
 }
 .bk.ed {
   display: block;
@@ -773,7 +777,7 @@ math-field::part(virtual-keyboard-toggle) {
   right: 6px;
   background: var(--panel);
   color: var(--ink);
-  box-shadow: 0 1px 4px #0005;
+  box-shadow: 0 1px 4px #0004;
 }
 .grid .bk > [data-k]:not([data-k='Saved'])::after {
   content: '·';
@@ -1032,7 +1036,7 @@ math-field::part(virtual-keyboard-toggle) {
   border-color: #ffffff77;
   background-color: transparent;
   background-position: right 8px center;
-  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='white' stroke-width='2.4' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M6 9l6 6 6-6'/%3E%3C/svg%3E");
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='white' stroke-width='2.2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M6 9l6 6 6-6'/%3E%3C/svg%3E");
   font-weight: 700;
   font-size: 16px;
 }
@@ -1154,9 +1158,7 @@ math-field::part(virtual-keyboard-toggle) {
   background: #fff;
   color: #26111a;
   padding: 30px 26px 40px;
-  box-shadow:
-    0 1px 2px #0003,
-    0 8px 24px #0002;
+  box-shadow: var(--sh-page);
   font: calc(var(--ds, 16px) * var(--z, 1)) / var(--dg, 1.5) var(--df, var(--serif));
   overflow-wrap: anywhere;
 }
@@ -1196,9 +1198,7 @@ math-field::part(virtual-keyboard-toggle) {
   position: relative;
   margin: 0 auto 14px;
   background: #fff;
-  box-shadow:
-    0 1px 2px #0003,
-    0 8px 24px #0002;
+  box-shadow: var(--sh-page);
   container-type: inline-size;
   width: 100%;
 }
@@ -1372,7 +1372,7 @@ math-field::part(virtual-keyboard-toggle) {
   height: 100%;
   padding: 0 2px 0 10px;
   font-weight: 600;
-  font-size: 14.5px;
+  font-size: 14px;
   text-align: left;
   white-space: nowrap;
 }
@@ -1398,7 +1398,7 @@ math-field::part(virtual-keyboard-toggle) {
   padding: 0 7px;
   border-radius: 10px;
   background: var(--hover);
-  color: var(--blue);
+  color: var(--accent);
   max-width: 45%;
   overflow: hidden;
   text-overflow: ellipsis;
@@ -1455,8 +1455,8 @@ math-field::part(virtual-keyboard-toggle) {
   min-height: 34px;
   padding: 0 6px 0 11px;
   font-weight: 600;
-  font-size: 14.5px;
-  color: var(--blue);
+  font-size: 14px;
+  color: var(--accent);
   white-space: nowrap;
   max-width: 210px;
 }
@@ -1580,11 +1580,11 @@ math-field::part(virtual-keyboard-toggle) {
   font: 500 15px/1.3 var(--ui);
   text-align: left;
   background: var(--panel)
-    url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23877d80' stroke-width='2.4' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M6 9l6 6 6-6'/%3E%3C/svg%3E")
+    url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23877d80' stroke-width='2.2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M6 9l6 6 6-6'/%3E%3C/svg%3E")
     no-repeat right 11px center/16px;
 }
 #dp0:hover {
-  border-color: var(--blue);
+  border-color: var(--accent);
   background-color: var(--hover);
 }
 .lb {
@@ -1647,18 +1647,18 @@ math-field::part(virtual-keyboard-toggle) {
 }
 .tiles svg {
   width: 58px;
-  stroke-width: 2;
+  stroke-width: 1.8;
   color: var(--edge);
   flex: none;
 }
 .tiles .a {
-  stroke: var(--blue);
-  stroke-width: 2.6;
+  stroke: var(--accent);
+  stroke-width: 2.2;
 }
 .tiles .b {
   stroke: #1f8a8c;
   fill: #1f8a8c44;
-  stroke-width: 2;
+  stroke-width: 1.8;
 }
 .tiles b {
   display: block;
@@ -1667,7 +1667,7 @@ math-field::part(virtual-keyboard-toggle) {
   margin-bottom: 3px;
 }
 .tiles span {
-  font-size: 13.5px;
+  font-size: 14px;
   line-height: 1.4;
   color: var(--soft);
 }
@@ -1952,7 +1952,7 @@ math-field::part(virtual-keyboard-toggle) {
 }
 .sw svg {
   display: block;
-  stroke-width: 2.6;
+  stroke-width: 2.2;
 }
 .x.on .sw {
   box-shadow: 0 0 0 1.5px #fff;
@@ -2026,7 +2026,7 @@ math-field::part(virtual-keyboard-toggle) {
   opacity: 0.45;
 }
 .ud {
-  font-size: 13.5px;
+  font-size: 13px;
 }
 .ud p {
   margin: 0 8px 3px;
@@ -2076,7 +2076,7 @@ math-field::part(virtual-keyboard-toggle) {
   padding: 0;
   border: 1px solid var(--edge);
   border-radius: 6px;
-  color: var(--blue);
+  color: var(--accent);
   font: 600 16px/1 var(--ui);
 }
 .mxs button:hover:enabled {
@@ -2169,7 +2169,7 @@ math-field::part(virtual-keyboard-toggle) {
   padding: 0 3px;
   text-align: center;
   border-color: transparent !important;
-  font-size: 13.5px;
+  font-size: 13px;
   color: var(--soft);
 }
 .sl input:hover,
@@ -2186,7 +2186,7 @@ math-field::part(virtual-keyboard-toggle) {
   grid-column: 1/-1;
   padding-left: 8px;
   color: var(--soft);
-  font-size: 13.5px;
+  font-size: 13px;
 }
 .x.on .stp {
   display: block;
@@ -2197,7 +2197,7 @@ math-field::part(virtual-keyboard-toggle) {
 .dm {
   display: block;
   padding: 0 8px 4px;
-  font-size: 14.5px;
+  font-size: 14px;
 }
 .dm input {
   width: 52px;
@@ -2354,7 +2354,7 @@ math-field::part(virtual-keyboard-toggle) {
   background: var(--panel);
   border: 1px solid var(--edge);
   border-radius: 11px;
-  box-shadow: 0 10px 34px #0004;
+  box-shadow: var(--sh-panel);
   padding: 13px 15px;
   z-index: 5;
   font-family: var(--ui);
@@ -2660,7 +2660,7 @@ svg.e path {
 }
 .ln[data-k='ck'][data-x]::before {
   background: var(--btn)
-    url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16' fill='none' stroke='white' stroke-width='2.4'%3E%3Cpath d='M3.500 8.500l3 3 6-7'/%3E%3C/svg%3E")
+    url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16' fill='none' stroke='white' stroke-width='2.2'%3E%3Cpath d='M3.500 8.500l3 3 6-7'/%3E%3C/svg%3E")
     center / 86%;
   border-color: var(--btn);
 }
@@ -2788,6 +2788,9 @@ svg.e path {
   align-items: center;
   z-index: 3;
 }
+:is(#bl0, #bz) button + button {
+  margin-left: 3px;
+}
 #bl0 {
   left: 12px;
   top: 12px;
@@ -2806,7 +2809,7 @@ svg.e path {
   bottom: 14px;
 }
 #bz [data-a='one'] {
-  font-size: 13.5px;
+  font-size: 13px;
   min-width: 50px;
   padding: 0;
   min-height: 36px;
@@ -2818,7 +2821,7 @@ svg.e path {
   padding: 5px;
   gap: 4px;
   border-radius: 13px;
-  box-shadow: 0 4px 18px #0003;
+  box-shadow: var(--sh-panel);
 }
 #bt0 .ib {
   width: 40px;
@@ -2855,7 +2858,7 @@ svg.e path {
 #bp .ib[aria-pressed='true'],
 .wd[aria-pressed='true'] {
   background: var(--hover);
-  color: var(--blue);
+  color: var(--accent);
 }
 .wd {
   width: 32px;
@@ -2869,7 +2872,7 @@ svg.e path {
 }
 #bsug {
   position: absolute;
-  right: 12px;
+  right: 11px;
   top: 60px;
   width: 310px;
   max-width: calc(100% - 24px);
@@ -2879,7 +2882,7 @@ svg.e path {
   background: var(--panel);
   border: 1px solid var(--line);
   border-radius: 12px;
-  box-shadow: 0 6px 24px #0002;
+  box-shadow: var(--sh-panel);
   padding: 8px 10px 10px 14px;
 }
 #bsug h3 {
@@ -3215,7 +3218,7 @@ body > :is(#pbar, #verrs, #psp) {
 #pab > p,
 .hint p {
   margin: 4px 0;
-  font-size: 14.5px;
+  font-size: 14px;
   color: var(--soft);
 }
 .hint {
@@ -3240,7 +3243,7 @@ body > :is(#pbar, #verrs, #psp) {
 #cst .err,
 .hint .err {
   color: var(--warnink);
-  font: 14.5px/1.45 var(--ui);
+  font: 14px/1.45 var(--ui);
 }
 #viewbox {
   position: relative;
@@ -3294,9 +3297,7 @@ body > :is(#pbar, #verrs, #psp) {
   margin: 0 auto;
   padding: clamp(22px, 7%, 56px);
   background: #fff;
-  box-shadow:
-    0 1px 2px #0003,
-    0 8px 24px #0002;
+  box-shadow: var(--sh-page);
 }
 #pv [data-l] {
   cursor: text;
@@ -3601,7 +3602,7 @@ figcaption {
 .pat li {
   padding: 7px 0;
   border-bottom: 1px solid var(--line);
-  font-size: 14.5px;
+  font-size: 14px;
   line-height: 1.45;
 }
 .pat b {
@@ -3726,7 +3727,7 @@ figcaption {
   margin: 0;
 }
 .var button {
-  color: var(--blue);
+  color: var(--accent);
   width: 34px;
   height: 34px;
 }
@@ -3790,8 +3791,8 @@ figcaption {
   flex-direction: column;
   background: var(--panel);
   border: 1px solid var(--edge);
-  border-radius: 13px;
-  box-shadow: 0 14px 44px #0004;
+  border-radius: 11px;
+  box-shadow: var(--sh-panel);
   overflow: hidden;
   resize: both;
 }
@@ -3808,7 +3809,7 @@ figcaption {
 #talk header span {
   flex: 1;
   color: var(--soft);
-  font-size: 13.5px;
+  font-size: 13px;
   white-space: nowrap;
   overflow: hidden;
   text-overflow: ellipsis;
@@ -3828,7 +3829,7 @@ figcaption {
 }
 #ask svg {
   width: 20px;
-  stroke-width: 2.1;
+  stroke-width: 1.8;
 }
 #ask:hover {
   filter: brightness(1.12);
@@ -3860,8 +3861,8 @@ figcaption {
   display: flex;
   background: var(--panel);
   border: 1px solid var(--edge);
-  border-radius: 10px;
-  box-shadow: 0 6px 22px #0004;
+  border-radius: 11px;
+  box-shadow: var(--sh-panel);
   padding: 3px;
 }
 #near {
@@ -3878,7 +3879,7 @@ figcaption {
   min-height: 34px;
   padding: 0 11px;
   font-weight: 600;
-  color: var(--blue);
+  color: var(--accent);
 }
 #near [data-w]:hover {
   background: var(--hover);
@@ -3947,7 +3948,7 @@ figcaption {
 .err {
   background: var(--warn);
   color: var(--warnink);
-  padding: 8px 12px;
+  padding: 10px 12px;
   border-radius: 7px;
 }
 .tips {
@@ -3960,13 +3961,13 @@ figcaption {
   border-radius: 14px;
   min-height: 30px;
   padding: 2px 11px;
-  font-size: 13.5px;
+  font-size: 14px;
   color: var(--soft);
   text-align: left;
 }
 .tips button:hover {
-  color: var(--blue);
-  border-color: var(--blue);
+  color: var(--accent);
+  border-color: var(--accent);
 }
 #quote {
   display: flex;
@@ -3986,7 +3987,7 @@ figcaption {
 }
 #quote .gh {
   min-height: 30px;
-  font: 600 13.5px/1 var(--ui);
+  font: 600 14px/1 var(--ui);
   background: var(--panel);
   white-space: nowrap;
 }
@@ -4043,7 +4044,7 @@ figcaption {
   width: 36px;
   height: 36px;
   padding: 7px;
-  color: var(--blue);
+  color: var(--accent);
 }
 #eqb:hover {
   background: var(--hover);
@@ -4051,7 +4052,7 @@ figcaption {
 #eqb svg {
   display: block;
   width: 100%;
-  stroke-width: 2;
+  stroke-width: 1.8;
 }
 .eq {
   display: inline-block;
@@ -4087,7 +4088,7 @@ figcaption {
   gap: 10px;
   align-items: center;
   z-index: 9;
-  box-shadow: 0 6px 24px #0005;
+  box-shadow: var(--sh-panel);
   max-width: calc(100vw - 32px);
   min-height: 44px;
 }
@@ -4123,8 +4124,8 @@ figcaption {
   background: var(--panel);
   color: var(--ink);
   border: 1px solid var(--edge);
-  border-radius: 10px;
-  box-shadow: 0 10px 34px #0004;
+  border-radius: 11px;
+  box-shadow: var(--sh-panel);
   font: 15px/1.45 var(--ui);
 }
 #menu {
@@ -4157,11 +4158,11 @@ dialog {
   border: 1px solid var(--line);
   border-radius: 13px;
   padding: 0;
-  box-shadow: 0 24px 70px #0007;
+  box-shadow: var(--sh-dialog);
   font: 15px/1.5 var(--ui);
 }
 dialog::backdrop {
-  background: #1a0a1080;
+  background: color-mix(in srgb, var(--night) 50%, transparent);
 }
 #dlg {
   width: min(460px, calc(100vw - 24px));
@@ -4213,7 +4214,7 @@ dialog h2 {
 }
 #dz0 span {
   color: var(--soft);
-  font-size: 13.5px;
+  font-size: 14px;
 }
 #dz0:hover,
 .over {
@@ -4256,7 +4257,7 @@ dialog h2 {
 }
 #settings nav [aria-current='true'] {
   background: var(--hover);
-  color: var(--blue);
+  color: var(--accent);
   font-weight: 600;
 }
 #parts {
@@ -4288,7 +4289,7 @@ dialog h2 {
 #mfs {
   font: var(--msize)/1.6 var(--mono);
   background: var(--s2);
-  border-radius: 8px;
+  border-radius: 9px;
   padding: 11px 13px;
   white-space: pre-wrap;
 }
@@ -4312,7 +4313,7 @@ legend {
   border-radius: 9px;
   padding: 7px;
   text-align: center;
-  font-size: 13.5px;
+  font-size: 14px;
   cursor: pointer;
   position: relative;
 }
@@ -4321,8 +4322,8 @@ legend {
   opacity: 0;
 }
 .theme:has(:checked) {
-  border-color: var(--blue);
-  box-shadow: 0 0 0 1px var(--blue);
+  border-color: var(--accent);
+  box-shadow: 0 0 0 1px var(--accent);
   font-weight: 600;
 }
 .theme:has(:focus-visible) {
@@ -4435,7 +4436,7 @@ legend {
 }
 .act svg {
   width: 18px;
-  stroke-width: 2.4;
+  stroke-width: 2.2;
 }
 .act:hover {
   background: var(--railon);
@@ -4489,7 +4490,7 @@ legend {
   border-radius: 11px;
   background: var(--panel);
   border: 1px solid var(--edge);
-  box-shadow: 0 8px 28px #0004;
+  box-shadow: var(--sh-menu);
   font-family: var(--ui);
   white-space: nowrap;
 }
@@ -4498,7 +4499,7 @@ legend {
   width: 17px;
   height: 17px;
   border: 2.5px solid var(--line);
-  border-top-color: var(--blue);
+  border-top-color: var(--accent);
   border-radius: 50%;
   animation: turn 0.8s linear infinite;
 }
@@ -4772,7 +4773,7 @@ legend {
 @media (max-width: 520px) {
   #cols button {
     padding: 0 5px;
-    font-size: 13.5px;
+    font-size: 13px;
   }
   #cols svg {
     display: none;
@@ -4898,7 +4899,7 @@ legend {
   padding: 5px;
   border-color: var(--line);
   border-radius: 11px;
-  box-shadow: 0 10px 30px #0003;
+  box-shadow: var(--sh-menu);
   font-family: var(--ui);
 }
 #hlp > button + button,

@@ -12,7 +12,7 @@
 }
 :root {
   --rail: #641329;
-  --deep: #3f0b1a;
+  --foot: #3f0b1a;
   --button: #8c1a3a;
   --gold: #ffe08a;
   --ink: #26111a;
@@ -32,7 +32,7 @@
 }
 :root[data-mode='dark'] {
   --rail: #3f0b1a;
-  --deep: #2a0812;
+  --foot: #2a0812;
   --button: #a52a4c;
   --ink: #f6eaed;
   --soft: #c5a7af;
@@ -387,7 +387,7 @@ button {
 /* API keys */
 #key {
   padding-block: clamp(56px, 7vw, 96px);
-  background: var(--deep);
+  background: var(--foot);
   color: var(--pale);
 }
 #key .halves {

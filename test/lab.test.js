@@ -66,6 +66,11 @@ test('asks what to open the first time, and moves between the Reader and the Lab
   await page.click('#swap [data-m=labs]');
   await page.waitForSelector('.bk');
   assert.equal(await page.locator('.bk').count(), 3);
+  const [one, two] = await page
+    .locator('.bk')
+    .filter({ hasNotText: 'Homework 3' })
+    .evaluateAll((all) => all.map((x) => x.getBoundingClientRect().toJSON()));
+  assert.ok(two.top - one.bottom >= 2.9, 'rows keep a gap');
   await restart(null);
   page = run.page;
   /* the Lab was used last */

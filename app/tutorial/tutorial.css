@@ -17,7 +17,7 @@
 }
 #tut i.shade {
   position: fixed;
-  background: rgb(20 6 11 / 0.5);
+  background: color-mix(in srgb, var(--night) 50%, transparent);
   pointer-events: auto;
 }
 /* over what a step points at, only to stop accidental clicks */
@@ -34,10 +34,10 @@
 #tut .card {
   position: fixed;
   width: min(344px, calc(100vw - 24px));
-  padding: 18px 20px 14px;
+  padding: 18px 20px 13px;
   border-radius: 14px;
   background: var(--panel);
-  box-shadow: 0 14px 44px rgb(20 6 11 / 0.38);
+  box-shadow: var(--sh-dialog);
   pointer-events: auto;
 }
 @media (prefers-reduced-motion: no-preference) {
@@ -79,7 +79,7 @@
   font-weight: 600;
 }
 #tut .turn.ok {
-  color: var(--blue);
+  color: var(--accent);
 }
 #tut .row {
   display: flex;
@@ -104,7 +104,7 @@
   width: 18px;
   fill: none;
   stroke: currentColor;
-  stroke-width: 2;
+  stroke-width: 1.8;
   stroke-linecap: round;
 }
 /* what can be pressed looks like it: a border, a lift under the pointer, and a dip when it is pressed */
@@ -124,14 +124,14 @@
 .learn .end .ghost {
   border-color: var(--edge);
   background: var(--panel);
-  color: var(--blue);
+  color: var(--accent);
   opacity: 1;
 }
 #tut .row .ghost:hover:enabled,
 .learn .end .ghost:hover:enabled {
   border-color: var(--btn);
   background: var(--hover);
-  box-shadow: 0 2px 7px #0002;
+  box-shadow: 0 2px 7px #0003;
 }
 :is(#tut .row, .learn .end) button:active:enabled {
   translate: 0 1px;
@@ -142,7 +142,7 @@
   margin: 0 -4px;
   fill: none;
   stroke: currentColor;
-  stroke-width: 2.4;
+  stroke-width: 2.2;
   stroke-linecap: round;
   stroke-linejoin: round;
 }
@@ -180,18 +180,18 @@ dialog.learn {
   max-height: calc(100vh - 32px);
   padding: 0;
   border: 0;
-  border-radius: 16px;
+  border-radius: 13px;
   overflow: hidden;
   background: var(--panel);
   color: var(--ink);
-  box-shadow: 0 24px 70px rgb(20 6 11 / 0.45);
+  box-shadow: var(--sh-dialog);
 }
 dialog.learn[open] {
   display: grid;
   grid-template-columns: 264px minmax(0, 1fr);
 }
 dialog.learn::backdrop {
-  background: rgb(20 6 11 / 0.55);
+  background: color-mix(in srgb, var(--night) 50%, transparent);
 }
 .learn .art {
   display: flex;
@@ -259,7 +259,7 @@ dialog.learn::backdrop {
   background: var(--hover);
 }
 .learn li button:hover b {
-  color: var(--blue);
+  color: var(--accent);
 }
 .learn li button .go {
   width: 18px;
@@ -268,7 +268,7 @@ dialog.learn::backdrop {
   transition: translate 0.12s;
 }
 .learn li button:hover .go {
-  stroke: var(--blue);
+  stroke: var(--accent);
   translate: 3px 0;
 }
 .learn li small {
@@ -282,7 +282,7 @@ dialog.learn::backdrop {
   width: 22px;
   fill: none;
   stroke: var(--edge);
-  stroke-width: 2;
+  stroke-width: 1.8;
   stroke-linecap: round;
   stroke-linejoin: round;
 }

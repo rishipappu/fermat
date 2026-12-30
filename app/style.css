@@ -4,6 +4,7 @@
   --railink: #fff;
   --mark: #ffe08a;
   --warn: #ffeccc;
+  --warnink: #5c3900;
   --chip: #ffdf9e;
   --chipink: #5c3900;
   --bad: #a3231b;
@@ -16,6 +17,7 @@
   color-scheme: dark;
   --sbrest: #ffffff1f;
   --warn: #4c3512;
+  --warnink: #ffe2a3;
   --chip: #5d420f;
   --chipink: #ffe2a3;
   --bad: #ffb4a8;
@@ -119,6 +121,11 @@ button {
 }
 .row:hover {
   background: #ffffff17;
+}
+/* rows keep a gap, so that one under the pointer never touches the chosen one */
+.row + .row,
+.hit + .hit {
+  margin-top: 3px;
 }
 .row.on {
   background: var(--railon);
@@ -237,7 +244,7 @@ button {
   width: 26px;
   object-fit: cover;
   border-radius: 2px;
-  box-shadow: 0 1px 4px #0005;
+  box-shadow: 0 1px 4px #0004;
   flex: none;
 }
 #bk img[hidden] {
@@ -261,7 +268,7 @@ button {
   line-height: 1.35;
 }
 #bar #lbar {
-  color: var(--blue);
+  color: var(--accent);
   font-weight: 600;
   padding: 0 12px 0 8px;
   display: flex;
@@ -312,7 +319,7 @@ button {
 }
 #cols button[aria-pressed='true'] {
   background: var(--hover);
-  color: var(--blue);
+  color: var(--accent);
   font-weight: 600;
 }
 #cols button:disabled {
@@ -433,9 +440,7 @@ button {
   background: #fff;
   color: #26111a;
   container-type: inline-size;
-  box-shadow:
-    0 1px 2px #0003,
-    0 8px 24px #0002;
+  box-shadow: var(--sh-page);
   overflow: hidden;
 }
 .page img,
@@ -594,7 +599,7 @@ button {
 .ghost {
   min-height: 36px;
   padding: 0 8px;
-  color: var(--blue);
+  color: var(--accent);
   font-weight: 600;
 }
 .ghost[hidden] {
@@ -637,7 +642,7 @@ button {
 }
 .pl {
   padding: 0;
-  color: var(--blue);
+  color: var(--accent);
   text-decoration: underline;
   text-underline-offset: 3px;
   border-radius: 3px;
@@ -706,6 +711,7 @@ button {
 }
 .err {
   background: var(--warn);
+  color: var(--warnink);
   padding: 10px 12px;
   border-radius: 7px;
 }
@@ -738,8 +744,8 @@ button {
   border-radius: 14px;
 }
 #acts button:hover {
-  border-color: var(--blue);
-  color: var(--blue);
+  border-color: var(--accent);
+  color: var(--accent);
 }
 #sv {
   padding: 4px 18px 12px;
@@ -771,7 +777,7 @@ button {
   background: var(--btn);
   color: #fff;
   font-weight: 600;
-  min-height: 40px;
+  min-height: 38px;
   padding: 0 15px;
 }
 #back {
@@ -789,7 +795,7 @@ button {
   display: none;
 }
 #back button {
-  color: var(--blue);
+  color: var(--accent);
   font-weight: 600;
   min-height: 32px;
   padding: 0 6px;
@@ -798,9 +804,7 @@ button {
   height: 1.12em;
   width: 1.12em;
   border-radius: 22%;
-  box-shadow:
-    0 0 0 1px #ffffff40,
-    0 3px 12px #0005;
+  box-shadow: var(--sh-rail);
 }
 #lt h1 {
   display: flex;
@@ -847,7 +851,7 @@ button {
   width: 18px;
   fill: none;
   stroke: currentColor;
-  stroke-width: 2;
+  stroke-width: 1.8;
   stroke-linecap: round;
 }
 :is(#undo, #lu) span {
@@ -859,7 +863,7 @@ button {
   justify-content: space-between;
   margin: 0 14px 10px;
   padding: 4px 6px 4px 14px;
-  border-radius: 9px;
+  border-radius: 10px;
   background: var(--toast);
   color: var(--toastink);
   box-shadow: 0 4px 14px #0004;
@@ -1107,7 +1111,7 @@ select {
   grid-column: 1/-1;
 }
 #fl button + button {
-  margin-top: 4px;
+  margin-top: 3px;
 }
 #fl button {
   display: flex;
@@ -1125,7 +1129,7 @@ select {
 }
 #fl [aria-current='true'] {
   background: var(--hover);
-  color: var(--blue);
+  color: var(--accent);
   font-weight: 600;
 }
 #fl span {
@@ -1231,7 +1235,7 @@ select {
 .fh [data-f]:not(.ghost):hover,
 .fh .fb:hover {
   background: var(--hover);
-  color: var(--blue);
+  color: var(--accent);
 }
 .fh svg,
 .mo svg,
@@ -1239,7 +1243,7 @@ select {
   width: 18px;
   fill: none;
   stroke: currentColor;
-  stroke-width: 1.9;
+  stroke-width: 1.8;
   stroke-linecap: round;
   stroke-linejoin: round;
 }
@@ -1313,7 +1317,7 @@ select {
 }
 #adz:hover:not(:has(#b1:hover)),
 #adz.over {
-  border-color: var(--blue);
+  border-color: var(--accent);
   background: var(--hover);
 }
 :is(#adz, #adl) svg {
@@ -1321,8 +1325,8 @@ select {
   height: 20px;
   flex: none;
   fill: none;
-  stroke: var(--blue);
-  stroke-width: 1.7;
+  stroke: var(--accent);
+  stroke-width: 1.8;
   stroke-linecap: round;
   stroke-linejoin: round;
 }
@@ -1354,7 +1358,7 @@ select {
   stroke-linecap: round;
 }
 #adf option:has(svg) {
-  color: var(--blue);
+  color: var(--accent);
   font-weight: 600;
 }
 #adl {
@@ -1459,7 +1463,7 @@ dialog.box #heo[hidden] {
   border-radius: 11px;
   background: var(--panel);
   color: var(--ink);
-  box-shadow: 0 10px 30px #0003;
+  box-shadow: var(--sh-menu);
 }
 #opts button {
   display: flex;
@@ -1502,6 +1506,9 @@ dialog.box #heo[hidden] {
 #ll:not(.grid) .bk {
   position: relative;
   border-radius: 10px;
+}
+#ll:not(.grid) .bk + .bk {
+  margin-top: 3px;
 }
 #ll:not(.grid) .bk + .bk::before {
   content: '';
@@ -1842,8 +1849,8 @@ button.bt:hover {
   background: var(--panel);
 }
 #pb:focus-within {
-  border-color: var(--blue);
-  box-shadow: 0 0 0 1px var(--blue);
+  border-color: var(--accent);
+  box-shadow: 0 0 0 1px var(--accent);
 }
 #t {
   position: relative;
@@ -1866,7 +1873,7 @@ button.bt:hover {
   margin: 4px 0;
   display: grid;
   place-items: center;
-  color: var(--blue);
+  color: var(--accent);
 }
 #eqb:hover {
   background: var(--hover);
@@ -1875,7 +1882,7 @@ button.bt:hover {
   width: 23px;
   fill: none;
   stroke: currentColor;
-  stroke-width: 2;
+  stroke-width: 1.8;
   stroke-linecap: round;
   stroke-linejoin: round;
 }
@@ -1907,7 +1914,7 @@ button.bt:hover {
   border-radius: 5px;
   background: var(--hover);
   color: var(--ink);
-  --caret-color: var(--blue);
+  --caret-color: var(--accent);
   --selection-background-color: color-mix(in srgb, var(--btn) 27%, transparent);
   --selection-color: var(--ink);
   --placeholder-color: var(--soft);
@@ -2262,9 +2269,7 @@ button.bt:hover {
   color: #fff;
   font-size: 13px;
   line-height: 1.35;
-  box-shadow:
-    0 0 0 1px #ffffff26,
-    0 2px 10px #0005;
+  box-shadow: var(--sh-rail);
   transform: translateY(-50%);
   opacity: 0;
   transition: opacity 0.2s;
@@ -2311,9 +2316,7 @@ button.bt:hover {
   font-size: 14px;
   line-height: 1.9;
   z-index: 6;
-  box-shadow:
-    0 0 0 1px #ffffff26,
-    0 4px 16px #0005;
+  box-shadow: var(--sh-rail);
 }
 #keys[hidden] {
   display: none;
@@ -2370,7 +2373,7 @@ kbd {
 #vw button:hover,
 #vw [aria-pressed='true'] {
   background: var(--hover);
-  color: var(--blue);
+  color: var(--accent);
 }
 #vw [aria-pressed='true'] {
   background: var(--btn);
@@ -2380,7 +2383,7 @@ kbd {
   width: 20px;
   fill: none;
   stroke: currentColor;
-  stroke-width: 1.9;
+  stroke-width: 1.8;
   stroke-linecap: round;
   stroke-linejoin: round;
 }
@@ -2450,7 +2453,7 @@ kbd {
   right: 6px;
   background: var(--panel);
   color: var(--ink);
-  box-shadow: 0 1px 4px #0005;
+  box-shadow: 0 1px 4px #0004;
 }
 .grid .nb {
   min-height: 32px;
@@ -2518,7 +2521,7 @@ kbd {
     transition:
       transform 0.2s,
       visibility 0.2s;
-    border-radius: 14px 14px 0 0;
+    border-radius: 13px 13px 0 0;
   }
   #app.mopen #margin {
     transform: none;
@@ -2619,10 +2622,10 @@ dialog.box {
   padding: 0 24px 22px;
   scroll-padding-top: 72px;
   border: 1px solid var(--line);
-  border-radius: 14px;
+  border-radius: 13px;
   background: var(--panel);
   color: var(--ink);
-  box-shadow: 0 20px 60px #0006;
+  box-shadow: var(--sh-dialog);
 }
 dialog.box::backdrop {
   background: color-mix(in srgb, var(--night) 50%, transparent);
@@ -2655,12 +2658,12 @@ dialog.box .x svg {
   height: 20px;
   fill: none;
   stroke: currentColor;
-  stroke-width: 2;
+  stroke-width: 1.8;
   stroke-linecap: round;
 }
 dialog.box h2 {
   margin: 0;
-  font: 600 24px/1.2 var(--ui);
+  font: 600 22px/1.2 var(--ui);
 }
 dialog.box label {
   display: block;
@@ -2758,7 +2761,7 @@ dialog.box label {
   width: 17px;
   fill: none;
   stroke: currentColor;
-  stroke-width: 1.9;
+  stroke-width: 1.8;
   stroke-linecap: round;
   stroke-linejoin: round;
 }
@@ -2777,7 +2780,7 @@ dialog.box label {
   min-height: 34px;
   padding: 0 11px;
   font-weight: 600;
-  color: var(--blue);
+  color: var(--accent);
 }
 #nlabs button > span {
   overflow: hidden;
@@ -2829,9 +2832,9 @@ dialog.box label {
   max-width: min(640px, calc(100% - 24px));
   padding: 6px;
   border: 1px solid var(--edge);
-  border-radius: 13px;
+  border-radius: 11px;
   background: var(--panel);
-  box-shadow: 0 10px 34px #0004;
+  box-shadow: var(--sh-panel);
 }
 #seek[hidden] {
   display: none;
@@ -2872,7 +2875,7 @@ dialog.box label {
   width: 19px;
   fill: none;
   stroke: currentColor;
-  stroke-width: 2;
+  stroke-width: 1.8;
   stroke-linecap: round;
   stroke-linejoin: round;
 }
@@ -2895,7 +2898,7 @@ dialog.box label {
   width: 19px;
   fill: none;
   stroke: currentColor;
-  stroke-width: 2;
+  stroke-width: 1.8;
   stroke-linecap: round;
   stroke-linejoin: round;
 }
@@ -2917,7 +2920,7 @@ dialog.box label {
   border: 1px solid var(--edge);
   border-radius: 11px;
   background: var(--panel);
-  box-shadow: 0 6px 22px #0004;
+  box-shadow: var(--sh-panel);
 }
 #near[hidden] {
   display: none;
@@ -2929,7 +2932,7 @@ dialog.box label {
   min-height: 36px;
   padding: 0 12px;
   font-weight: 600;
-  color: var(--blue);
+  color: var(--accent);
   white-space: nowrap;
 }
 #near button:hover {
@@ -2939,7 +2942,7 @@ dialog.box label {
   width: 17px;
   fill: none;
   stroke: currentColor;
-  stroke-width: 1.9;
+  stroke-width: 1.8;
   stroke-linecap: round;
   stroke-linejoin: round;
 }
