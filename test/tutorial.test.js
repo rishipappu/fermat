@@ -26,6 +26,8 @@ const start = async (press) => {
   learn.on('console', (message) => message.type() === 'error' && problems.push(message.text()));
   await learn.waitForSelector('dialog.learn[open]');
 };
+/* the click may still be going on when it has closed the page, which is no failure */
+const leave = (page, button) => Promise.all([page.waitForEvent('close'), page.click(button).catch(() => {})]);
 /* what the tutorial shows: a step, or the list of lessons */
 const shown = () =>
   learn.evaluate(() => {
@@ -89,7 +91,7 @@ test('the tutorial leaves the books, labs, notes and token use alone', async () 
 });
 
 test('remembers the finished lessons', async () => {
-  await Promise.all([learn.waitForEvent('close'), learn.click('.learn [data-l=close]')]);
+  await leave(learn, '.learn [data-l=close]');
   await start(() => more(run.page, 'tutb'));
   await learn.waitForSelector('text=You finished every lesson');
   assert.equal(JSON.parse(await fs.readFile(path.join(data, 'tutorial.json'), 'utf8')).done.length, 11);
@@ -97,24 +99,31 @@ test('remembers the finished lessons', async () => {
 
 test('opens by itself the first time, and only then', async () => {
   const fresh = await tempDir();
+  let once;
   try {
     for (const first of [true, false]) {
-      const once = await launch({ data: fresh, url: server.url, place: null, tutorial: true });
+      once = await launch({ data: fresh, url: server.url, place: null, tutorial: true });
       const views = () => once.app.windows().length;
       if (first) {
         const end = Date.now() + 15000;
         while (views() < 2 && Date.now() < end) await once.page.waitForTimeout(50);
         const lesson = once.app.windows().find((w) => w !== once.page);
-        await lesson.waitForSelector('text=Welcome to Fermat');
-        await Promise.all([lesson.waitForEvent('close'), lesson.click('text=Skip for now')]);
+        /* asked again and again, because a wait that starts while the page still loads can miss what is there */
+        const welcome = () => lesson.evaluate(() => !!document.querySelector('dialog.learn[open] h2')?.checkVisibility()).catch(() => false);
+        while (!(await welcome()) && Date.now() < end) await once.page.waitForTimeout(50);
+        assert.equal(await lesson.textContent('.learn h2'), 'Welcome to Fermat');
+        await leave(lesson, 'text=Skip for now');
       }
       /* what is under it asks what to open */
       await once.page.waitForSelector('#start:not([hidden])');
       await once.page.waitForTimeout(500);
       assert.equal(views(), 1);
       await once.app.close();
+      once = null;
     }
   } finally {
-    await fs.rm(fresh, { recursive: true, force: true, maxRetries: 5 });
+    /* after a failure too, or the files stay in use and the run never ends */
+    await once?.app.close().catch(() => {});
+    await fs.rm(fresh, { recursive: true, force: true, maxRetries: 10, retryDelay: 200 }).catch(() => {});
   }
 });
