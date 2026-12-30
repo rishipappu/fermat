@@ -4,6 +4,7 @@ const fs = require('node:fs/promises');
 const path = require('node:path');
 const { PDFDocument, StandardFonts } = require('pdf-lib');
 const { fakeModel, fakeServer, launch, makeBook, more, tempDir } = require('./helpers');
+const { TOC, scanned } = require('./scanned');
 const { Library } = require('../src/library');
 
 let dir, data, books, library, server, files, run;
@@ -1098,6 +1099,28 @@ test('shows the equations of a highlighted passage, and the place label only whe
     await page.mouse.move(lane.x + lane.width / 2, lane.y + lane.height * 0.7);
     await page.waitForTimeout(400);
     assert.equal(await shown(), true);
+  } finally {
+    await one.app.close();
+    await fs.rm(fresh, { recursive: true, force: true, maxRetries: 5 });
+  }
+});
+
+test('lists the contents of a scanned book from its contents pages', async () => {
+  const fresh = await tempDir();
+  const shelf = path.join(fresh, 'books');
+  await fs.mkdir(shelf);
+  await fs.writeFile(path.join(fresh, 'textbooks.json'), JSON.stringify({ root: shelf }));
+  await scanned(path.join(shelf, 'shapes.pdf'));
+  const one = await launch({ data: fresh, url: server.url });
+  try {
+    await one.page.locator('.bk .bt', { hasText: 'Shapes and Flows' }).click();
+    const listed = () => one.page.locator('#toc .go').evaluateAll((all) => all.map((b) => [...b.children].map((s) => s.textContent)));
+    await one.page.waitForSelector('#toc .go >> text=2 Curved Surfaces and Their Areas');
+    assert.deepEqual(
+      await listed(),
+      TOC.map(([, text, p]) => [text, String(p)]),
+    );
+    assert.deepEqual(one.errors, []);
   } finally {
     await one.app.close();
     await fs.rm(fresh, { recursive: true, force: true, maxRetries: 5 });
