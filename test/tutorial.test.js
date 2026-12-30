@@ -109,7 +109,8 @@ test('opens by itself the first time, and only then', async () => {
         while (views() < 2 && Date.now() < end) await once.page.waitForTimeout(50);
         const lesson = once.app.windows().find((w) => w !== once.page);
         /* asked again and again, because a wait that starts while the page still loads can miss what is there */
-        const welcome = () => lesson.evaluate(() => !!document.querySelector('dialog.learn[open] h2')?.checkVisibility()).catch(() => false);
+        const welcome = () =>
+          lesson.evaluate(() => !!document.querySelector('dialog.learn[open] h2')?.checkVisibility()).catch(() => false);
         while (!(await welcome()) && Date.now() < end) await once.page.waitForTimeout(50);
         assert.equal(await lesson.textContent('.learn h2'), 'Welcome to Fermat');
         await leave(lesson, 'text=Skip for now');
