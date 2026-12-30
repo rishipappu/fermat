@@ -55,7 +55,14 @@ test('every step of the tutorial works in the practice window', async () => {
     await learn.waitForTimeout(shots ? 500 : 60);
     if (shots) await learn.screenshot({ path: path.join(shots, `${String(n + 1).padStart(2, '0')}.png`) });
     /* the light is on something, and the card is inside the window and beside it */
-    const box = await learn.evaluate(() => {
+    const box = await learn.evaluate(async () => {
+      /* the card slides to its place, and can pass the edge of a small window on the way */
+      await Promise.allSettled(
+        document
+          .querySelector('#tut .card')
+          .getAnimations()
+          .map((a) => a.finished),
+      );
       const [ring, card] = ['.ring', '.card'].map((s) => document.querySelector(`#tut ${s}`).getBoundingClientRect());
       return { lit: ring.width > 0, inside: card.left >= 0 && card.top >= 0 && card.right <= innerWidth && card.bottom <= innerHeight };
     });
