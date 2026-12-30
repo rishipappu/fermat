@@ -287,7 +287,7 @@ math-field::part(virtual-keyboard-toggle) {
   height: 100%;
   position: relative;
   display: grid;
-  grid-template-rows: 48px minmax(0, 1fr);
+  grid-template-rows: var(--top) minmax(0, 1fr);
 }
 #bar {
   display: flex;

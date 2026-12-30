@@ -2,6 +2,8 @@
 /* The switch in the top bar (Aa) chooses one font for all of Fermat. Only what is read or written as a document keeps its own:
    the pages of a book, homework, proofs and code. */
 :root {
+  /* the height of the top bar of a book and of a lab */
+  --top: 56px;
   --serif: 'Newsreader', 'Noto Sans Math', Georgia, serif;
   --sans: 'Manrope', system-ui, sans-serif;
   --ui: 'Manrope', 'Noto Sans Math', system-ui, sans-serif;
@@ -190,7 +192,7 @@ button {
   align-items: center;
   align-self: stretch;
   flex: none;
-  height: 48px;
+  height: var(--top);
 }
 :is(#bar, #nt) .tools .more {
   position: relative;

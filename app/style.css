@@ -64,7 +64,7 @@ button {
   position: relative;
   display: grid;
   grid-template-columns: 296px minmax(0, 1fr) 372px;
-  grid-template-rows: 48px minmax(0, 1fr);
+  grid-template-rows: var(--top) minmax(0, 1fr);
 }
 /* rail */
 #rail {
@@ -362,7 +362,7 @@ button {
 }
 .grip {
   position: absolute;
-  top: 48px;
+  top: var(--top);
   bottom: 0;
   width: 11px;
   margin-left: -3px;
