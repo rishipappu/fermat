@@ -13,10 +13,7 @@
   background: none;
   pointer-events: none;
   color: var(--ink);
-  font:
-    15px/1.5 'Instrument Sans',
-    system-ui,
-    sans-serif;
+  font: 15px/1.5 var(--ui);
 }
 #tut i.shade {
   position: fixed;
@@ -60,10 +57,7 @@
 }
 #tut h2 {
   margin: 0 0 6px;
-  font:
-    600 20px/1.25 'STIX Two Text',
-    Georgia,
-    serif;
+  font: 600 20px/1.25 var(--ui);
   outline: none;
   text-wrap: balance;
 }
@@ -90,8 +84,8 @@
 #tut .row {
   display: flex;
   align-items: center;
-  gap: 6px;
-  margin: 12px -8px 0;
+  gap: 8px;
+  margin: 14px 0 4px;
 }
 #tut .row .pri {
   margin-left: auto;
@@ -112,6 +106,73 @@
   stroke: currentColor;
   stroke-width: 2;
   stroke-linecap: round;
+}
+/* what can be pressed looks like it: a border, a lift under the pointer, and a dip when it is pressed */
+#tut .row button,
+.learn .end button {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  min-height: 40px;
+  padding: 0 16px;
+  border: 1px solid transparent;
+  border-radius: 9px;
+  font: 600 15px/1.2 var(--ui);
+}
+#tut .row .ghost,
+.learn .end .ghost {
+  border-color: var(--edge);
+  background: var(--panel);
+  color: var(--blue);
+  opacity: 1;
+}
+#tut .row .ghost:hover:enabled,
+.learn .end .ghost:hover:enabled {
+  border-color: var(--btn);
+  background: var(--hover);
+  box-shadow: 0 2px 7px #0002;
+}
+:is(#tut .row, .learn .end) button:active:enabled {
+  translate: 0 1px;
+  box-shadow: none;
+}
+#tut .row svg {
+  width: 16px;
+  margin: 0 -4px;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 2.4;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+#tut .ring.do {
+  box-shadow:
+    0 0 0 3px var(--panel),
+    0 0 0 7px var(--focus),
+    0 0 22px 8px var(--focus);
+}
+@media (prefers-reduced-motion: no-preference) {
+  :root:not(.calm) #tut .ring.do {
+    animation: here 1.5s ease-in-out infinite;
+  }
+}
+@keyframes here {
+  50% {
+    box-shadow:
+      0 0 0 3px var(--panel),
+      0 0 0 11px var(--focus),
+      0 0 30px 14px var(--focus);
+  }
+}
+#tut .turn::before {
+  content: '';
+  display: inline-block;
+  width: 9px;
+  height: 9px;
+  margin-right: 8px;
+  border-radius: 50%;
+  background: var(--focus);
 }
 /* welcome, and the list of lessons */
 dialog.learn {
@@ -158,10 +219,7 @@ dialog.learn::backdrop {
 }
 .learn h2 {
   margin: 0 0 8px;
-  font:
-    600 29px/1.15 'STIX Two Text',
-    Georgia,
-    serif;
+  font: 600 29px/1.15 var(--ui);
   outline: none;
 }
 .learn h3 {
@@ -181,7 +239,7 @@ dialog.learn::backdrop {
 }
 .learn li button {
   display: grid;
-  grid-template-columns: 24px minmax(0, 1fr) auto;
+  grid-template-columns: 24px minmax(0, 1fr) auto 18px;
   align-items: center;
   gap: 10px;
   width: 100%;
@@ -189,8 +247,29 @@ dialog.learn::backdrop {
   padding: 5px 10px;
   text-align: left;
 }
+.learn li + li {
+  margin-top: 3px;
+}
+.learn li button {
+  border: 1px solid transparent;
+  border-radius: 9px;
+}
 .learn li button:hover {
+  border-color: var(--edge);
   background: var(--hover);
+}
+.learn li button:hover b {
+  color: var(--blue);
+}
+.learn li button .go {
+  width: 18px;
+  stroke: var(--soft);
+  stroke-width: 2.2;
+  transition: translate 0.12s;
+}
+.learn li button:hover .go {
+  stroke: var(--blue);
+  translate: 3px 0;
 }
 .learn li small {
   color: var(--soft);
@@ -217,10 +296,6 @@ dialog.learn::backdrop {
   gap: 8px;
   margin-top: auto;
   padding-top: 18px;
-}
-.learn .end .pri {
-  min-height: 40px;
-  padding: 0 20px;
 }
 @media (max-width: 640px) {
   dialog.learn[open] {
@@ -291,11 +366,6 @@ dialog.learn::backdrop {
 }
 #tut .x:hover {
   background: var(--hover);
-}
-#tut .ghost,
-.learn .ghost {
-  opacity: 1;
-  color: var(--ink);
 }
 .learn .art svg {
   stroke: none;

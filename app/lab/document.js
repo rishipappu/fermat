@@ -526,7 +526,7 @@ const Doc = (() => {
     p.style.setProperty('--z', s.zoom);
     p.style.setProperty('--ds', s.size + 'px');
     p.style.setProperty('--dg', s.gap);
-    p.style.setProperty('--df', s.font === 'sans' ? "'Instrument Sans', system-ui, sans-serif" : "'STIX Two Text', Georgia, serif");
+    p.style.setProperty('--df', s.font === 'sans' ? "'Manrope', system-ui, sans-serif" : "'STIX Two Text', Georgia, serif");
   }
   function zoom(z) {
     const was = page.scrollTop / (page.scrollHeight || 1);

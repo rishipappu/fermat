@@ -394,7 +394,7 @@ function applyConf() {
   r.style.setProperty('--msize', Conf.msize + 'px');
   r.classList.toggle('nonums', !Conf.nums);
   $('th').title = $('th').ariaLabel = Theme.now() === 'dark' ? 'Switch to light mode' : 'Switch to dark mode';
-  $('aa').title = $('aa').ariaLabel = `Use a ${r.dataset.font === 'serif' ? 'sans-serif' : 'serif'} font beside your work`;
+  $('aa').title = $('aa').ariaLabel = `Switch to a ${r.dataset.font === 'serif' ? 'sans-serif' : 'serif'} font`;
   onLook.forEach((f) => f());
   if (typeof Link !== 'undefined') Link.look();
 }

@@ -9,7 +9,7 @@ const http = require('node:http');
 const path = require('node:path');
 const { setTimeout: sleep } = require('node:timers/promises');
 const { _electron } = require('playwright-core');
-const { enter, tempDir } = require('./helpers');
+const { enter, settle, tempDir } = require('./helpers');
 
 const { version } = require('../package.json');
 const DIST = path.join(__dirname, '..', 'dist');
@@ -76,6 +76,7 @@ const closeAll = () => {
 async function main() {
   const server = await serve();
   const data = await tempDir();
+  await settle(data);
   try {
     /* a version that was never checked looks for an update by itself */
     const { app, page, now } = await open(data, { first: true });

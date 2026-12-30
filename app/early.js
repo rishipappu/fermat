@@ -26,6 +26,7 @@ const Prefs = (() => {
     labels: false,
     deg: false, // degrees instead of radians
     autosave: 15, // seconds
+    display: 'borderless', // or 'windowed' or 'fullscreen'
     keys: {}, // the keyboard shortcuts that were changed
   };
   const kept = () => (store.get('prefs') && typeof store.get('prefs') === 'object' ? store.get('prefs') : {});

@@ -1073,6 +1073,7 @@ const Board = (() => {
     if (a === 'ideas') ideas(!$('bsug').hidden ? false : true);
     if (a === 'more') {
       done();
+      ideas(false);
       menu(b, [
         [
           'Start a proof from the lists',

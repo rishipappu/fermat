@@ -271,10 +271,12 @@ Now draw. Each new edge either leads to a new dot, or joins two old dots and cut
     savePDF: async () => '',
     openKeyPage: nothing,
     gpu: async () => gpu,
+    resume: async () => null,
     place: Practice.place,
     onCommand: Practice.onCommand,
     /* the ? button */
-    learn: () => Tutorial.learn(),
+    learn: () => (globalThis.Tutorial ?? parent.Tutorial).learn(),
+    quit: () => (globalThis.Practice ?? parent.Practice).quit(),
     learned: saved,
   };
 }

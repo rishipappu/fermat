@@ -95,7 +95,10 @@ contextBridge.exposeInMainWorld('Fermat', {
     onStatus: listen('updates:status'),
   },
   openKeyPage: (service) => ipcRenderer.send('open-key-page', service),
-  /* the tutorial, in a window of its own */
+  /* the tutorial, over the page */
   learn: () => ipcRenderer.send('learn'),
+  quit: () => ipcRenderer.send('quit'),
+  /* what was on the screen before the window was replaced, or null */
+  resume: () => ipcRenderer.invoke('resume'),
   onCommand: listen('command'),
 });

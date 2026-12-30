@@ -24,7 +24,7 @@
   },
   "devDependencies": {
     "@eslint/js": "^10.0.1",
-    "@fontsource-variable/instrument-sans": "^6.0.0",
+    "@fontsource-variable/manrope": "^6.0.0",
     "@fontsource-variable/stix-two-text": "^6.0.0",
     "@fontsource/fira-code": "^6.0.0",
     "@fontsource/ibm-plex-mono": "^6.0.1",

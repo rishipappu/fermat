@@ -63,6 +63,8 @@ const Tutorial = (() => {
       W = innerWidth,
       H = innerHeight;
     ring.hidden = !b;
+    /* a ring that moves asks for a click there. One that is still only shows what the text is about */
+    ring.classList.toggle('do', !!step.wait && !now.did);
     const { l, t, r, b: d } = b || { l: 0, t: 0, r: 0, b: 0 };
     set(top, 0, 0, W, t);
     set(left, 0, t, l, d - t);
@@ -107,9 +109,9 @@ const Tutorial = (() => {
     card.innerHTML = `<div class="count"><span>${lesson.title}, ${now.step + 1} of ${lesson.steps.length}</span><button class="x" aria-label="Leave the tutorial" title="Leave the tutorial">${CROSS}</button></div>
       <h2 id="tuth" tabindex="-1">${step.title}</h2><div id="tutb">${step.text.map((t) => `<p>${t}</p>`).join('')}</div>
       ${wait ? `<p class="turn" role="status">Your turn: ${step.turn}</p>` : ''}
-      <div class="row">${now.step ? '<button class="ghost" data-t="back">Back</button>' : ''}<button class="${wait ? 'ghost' : 'pri'}" data-t="${wait ? 'help' : 'next'}"${wait ? ' style="margin-left:auto"' : ''}>${
+      <div class="row">${now.step ? '<button class="ghost" data-t="back"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M15 5l-7 7 7 7"/></svg>Back</button>' : ''}<button class="${wait ? 'ghost' : 'pri'}" data-t="${wait ? 'help' : 'next'}"${wait ? ' style="margin-left:auto"' : ''}>${
         wait ? 'Do it for me' : last ? (next ? `Next: ${next.title}` : 'Finish') : 'Next'
-      }</button></div>`;
+      }${wait || (last && !next) ? '' : '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 5l7 7-7 7"/></svg>'}</button></div>`;
   }
 
   async function show(lesson, step, forward) {
@@ -216,7 +218,7 @@ const Tutorial = (() => {
       <div class="in"><h2 id="leh" tabindex="-1">Welcome to Fermat</h2>
       <p>Fermat is a place to read math textbooks and work through their problems.</p>
       <p>This tutorial uses the real app and a real textbook that anyone may share, so you can try everything before you add a book of your own. You don’t need an account or a key for it.</p>
-      <p>You can leave at any time and come back to it with the ? button beside Settings. This is a practice window, so nothing you do here changes your own books, labs or settings.</p>
+      <p>You can leave at any time and come back to it with the ? button beside Settings. Everything here is for practice, so nothing you do changes your own books, labs or settings.</p>
       <div class="end"><button class="ghost" data-l="close">Skip for now</button><button class="ghost" data-l="list">See the lessons</button><button class="pri" data-l="0" style="margin-left:auto">Start</button></div></div>`;
     dialog.showModal();
     q('.pri', dialog).focus();
@@ -225,7 +227,7 @@ const Tutorial = (() => {
     const n = done.size,
       next = LESSONS.findIndex((_, i) => !done.has(i));
     const item = (l, i) =>
-      `<li><button data-l="${i}" class="${done.has(i) ? 'fin' : ''}"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="10"/>${done.has(i) ? '<path d="M7.500 12.500l3 3 6-6.500"/>' : ''}</svg><b>${l.title}${done.has(i) ? '<span class="sr">, finished</span>' : ''}</b><small>${l.steps.length} steps</small></button></li>`;
+      `<li><button data-l="${i}" class="${done.has(i) ? 'fin' : ''}"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="10"/>${done.has(i) ? '<path d="M7.500 12.500l3 3 6-6.500"/>' : ''}</svg><b>${l.title}${done.has(i) ? '<span class="sr">, finished</span>' : ''}</b><small>${l.steps.length} steps</small><svg class="go" viewBox="0 0 24 24" aria-hidden="true"><path d="M9 5l7 7-7 7"/></svg></button></li>`;
     const group = (place) => LESSONS.map((l, i) => (l.place === place ? item(l, i) : '')).join('');
     dialog.innerHTML = `<div class="art">${squares(n, LESSONS.length)}<p>${n === LESSONS.length ? `You finished every lesson, and the square is complete.` : `Each lesson you finish adds a layer to the square: 1 tile, then 3, then 5. Exercise 4 on page 190 of the sample book asks you to prove that this always works.`}</p></div>
       <div class="in"><h2 id="leh" tabindex="-1">Learn Fermat</h2>
@@ -234,6 +236,11 @@ const Tutorial = (() => {
     if (!dialog.open) dialog.showModal();
     q('h2', dialog).focus();
   }
+  /* Escape on the list leaves the tutorial, as its Close button does */
+  dialog.addEventListener('cancel', (e) => {
+    e.preventDefault();
+    Practice.close();
+  });
   dialog.addEventListener('click', (e) => {
     const b = e.target.closest('[data-l]');
     if (!b) return;

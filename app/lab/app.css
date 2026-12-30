@@ -34,9 +34,6 @@
   --note: #4a4212;
   --typ: #7fd0d2;
 }
-:root[data-font='serif'] {
-  --ui: var(--serif);
-}
 math-field::part(placeholder) {
   color: var(--soft);
 }

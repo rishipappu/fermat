@@ -239,8 +239,17 @@ function streamGemini(res, { text, tool, status, error, cut }) {
   res.end();
 }
 
+/* the tests start in a window of the usual size, and without the tutorial, which otherwise opens the first time */
+async function settle(data, tutorial) {
+  const add = (name, value) => fs.writeFile(path.join(data, name), JSON.stringify(value), { flag: 'wx' }).catch(() => {});
+  await fs.mkdir(data, { recursive: true });
+  await add('window.json', { width: 1360, height: 880, maximized: false });
+  if (!tutorial) await add('tutorial.json', { done: [] });
+}
+
 /* the first window asks what to open, the first time. place is what the test wants from it: 'reader', 'lab', or null to stay there */
-async function launch({ data, url, files, place = 'reader', gpu }) {
+async function launch({ data, url, files, place = 'reader', gpu, tutorial = false }) {
+  await settle(data, tutorial);
   const app = await _electron.launch({
     args: [path.join(__dirname, '..'), ...(process.platform === 'linux' ? ['--no-sandbox', '--password-store=basic'] : [])],
     env: {
@@ -295,4 +304,4 @@ async function reader(outer) {
 
 const tempDir = () => fs.mkdtemp(path.join(os.tmpdir(), 'fermat-test-'));
 
-module.exports = { enter, fakeModel, fakeServer, launch, makeBook, reader, tempDir };
+module.exports = { enter, settle, fakeModel, fakeServer, launch, makeBook, reader, tempDir };

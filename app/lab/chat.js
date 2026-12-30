@@ -138,7 +138,7 @@ const Chat = (() => {
 
   /* what expressions look like */
   const FORMATS = `Models hold LaTeX expressions. Letters that are not coordinates become sliders (single letters only).
-2D: y=x^2, x=y^2, x^2+y^2=9, r=2\\cos(3\\theta), (2,3), (1,1),(2,4), \\langle 3,2\\rangle for a vector, \\langle -y,x\\rangle for a vector field, (\\cos t,\\sin t) for a parametric curve, a_n=n^2 for a sequence.
+2D: y=x^2, x=y^2, x^2+y^2=9, r=2\\cos(3\\theta), (2,3), (1,1),(2,4), \\langle 3,2\\rangle for a vector, A=\\begin{bmatrix}2&1\\\\1&3\\end{bmatrix} for a matrix of any size (its columns are drawn when it has as many rows as there are axes), A^{-1}, A^T, AB and \\det A for a matrix that another row names, \\langle -y,x\\rangle for a vector field, (\\cos t,\\sin t) for a parametric curve, a_n=n^2 for a sequence.
 3D: z=x^2-y^2, x^2+y^2+z^2=9, \\rho=2, \\varphi=\\frac{\\pi}{4}, r=1+z^2, (1,2,3), \\langle 1,2,3\\rangle, \\langle -y,x,1\\rangle, (\\cos t,\\sin t,t), surfaces in u and v.
 Inequalities shade a region: y<x^2, x^2+y^2\\le 9, 1<x<3, and in 3D z<x^2+y^2,z>0. Conditions in braces limit any expression: y=x^2\\{0<x<2\\}.
 show_model takes, for example, {"name":"short title","view":"2d","expressions":["y=a\\sin(x)"],"vars":[{"name":"a","v":1,"min":-5,"max":5,"step":0.1}],"range":{"x":[-5,5]},"readout":["T({n}) = {fib(n+1)}"]}. vars, range and readout are optional. Leave range out unless a certain window matters, because the axes fit the expressions by themselves. Formulas in readout go in braces.

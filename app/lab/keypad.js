@@ -33,13 +33,17 @@ const Keypad = (() => {
     K('a_n', '#@_{#?}'),
     K('\\{\\ \\}', '\\{#0\\}'),
     K('\\langle\\ \\rangle', '\\langle#0\\rangle'),
+    K('\\left[\\begin{smallmatrix}a&b\\\\c&d\\end{smallmatrix}\\right]', '\\begin{bmatrix}#0&#?\\\\#?&#?\\end{bmatrix}', { l: 'Matrix' }),
+    K('A^{T}', '#@^{T}', { l: 'Transpose' }),
+    K('A^{-1}', '#@^{-1}', { l: 'Inverse' }),
+    K('\\det', '\\det\\left(#0\\right)', { l: 'Determinant' }),
     ...(three ? [K('\\rho', '\\rho'), K('\\varphi', '\\varphi')] : [K('r', 'r'), K('f(x)', 'f\\left(x\\right)')]),
   ];
   let more = false,
     three = false,
     typed;
   const key = (k, i, g) =>
-    `<button class="${k.d ? 'd' : ''}" data-g="${g}" data-i="${i}" aria-label="${esc(k.t.replace(/[\\{}]/g, ' ').trim())}">${texHtml(k.t)}</button>`;
+    `<button class="${k.d ? 'd' : ''}" data-g="${g}" data-i="${i}" ${k.l ? `title="${k.l}" ` : ''}aria-label="${esc(k.l || k.t.replace(/[\\{}]/g, ' ').trim())}">${texHtml(k.t)}</button>`;
   let sets = {};
   function draw() {
     sets = { a: more ? MORE(three) : left(three), b: mid };

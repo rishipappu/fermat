@@ -635,6 +635,8 @@ const Proof = (() => {
   async function work(what, f) {
     if (busy || !on) return;
     const i = on;
+    /* the answer is shown under the editor */
+    if ($('texbox').hidden) preview(false);
     openPanel(true);
     busy = what;
     panel();

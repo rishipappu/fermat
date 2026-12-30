@@ -67,6 +67,7 @@ const Model = (() => {
       ['Spiral', 'r=\\frac{\\theta}{3}'],
       ['Vector, angle brackets', '\\langle3,2\\rangle'],
       ['Vector, matrix', '\\begin{bmatrix}-2\\\\4\\end{bmatrix}'],
+      ['Matrix', 'A=\\begin{bmatrix}2&1\\\\1&3\\end{bmatrix}'],
       ['Vector, i and j', '3\\mathbf{i}-2\\mathbf{j}'],
       ['Vector field', '\\langle-y,x\\rangle'],
       ['Vector field, i and j', '\\sin(y)\\mathbf{i}+\\cos(x)\\mathbf{j}'],
@@ -89,6 +90,7 @@ const Model = (() => {
       ['Point', '(1,2,3)'],
       ['Vector, angle brackets', '\\langle2,-3,4\\rangle'],
       ['Vector, matrix', '\\begin{bmatrix}3\\\\1\\\\2\\end{bmatrix}'],
+      ['Matrix', 'A=\\begin{bmatrix}1&0&2\\\\0&3&1\\\\2&1&0\\end{bmatrix}'],
       ['Vector, i, j and k', '2\\mathbf{i}+3\\mathbf{j}-\\mathbf{k}'],
       ['Vector field', '\\langle-y,x,1\\rangle'],
       ['Space curve', '(3\\cos t,3\\sin t,\\frac{t}{2})'],
@@ -355,7 +357,25 @@ const Model = (() => {
     f.addEventListener('mount', go, { once: true });
   };
   /* what stands under an expression: a problem with it, letters it needs, its value or its limits */
-  function under0(x, k) {
+  /* a matrix that is written out says its size, and can grow and shrink */
+  function sizes(x) {
+    const o = Matrix.only(x.latex || '');
+    if (!o || o.r > Matrix.MOST || o.c > Matrix.MOST) return '';
+    const step = (k, n, what) =>
+      `<span class="mxs"><button data-mx="${k}-1" aria-label="Remove a ${what}" title="Remove a ${what}" ${n < 2 ? 'disabled' : ''}>−</button><b>${n}</b> ${what}${n === 1 ? '' : 's'}<button data-mx="${k}1" aria-label="Add a ${what}" title="Add a ${what}" ${n >= Matrix.MOST ? 'disabled' : ''}>+</button></span>`;
+    return `<div class="mx">${step('r', o.r, 'row')}${step('c', o.c, 'column')}</div>`;
+  }
+  const answer = (k, m) => {
+    try {
+      const a = k.M.at(Object.fromEntries(Object.entries(m.vars || {}).map(([q, v]) => [q, v.v])));
+      return a.flat().every(isFinite) ? texHtml(Matrix.tex(a)) : 'undefined';
+    } catch {
+      return 'undefined';
+    }
+  };
+  const under0 = (x, k) => (k.bad || !x.latex ? '' : sizes(x)) + under1(x, k);
+  function under1(x, k) {
+    if (k.bad && Matrix.only(x.latex)) return `${sizes(x)}<p class="${/empty box/.test(k.bad) ? '' : 'bad'}">${esc(k.bad)}.</p>`;
     if (k.bad) return x.latex.trim() ? `<p class="bad">${esc(k.bad)}.</p>` : '';
     if (k.miss?.length)
       return `<p class="adds">add slider:${[...k.miss, ...(k.miss.length > 1 ? ['all'] : [])].map((c) => `<button data-add="${esc(c)}">${c === 'all' ? 'all' : letter(c)}</button>`).join('')}</p>`;
@@ -363,6 +383,7 @@ const Model = (() => {
       const v = Rows.value(k, cur());
       return `<output>= ${v === null ? 'undefined' : esc(show(+v.toPrecision(10)))}</output>`;
     }
+    if (k.type === 'matrix') return k.one ? '' : `<output class="mxo">= <span>${answer(k, cur())}</span></output>`;
     if (!k.r) return '';
     const dom = k.r.dom && { ...k.r.dom, ...x.dom },
       sq = k.r.type === 'points' && { from: x.opt?.from ?? 0, to: x.opt?.to ?? 12 };
@@ -387,14 +408,14 @@ const Model = (() => {
   function row(x, i, k) {
     const m = cur(),
       v = k.type === 'slider' && m.vars[k.key],
-      draws = k.r || k.bad || k.type === 'empty' || k.type === 'table';
+      draws = k.r || k.rs?.length || k.bad || k.type === 'empty' || k.type === 'table';
     const left = v
       ? `<button class="pl" data-play="${k.key}" aria-label="${playing.has(k.key) ? 'Stop' : 'Play'} ${k.key}" title="Play">${playing.has(k.key) ? STOP : PLAY}</button>`
       : k.type === 'note'
         ? '<span class="nq">“</span>'
         : k.type === 'empty'
           ? ''
-          : k.bad && x.latex.trim()
+          : k.bad && x.latex.trim() && !/empty box/.test(k.bad)
             ? `<span class="wn" title="${esc(k.bad)}">!</span>`
             : draws
               ? `<button class="sw ${x.hide ? 'off' : ''}" style="--c:${PAL[x.color % PAL.length]}" data-do="${editing ? 'color' : 'hide'}" aria-pressed="${!x.hide}" aria-label="${editing ? 'Color and style of' : 'Show'} row ${i + 1}" title="${editing ? 'Color and style' : x.hide ? 'Show' : 'Hide'}">${WAVE}</button>`
@@ -445,6 +466,10 @@ const Model = (() => {
         const o = $('tool').querySelector(`[data-id="${m.exprs[i].id}"] output`),
           v = Rows.value(k, m);
         if (o) o.textContent = '= ' + (v === null ? 'undefined' : show(+v.toPrecision(10)));
+      }
+      if (k.type === 'matrix' && !k.one && !k.miss?.length) {
+        const o = $('tool').querySelector(`[data-id="${m.exprs[i].id}"] output span`);
+        if (o) o.innerHTML = answer(k, m);
       }
     });
   }
@@ -665,6 +690,18 @@ const Model = (() => {
       focus(x.id);
       return did();
     }
+    if (b.dataset.mx) {
+      const o = Matrix.only(x.latex),
+        d = +b.dataset.mx.slice(1),
+        r = o.r + (b.dataset.mx[0] === 'r' ? d : 0),
+        c = o.c + (b.dataset.mx[0] === 'c' ? d : 0);
+      x.latex = Matrix.resize(x.latex, clamp(r, 1, Matrix.MOST), clamp(c, 1, Matrix.MOST));
+      active = scene.on = x.id;
+      list();
+      $('tool').querySelector(`[data-id="${x.id}"] [data-mx="${b.dataset.mx}"]:enabled`)?.focus();
+      fit(m);
+      return did();
+    }
     const d = b.dataset.do;
     if (d === 'next') return next(m.exprs.at(-1)?.id);
     if (d === 'axreset') {
@@ -799,6 +836,51 @@ const Model = (() => {
     true,
   );
 
+  /* a matrix of any size: the pointer marks how large on the squares, or the two numbers say it */
+  function matrix(at) {
+    const p = $('plist'),
+      N = Matrix.MOST;
+    p.innerHTML = `<form class="mxp"><b>Add a matrix</b><div class="mxg" aria-hidden="true">${Array.from({ length: N * N }, (_, i) => `<button type="button" tabindex="-1" data-at="${Math.floor(i / N) + 1},${(i % N) + 1}"></button>`).join('')}</div>
+      <div class="mxn"><label>Rows <input name="r" type="number" min="1" max="${N}" value="2"></label><span aria-hidden="true">×</span><label>Columns <input name="c" type="number" min="1" max="${N}" value="2"></label><button class="pri">Add</button></div></form>`;
+    p.dataset.for = 'matrix';
+    styled = null;
+    const f = p.firstElementChild,
+      mark = (r, c) => {
+        for (const q of f.querySelectorAll('[data-at]')) {
+          const [i, j] = q.dataset.at.split(',').map(Number);
+          q.classList.toggle('in', i <= r && j <= c);
+        }
+      },
+      put = (r, c) => {
+        p.hidePopover();
+        const l = cur().exprs.at(-1);
+        if (l && l.latex === '' && !l.table) cur().exprs.pop();
+        const x = insert({ latex: Matrix.blank(r, c) });
+        /* the cursor starts in the first entry */
+        setTimeout(() => {
+          const t = $('tool').querySelector(`[data-id="${x.id}"] math-field`);
+          if (t) (t.executeCommand('moveToMathfieldStart'), t.executeCommand('moveToNextPlaceholder'));
+        }, 60);
+      };
+    f.onpointerover = (e) => {
+      const q = e.target.closest('[data-at]')?.dataset.at.split(',');
+      if (q) (([f.r.value, f.c.value] = q), mark(+q[0], +q[1]));
+    };
+    f.oninput = () => mark(+f.r.value, +f.c.value);
+    f.onclick = (e) => {
+      const q = e.target.closest('[data-at]')?.dataset.at.split(',').map(Number);
+      if (q) put(...q);
+    };
+    f.onsubmit = (e) => {
+      e.preventDefault();
+      put(clamp(Math.round(+f.r.value) || 1, 1, N), clamp(Math.round(+f.c.value) || 1, 1, N));
+    };
+    p.showPopover();
+    under(p, at);
+    mark(2, 2);
+    f.r.select();
+  }
+
   /* ---- buttons around the graph ---- */
   $('xt').onclick = (e) => {
     const b = e.target.closest('button'),
@@ -808,6 +890,7 @@ const Model = (() => {
       menu(b, [
         ['Expression', () => next()],
         ['Note', () => insert({ note: '' })],
+        ['Matrix…', () => matrix(b)],
         ['Table', () => insert({ latex: '', table: { h: ['x', 'y'], r: [] } })],
         [
           'Example…',

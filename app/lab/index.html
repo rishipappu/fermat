@@ -14,11 +14,15 @@
     <link rel="stylesheet" href="../vendor/katex/katex.min.css" />
     <script src="../early.js"></script>
     <link rel="stylesheet" href="../themes.css" />
+    <link rel="stylesheet" href="../shared.css" />
     <link rel="stylesheet" href="style.css" />
     <link rel="stylesheet" href="app.css" />
   </head>
   <body>
     <main id="start" hidden>
+      <button class="ib quit" title="Close Fermat" aria-label="Close Fermat">
+        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6.500 6.500l11 11M17.500 6.500l-11 11" /></svg>
+      </button>
       <section id="win" aria-labelledby="wh">
         <h1 id="wh">What would you like to open?</h1>
         <div id="pick">
@@ -64,7 +68,7 @@
             <canvas id="wave" aria-hidden="true"></canvas><b>Lab</b><span>Work on homework with graphs, a whiteboard and proofs.</span>
           </button>
         </div>
-        <p id="newto">New to Fermat? <button id="learn" class="pl">Take the tutorial</button> with a sample textbook.</p>
+        <p id="newto">New to Fermat? <button id="learn" class="link">Take the tutorial</button> with a sample textbook.</p>
       </section>
     </main>
 
@@ -84,15 +88,21 @@
             >Lab
           </button>
         </div>
+        <div id="rl" class="rl" role="group" aria-label="Reader or Lab">
+          <button id="torb">
+            <svg viewBox="0 0 24 24" aria-hidden="true">
+              <path
+                d="M12 6.500C10 5 7 4.500 3.500 4.500v13.500c3.500 0 6.500.5 8.500 2 2-1.500 5-2 8.500-2V4.500C17 4.500 14 5 12 6.500zM12 6.500V20"
+              /></svg
+            ><span>Reader</span></button
+          ><button aria-pressed="true" title="You are in the Lab">
+            <svg viewBox="0 0 24 24" aria-hidden="true">
+              <path d="M9 3h6M10 3v6l-5.500 9.500A1.700 1.700 0 0 0 6 21h12a1.700 1.700 0 0 0 1.500-2.500L14 9V3M7.500 15h9" /></svg
+            ><span>Lab</span>
+          </button>
+        </div>
         <button id="back" class="lk" aria-label="Back to your labs">
           <svg viewBox="0 0 24 24"><path d="M15 5l-7 7 7 7" /></svg><span>Labs</span>
-        </button>
-        <button id="torb" class="lk">
-          <svg viewBox="0 0 24 24" aria-hidden="true">
-            <path
-              d="M12 6.500C10 5 7 4.500 3.500 4.500v13.500c3.500 0 6.500.5 8.500 2 2-1.500 5-2 8.500-2V4.500C17 4.500 14 5 12 6.500zM12 6.500V20"
-            /></svg
-          ><span>Reader</span>
         </button>
         <div id="bt">
           <div><b id="bn" role="heading" aria-level="1"></b><time id="ls"></time></div>
@@ -130,7 +140,7 @@
             <svg viewBox="0 0 24 24"><path d="M4 5h16v11H11l-4 4v-4H4z" /></svg><span>Ask</span><i></i>
           </button>
         </div>
-        <button id="aa" class="ib" title="Switch between serif and sans" aria-label="Switch between serif and sans">Aa</button>
+        <button id="aa" class="ib aa" title="Switch between serif and sans" aria-label="Switch between serif and sans">Aa</button>
         <button id="th" class="ib">
           <svg viewBox="0 0 24 24">
             <path class="moon" d="M20 14.500A8 8 0 0 1 9.500 4 8 8 0 1 0 20 14.500z" />
@@ -155,7 +165,10 @@
             <circle cx="8" cy="17" r="2.600" />
           </svg>
         </button>
-        <button id="net" class="ib"><i></i></button>
+        <button id="net" class="ib"><i></i></button
+        ><button class="ib quit" title="Close Fermat" aria-label="Close Fermat">
+          <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6.500 6.500l11 11M17.500 6.500l-11 11" /></svg>
+        </button>
       </header>
 
       <main id="home" aria-label="Labs">
@@ -188,7 +201,9 @@
           <p id="hm" role="status"></p>
         </div>
       </main>
-      <iframe id="rd" title="Reader" class="off"></iframe>
+      <iframe id="rd" aria-label="Reader" class="off"></iframe>
+      <!-- moves the window by the title in the Reader, whose own bar cannot -->
+      <div id="hold" aria-hidden="true"></div>
       <div id="look0" role="status" hidden>
         <span></span
         ><button class="ib" aria-label="Stop looking" title="Stop looking">
@@ -392,9 +407,13 @@
         </button>
         <button id="ib" class="gh" aria-haspopup="menu">Insert</button>
       </div>
-      <span class="gap"></span><button id="verr" aria-expanded="false" aria-controls="verrs" hidden></button
-      ><button id="pvb" role="switch" aria-checked="false"><i></i>Preview</button
-      ><button id="exb" class="pri" aria-haspopup="menu">Export</button>
+      <div id="pbs">
+        <button id="verr" aria-expanded="false" aria-controls="verrs" hidden></button
+        ><button id="pah" class="gh" data-t="Hint" title="Get a hint for your next step">Hint</button
+        ><button id="pac" class="gh" data-t="Check my proof" title="Look for gaps and mistakes in what you wrote">Check my proof</button
+        ><button id="pvb" role="switch" aria-checked="false"><i></i>Preview</button
+        ><button id="exb" class="pri" aria-haspopup="menu">Export</button>
+      </div>
     </div>
     <ul id="verrs" hidden></ul>
     <div id="psp">
@@ -425,8 +444,7 @@
         ></div>
         <section id="pa" aria-label="Proof assistant">
           <div id="pat">
-            <b>Proof assistant</b><button id="pah" class="gh" data-t="Hint">Hint</button
-            ><button id="pac" class="gh" data-t="Check my proof">Check my proof</button
+            <b>Proof assistant</b
             ><button id="pax" class="ib">
               <svg viewBox="0 0 24 24"><path d="M6 9l6 6 6-6" /></svg>
             </button>
@@ -465,6 +483,8 @@
 
     <script src="../vendor/katex/katex.min.js"></script>
     <script src="../vendor/mathlive.min.js"></script>
+    <script src="../tips.js"></script>
+    <script src="../window.js"></script>
     <script src="../ai.js"></script>
     <script src="../local.js"></script>
     <script src="../gpu.js"></script>
@@ -474,6 +494,7 @@
     <script src="math.js"></script>
     <script src="latex.js"></script>
     <script src="fit.js"></script>
+    <script src="matrix.js"></script>
     <script src="rows.js"></script>
     <script src="gl.js"></script>
     <script src="scene.js"></script>

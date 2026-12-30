@@ -1,6 +1,6 @@
 /* Tooltips in the app's own style, for anything with a title. The title stays on the element until the tooltip
    shows, so assistive technology reads it as usual. A first line ending in a line break is set in bold. */
-{
+(() => {
   const tip = document.createElement('div');
   tip.id = 'tip';
   tip.role = 'tooltip';
@@ -75,4 +75,4 @@
     },
     true,
   );
-}
+})();

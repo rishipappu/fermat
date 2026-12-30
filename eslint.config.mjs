@@ -17,6 +17,7 @@ const page = {
   Prefs: 'writable',
   Keys: 'writable',
   markSettings: 'writable',
+  Win: 'writable',
   LabLink: 'writable',
   fade: 'writable',
   Highlight: 'writable',
@@ -25,7 +26,7 @@ const page = {
 };
 
 const LAB =
-  `App Auto Blocks CROSS Cases Chat Conf Doc Figs Files reopened Flab Shelf Pick Fit Formula Board Rows Marks Link Keypad HL BIN GRAPHS GREEK HOMEWORK IDEAS Keep Labs Model PAL Painter Proof SOLIDS Answer Scene
+  `App Auto Blocks CROSS Cases Chat Conf Doc Figs Files reopened Flab Shelf Pick Fit Formula Board Rows Marks Link Keypad HL BIN GRAPHS GREEK HOMEWORK IDEAS Keep Labs Matrix Model PAL Painter Proof SOLIDS Answer Scene
   Tex TexDoc applyConf ask$ copy dirty draftLab $ drawEditor esc lab letter measure menu net onLook rich selected setConf show texHtml toast touch uid V3 under
   ticks clamp keyName`.split(/\s+/);
 
@@ -41,7 +42,7 @@ export default [
         {
           caughtErrors: 'none',
           varsIgnorePattern:
-            '^(AI|Colors|Equations|Figures|Gpu|Highlight|Lib|Local|Outline|Prompt|Settings|Theme|Look|Prefs|Keys|markSettings|LabLink|fade|store)$',
+            '^(AI|Colors|Equations|Figures|Gpu|Highlight|Lib|Local|Outline|Prompt|Settings|Theme|Look|Prefs|Keys|Win|markSettings|LabLink|fade|store)$',
         },
       ],
     },
@@ -63,6 +64,7 @@ export default [
         Prefs: 'readonly',
         Rows: 'readonly',
         Gpu: 'readonly',
+        Matrix: 'readonly',
         Model: 'readonly',
         Painter: 'readonly',
         Settings: 'readonly',

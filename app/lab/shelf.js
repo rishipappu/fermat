@@ -54,13 +54,17 @@ const Shelf = (() => {
     t
       ? `<time datetime="${new Date(t).toISOString()}" title="${esc(new Date(t).toLocaleString())}">${esc(when(t))}</time>`
       : '<span class="nf">Not yet</span>';
-  function tabs(l) {
-    const c = {};
-    l.items.forEach((i) => App.TOOLS[i.tool] && !i.start && (c[i.tool] = (c[i.tool] || 0) + 1));
-    return Object.entries(c)
-      .map(([t, n]) => (n > 1 ? `${n} × ${App.TOOLS[t].name}` : App.TOOLS[t].name))
-      .join(', ');
-  }
+  /* what kind of tab it is when there is one, else only how many there are */
+  const kinds = (l) => l.items.filter((i) => App.TOOLS[i.tool] && !i.start);
+  const tabs = (l) => {
+    const t = kinds(l);
+    return t.length > 1 ? `${t.length} tabs` : t.length ? App.TOOLS[t[0].tool].name : '';
+  };
+  /* for the search, every kind there is */
+  const allTabs = (l) =>
+    kinds(l)
+      .map((i) => App.TOOLS[i.tool].name)
+      .join(' ');
   /* the picture of a lab: the open work if there is any, else the document */
   const isModel = (t) => t === '2d' || t === '3d' || t === 'concept';
   const look = (l) =>
@@ -132,7 +136,7 @@ const Shelf = (() => {
         const own = labs.filter((l) => (l.folder || '') === f);
         return [
           f,
-          own.filter((l) => !q || has([f, l.title, l.desc, l.doc?.name, tabs(l), ...l.items.map((i) => i.prob)].join(' '))),
+          own.filter((l) => !q || has([f, l.title, l.desc, l.doc?.name, allTabs(l), ...l.items.map((i) => i.prob)].join(' '))),
           own.length,
         ];
       })

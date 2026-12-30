@@ -13,6 +13,7 @@
     <link rel="stylesheet" href="vendor/katex/katex.min.css" />
     <script src="early.js"></script>
     <link rel="stylesheet" href="themes.css" />
+    <link rel="stylesheet" href="shared.css" />
     <link rel="stylesheet" href="style.css" />
   </head>
   <body>
@@ -95,7 +96,10 @@
                 />
               </g>
             </svg></button
-          ><button class="net"><i></i></button>
+          ><button class="net"><i></i></button
+          ><button class="quit" title="Close Fermat" aria-label="Close Fermat">
+            <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6.500 6.500l11 11M17.500 6.500l-11 11" /></svg>
+          </button>
           <div id="nd"></div>
         </div>
         <div id="nh">
@@ -147,13 +151,21 @@
         <button id="menu" aria-label="Show or hide contents">
           <svg viewBox="0 0 24 24"><path d="M4 6h16M4 12h10M4 18h13" /></svg>
         </button>
+        <div id="rl" class="rl" role="group" aria-label="Reader or Lab">
+          <button aria-pressed="true" title="You are in the Reader">
+            <svg viewBox="0 0 24 24" aria-hidden="true">
+              <path
+                d="M12 6.500C10 5 7 4.500 3.500 4.500v13.500c3.500 0 6.500.5 8.500 2 2-1.500 5-2 8.500-2V4.500C17 4.500 14 5 12 6.500zM12 6.500V20"
+              /></svg
+            ><span>Reader</span></button
+          ><button id="tolab" title="Go to the Lab">
+            <svg viewBox="0 0 24 24" aria-hidden="true">
+              <path d="M9 3h6M10 3v6l-5.500 9.500A1.700 1.700 0 0 0 6 21h12a1.700 1.700 0 0 0 1.500-2.500L14 9V3M7.500 15h9" /></svg
+            ><span>Lab</span>
+          </button>
+        </div>
         <button id="lbar">
           <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M15 5l-7 7 7 7" /></svg>Library
-        </button>
-        <button id="tolab" hidden>
-          <svg viewBox="0 0 24 24" aria-hidden="true">
-            <path d="M9 3h6M10 3v6l-5.500 9.500a1.700 1.700 0 0 0 1.500 2.500h12a1.700 1.700 0 0 0 1.500-2.500L14 9V3M7.500 15h9" /></svg
-          ><span>Lab</span>
         </button>
         <div id="bk">
           <img id="bc" alt="" hidden />
@@ -195,13 +207,21 @@
               />
             </g>
           </svg></button
+        ><button class="tut" title="Learn Fermat" aria-label="Learn Fermat">
+          <svg viewBox="0 0 24 24" aria-hidden="true">
+            <circle cx="12" cy="12" r="9" />
+            <path d="M9.500 9.500a2.500 2.500 0 1 1 3.600 2.300c-.8.400-1.100.900-1.100 1.700M12 16.700v.100" />
+          </svg></button
         ><button class="set" aria-label="Settings" title="Settings">
           <svg viewBox="0 0 24 24" aria-hidden="true">
             <path d="M4 7h9M19 7h1M4 17h1M11 17h9" />
             <circle cx="16" cy="7" r="2.6" />
             <circle cx="8" cy="17" r="2.6" />
           </svg></button
-        ><button class="net"><i></i></button>
+        ><button class="net"><i></i></button
+        ><button class="quit" title="Close Fermat" aria-label="Close Fermat">
+          <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6.500 6.500l11 11M17.500 6.500l-11 11" /></svg>
+        </button>
         <button id="mbtn" aria-label="Open margin notes">
           <svg viewBox="0 0 24 24"><path d="M5 5h14v11H10l-5 4z" /></svg>
         </button>

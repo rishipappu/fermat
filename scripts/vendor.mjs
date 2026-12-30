@@ -19,10 +19,12 @@ await cp(from('mathlive', 'mathlive.min.js'), to('mathlive.min.js'));
 
 let css = '';
 for (const [folder, family] of [
-  ['instrument-sans', 'Instrument Sans'],
+  ['manrope', 'Manrope'],
   ['stix-two-text', 'STIX Two Text'],
 ]) {
-  for (const file of ['wght.css', 'wght-italic.css']) css += await readFile(from('@fontsource-variable', folder, file), 'utf8');
+  /* Manrope has no italics, so the browser slants its letters */
+  for (const file of folder === 'manrope' ? ['wght.css'] : ['wght.css', 'wght-italic.css'])
+    css += await readFile(from('@fontsource-variable', folder, file), 'utf8');
   css = css.replaceAll(`${family} Variable`, family);
   await cp(from('@fontsource-variable', folder, 'files'), to('fonts', 'files'), { recursive: true });
   await cp(from('@fontsource-variable', folder, 'LICENSE'), to('fonts', `LICENSE-${folder}`));

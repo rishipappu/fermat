@@ -2349,12 +2349,12 @@ Open section: ${t ? t[1] : ''}. Open page: ${label(n.page)}.
     $('lib').hidden = false;
     Lib.refresh();
   }
-  /* the font choice covers the contents and chat columns only */
+  /* one font for all of Fermat, except the pages of the book */
   function setFont(v) {
     document.documentElement.dataset.font = v;
     store.set('font', v);
     document.querySelectorAll('.aa').forEach((b) => {
-      const t = 'Use a ' + (v === 'serif' ? 'sans-serif' : 'serif') + ' font in the contents and chat columns';
+      const t = 'Switch to a ' + (v === 'serif' ? 'sans-serif' : 'serif') + ' font';
       b.title = t;
       b.setAttribute('aria-label', t);
     });
@@ -2413,16 +2413,17 @@ Open section: ${t ? t[1] : ''}. Open page: ${label(n.page)}.
   addEventListener('offline', net);
   $('lbtn').onclick = $('lbar').onclick = showLib;
   net();
+  Win.start(() => !$('lib').hidden && $('np').hidden);
   freshLabs();
   addEventListener('focus', freshLabs);
   if (LabLink) {
     LabLink.onChange = freshLabs;
     /* a lab that is open behind the book is one press away */
     LabLink.onBehind = (title) => {
-      $('tolab').hidden = !title;
-      $('tolab').title = `Back to ${title}`;
+      $('tolab').title = title ? `Back to ${title}` : 'Go to the Lab';
     };
     $('tolab').onclick = () => LabLink.back();
+    document.querySelector('#bar .tut').onclick = () => LabLink.learn();
   }
   later(() => libs().then(() => Lib.refresh()));
   /* a book's file has a new name, so what was saved for it goes along */
@@ -2467,11 +2468,12 @@ Open section: ${t ? t[1] : ''}. Open page: ${label(n.page)}.
   Settings.onchange = net;
   /* menu commands from the main process */
   /* the book that was open when Fermat closed, if the settings ask for that */
-  if (Prefs.get('reopen') && st.open)
-    Lib.ready().then(() => {
-      const it = Lib.find(st.open);
-      if (it && !book && !opening && !$('lib').hidden) openBook(it);
-    });
+  const reopen = () => {
+    const it = st.open && Lib.find(st.open);
+    if (it && !book && !opening && !$('lib').hidden) openBook(it);
+  };
+  LabLink.reopen = reopen;
+  if (Prefs.get('reopen')) Lib.ready().then(reopen);
   LabLink.onCommand((c) => {
     if (c === 'settings') Settings.open();
     else if (c === 'add') {

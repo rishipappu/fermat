@@ -34,8 +34,9 @@ const shown = () =>
     return card ? `${card.querySelector('.count span').textContent}: ${card.querySelector('h2').textContent}` : '';
   });
 
-test('every step of the tutorial works in the practice window', async () => {
+test('every step of the tutorial works, over the page in the same window', async () => {
   await start(() => run.page.click('#tutb'));
+  assert.equal(await run.app.evaluate(({ BrowserWindow }) => BrowserWindow.getAllWindows().length), 1);
   const steps = await learn.evaluate(() =>
     Tutorial.LESSONS.flatMap((l) => l.steps.map((s, i) => `${l.title}, ${i + 1} of ${l.steps.length}: ${s.title}`)),
   );
@@ -85,4 +86,28 @@ test('remembers the finished lessons', async () => {
   await start(() => run.page.click('#tutb'));
   await learn.waitForSelector('text=You finished every lesson');
   assert.equal(JSON.parse(await fs.readFile(path.join(data, 'tutorial.json'), 'utf8')).done.length, 11);
+});
+
+test('opens by itself the first time, and only then', async () => {
+  const fresh = await tempDir();
+  try {
+    for (const first of [true, false]) {
+      const once = await launch({ data: fresh, url: server.url, place: null, tutorial: true });
+      const views = () => once.app.windows().length;
+      if (first) {
+        const end = Date.now() + 15000;
+        while (views() < 2 && Date.now() < end) await once.page.waitForTimeout(50);
+        const lesson = once.app.windows().find((w) => w !== once.page);
+        await lesson.waitForSelector('text=Welcome to Fermat');
+        await Promise.all([lesson.waitForEvent('close'), lesson.click('text=Skip for now')]);
+      }
+      /* what is under it asks what to open */
+      await once.page.waitForSelector('#start:not([hidden])');
+      await once.page.waitForTimeout(500);
+      assert.equal(views(), 1);
+      await once.app.close();
+    }
+  } finally {
+    await fs.rm(fresh, { recursive: true, force: true, maxRetries: 5 });
+  }
 });
