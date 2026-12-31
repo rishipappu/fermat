@@ -22,6 +22,7 @@ const LabLink = (() => {
     learn: () => up('learn'),
     onBehind: null,
     settings: (part) => up('settings', { part }),
+    feedback: () => up('feedback'),
     onFind: (f) => (find = f),
     /* commands from the menu reach the page around this one first */
     onCommand: (f) => (command = f),

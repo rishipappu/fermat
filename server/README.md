@@ -1,0 +1,27 @@
+# The server for usage data and feedback
+
+Fermat sends its reports (`src/reports.js`) here. `index.mjs` is a [Neon Function](https://neon.com/docs/compute/functions/overview) and `schema.sql` is its database. It has no other dependencies. It keeps no internet addresses and gives nothing back.
+
+| Address          | What it takes                                                                                    |
+| ---------------- | ------------------------------------------------------------------------------------------------ |
+| `POST /usage`    | One day of one copy of Fermat. The same id again replaces the counts of that day.                |
+| `POST /feedback` | A message, with an email address and technical details if the reader added them.                 |
+| `POST /daily`    | Only from Neon's own clock: notes GitHub's download counts, and deletes what is too old to keep. |
+
+## Put it in place
+
+1. Make a Neon project in a region with Functions, and run `schema.sql` in it.
+2. Deploy `index.mjs` as a function on Node.js 24. Neon gives it `DATABASE_URL`.
+3. Add a schedule trigger that calls `/daily` once a day.
+4. Put the function's address in `ADDRESS` in `src/reports.js`. While that is empty, Fermat asks nothing, collects nothing and has no feedback form.
+
+## Look at the numbers
+
+Open the SQL editor of the project in Neon, for example with `select * from features_by_role`. There are views for the usual questions: `installs_by_week`, `active_by_week`, `active_by_month`, `features_by_role`, `features_by_group` and `downloads_by_day`. Feedback is in the table `feedback`.
+
+- People who turn sharing off are not in any of these but the downloads.
+- Fermat updates itself from the same files that people download, so `downloads_by_day` counts updates too, except for `Fermat-mac.dmg` and `Fermat-linux.deb`. Installs are in `installs_by_week`.
+
+## When something new should be counted
+
+Add its name to `FEATURES` in `src/reports.js`, and call `Fermat.share.count('name')` where it is used. When what is shared changes in kind, also change what `app/share.js`, the README and the website say about it.

@@ -634,6 +634,7 @@ const Proof = (() => {
   $('pac').onclick = () => work('check', (i) => Chat.check(i));
   async function work(what, f) {
     if (busy || !on) return;
+    Fermat.share.count(what === 'check' ? 'check_proof' : 'hint');
     const i = on;
     /* the answer is shown under the editor */
     if ($('texbox').hidden) preview(false);

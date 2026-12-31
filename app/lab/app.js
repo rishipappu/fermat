@@ -649,7 +649,9 @@ const App = (() => {
     Chat.draw();
   }
   /* turns a new tab into one of the tools */
+  const COUNTED = { '2d': 'model_2d', '3d': 'model_3d', plan: 'whiteboard' };
   function become(i, tool, blank = true) {
+    if (i.start || i.tool !== tool) Fermat.share.count(COUNTED[tool] || tool);
     delete i.start;
     i.tool = tool;
     if (tool === 'proof') ((i.proof ??= ''), (i.tex = true));
@@ -1145,6 +1147,7 @@ const App = (() => {
   Fermat.onCommand((c) => {
     if (c === 'leave-fullscreen') return Prefs.set('display', 'borderless');
     if (document.querySelector('dialog[open]')) return;
+    if (c === 'feedback') return Share.feedback();
     if (c === 'reader') return toReader(lab ? read : undefined);
     if (c === 'lab') return swap(() => (lab ? back() : home('labs')));
     if (c === 'new-lab' || c === 'open-lab')
@@ -1239,6 +1242,7 @@ const App = (() => {
     if (restored) (sessionStorage.removeItem('restored'), toast(restored));
     Fermat.labs.waiting().then((l) => l.length && opened(l));
     Link.early();
+    Share.ask();
   }
   Win.start(() => !$('start').hidden || (reading ? !Link.full() && !Link.isVeiled() : !lab && !$('home').hidden));
   $('add').onclick = fresh;

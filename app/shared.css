@@ -15,7 +15,8 @@
   --ui: 'Manrope', 'Noto Sans Math', system-ui, sans-serif;
 }
 :root[data-font='serif'] {
-  --ui: 'Newsreader', 'Noto Sans Math', Georgia, serif;
+  /* Newsreader in the size of Manrope, from vendor.mjs, so nothing changes place with the font */
+  --ui: 'Newsreader UI', 'Noto Sans Math', Georgia, serif;
 }
 /* dropdowns. Closed they look the same everywhere, and where the browser allows it the list does too */
 select {
@@ -324,6 +325,9 @@ button {
   text-align: left;
   font: 500 15px/1.3 var(--ui);
   color: inherit;
+}
+#more button[hidden] {
+  display: none;
 }
 #more button + button {
   margin-top: 3px;

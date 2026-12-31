@@ -228,7 +228,7 @@ math-field::part(placeholder) {
 #parts .note {
   margin: 8px 0 0;
 }
-#parts .note:empty {
+#parts :is(.note, .tip):empty {
   display: none;
 }
 .use {
@@ -340,4 +340,71 @@ math-field::part(placeholder) {
 }
 #parts #themes .tip {
   margin-bottom: 9px;
+}
+/* a small window with a form: the question about usage data, and feedback */
+.asks {
+  width: min(500px, calc(100vw - 24px));
+  max-height: calc(100dvh - 24px);
+  overflow: auto;
+}
+.asks form {
+  padding: 22px;
+}
+.asks p {
+  margin: 9px 0 0;
+}
+.asks label:not(.ck),
+#sharing label:not(.ck) {
+  display: block;
+  font-weight: 600;
+  margin: 13px 0 5px;
+}
+.asks .ck {
+  margin-top: 16px;
+}
+.asks .tip {
+  margin-top: 5px;
+}
+.asks select {
+  width: 100%;
+}
+.asks :is(textarea, input:not([type='checkbox'])) {
+  display: block;
+  width: 100%;
+  min-height: 40px;
+  padding: 7px 11px;
+  font-size: 16px;
+  resize: vertical;
+}
+.asks .note:empty {
+  display: none;
+}
+:is(.asks, #sharing) details {
+  margin-top: 11px;
+}
+:is(.asks, #sharing) summary {
+  width: fit-content;
+  cursor: pointer;
+  border-radius: 4px;
+  color: var(--accent);
+  font-weight: 600;
+}
+:is(.asks, #sharing) :is(ul, details p) {
+  margin: 7px 0 0;
+  color: var(--soft);
+  font-size: 14px;
+}
+:is(.asks, #sharing) ul {
+  padding-left: 20px;
+}
+:is(.asks, #sharing) pre {
+  max-height: 200px;
+  overflow: auto;
+  margin: 8px 0 0;
+  padding: 10px 12px;
+  border: 1px solid var(--line);
+  border-radius: 9px;
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+  font-size: 13px;
 }

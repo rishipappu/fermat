@@ -512,6 +512,35 @@ test('one font button changes the Reader and the Lab, and the top bar has the sa
   assert.equal(await x.getAttribute('title'), null);
 });
 
+test('nothing changes its height or place when the font does', async () => {
+  const { page } = run;
+  const measure = (font) =>
+    page.evaluate(async (font) => {
+      document.documentElement.dataset.font = font;
+      await document.fonts.ready;
+      await new Promise((next) => setTimeout(next, 300));
+      return [...document.querySelectorAll('#settings *, #bar *, #home *')]
+        .filter((e) => !e.closest('svg, option') && e.checkVisibility({ visibilityProperty: true }) && e.offsetHeight)
+        .map((e) => {
+          const { top, height, width } = e.getBoundingClientRect();
+          return { name: `${e.localName}#${e.id}.${e.className}`, top, height, button: e.localName === 'button' ? width : 0 };
+        });
+    }, font);
+  for (const part of ['looks', 'privacy', 'about']) {
+    await page.evaluate((part) => Settings.open(part), part);
+    const [sans, serif] = [await measure('sans'), await measure('serif')];
+    assert.ok(sans.length > 25, `${part}: ${sans.length}`);
+    assert.equal(sans.length, serif.length);
+    const moved = sans.filter(
+      (a, i) =>
+        Math.abs(a.height - serif[i].height) > 1.1 || Math.abs(a.top - serif[i].top) > 1.1 || Math.abs(a.button - serif[i].button) > 10,
+    );
+    assert.deepEqual(moved, []);
+  }
+  await page.evaluate(() => (document.documentElement.dataset.font = 'sans'));
+  await page.click('#settings .x0');
+});
+
 test('the window buttons work, and are only there without a title bar', async () => {
   const { page } = run;
   /* a test machine may have nothing that can maximize a window, so the window only notes what it was asked */

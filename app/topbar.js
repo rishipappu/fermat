@@ -7,6 +7,7 @@ const Topbar = (() => {
   const MOON = '<path d="M20 14.500A8 8 0 0 1 9.500 4 8 8 0 1 0 20 14.500z"/>';
   const HELP =
     '<circle cx="12" cy="12" r="9"/><path d="M9.500 9.500a2.500 2.500 0 1 1 3.600 2.300c-.8.400-1.100.900-1.100 1.700M12 16.700v.100"/>';
+  const SAY = '<path d="M5 5h14v11H10l-5 4z"/>';
   const own = (name, d, title) =>
     `<button class="wb ${name}" title="${title}" aria-label="${title}"><svg viewBox="0 0 12 12" aria-hidden="true">${d}</svg></button>`;
   const WINDOW =
@@ -36,9 +37,13 @@ const Topbar = (() => {
     row('net', 'net', '<i></i>', 'Online', 'menuitem', '<small></small>') +
     '<hr>' +
     row('tutb', 'tut', icon(HELP), 'Learn Fermat') +
+    row('fbb', 'say0', icon(SAY), 'Send feedback') +
     row('set', 'set', icon(SLIDERS), 'Settings', 'menuitem', '<small></small>');
   document.body.append(more);
   const $ = (id) => more.querySelector('#' + id);
+  /* a copy that cannot send any does not offer it */
+  $('fbb').hidden = true;
+  Fermat.share.status().then((s) => ($('fbb').hidden = !s.offered));
   const triggers = tools.map((t) => t.querySelector('.more')).filter(Boolean);
 
   /* a press on the button of the open menu closes it, and does not open it again */
@@ -62,10 +67,10 @@ const Topbar = (() => {
     if (!open) shut = performance.now();
     by?.setAttribute('aria-expanded', open);
   });
-  /* the choices stay in sight while they are tried out, and the other two open something else */
-  more.addEventListener('click', (e) => e.target.closest('#tutb, #set') && more.hidePopover(), true);
+  /* the choices stay in sight while they are tried out, and the others open something else */
+  more.addEventListener('click', (e) => e.target.closest('#tutb, #fbb, #set') && more.hidePopover(), true);
   more.addEventListener('keydown', (e) => {
-    const l = [...more.querySelectorAll('button:enabled')],
+    const l = [...more.querySelectorAll('button:enabled:not([hidden])')],
       at = l.indexOf(document.activeElement),
       to = { ArrowDown: at + 1, ArrowUp: at - 1 + l.length, Home: 0, End: l.length - 1 }[e.key];
     if (to !== undefined) (e.preventDefault(), l[to % l.length].focus());

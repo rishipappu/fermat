@@ -29,7 +29,7 @@ function withTutorial(name, html) {
 
 class Practice {
   /* file: where the finished lessons are kept. onChange: what is on the screen or in front changed */
-  constructor(file, { serve, options, onChange, onQuit, onWindow }) {
+  constructor(file, { serve, options, onChange, onLesson, onQuit, onWindow }) {
     Object.assign(this, { file, serve, options, onChange, view: null, window: null, place: 'start', done: [], isNew: false });
     try {
       this.done = lessons(JSON.parse(fs.readFileSync(file, 'utf8')).done);
@@ -41,7 +41,12 @@ class Practice {
     ipcMain.on('practice:start', (event) => {
       event.returnValue = own(event) ? this.start : null;
     });
-    ipcMain.on('practice:finished', (event, done) => own(event) && this.finish(done));
+    ipcMain.on('practice:finished', (event, done) => {
+      if (!own(event)) return;
+      const before = this.done.length;
+      this.finish(done);
+      if (this.done.length > before) onLesson?.();
+    });
     ipcMain.on('practice:place', (event, name) => {
       if (!own(event)) return;
       this.place = String(name);

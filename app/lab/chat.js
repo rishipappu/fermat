@@ -415,6 +415,7 @@ ${FORMATS}
         return end(true);
       } catch {}
     }
+    Fermat.share.count('ask_lab');
     busy = new AbortController();
     sending(true);
     let ok = false;
