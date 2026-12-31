@@ -179,6 +179,7 @@ const Share = (() => {
     $('fb-text').focus();
   }
   $('fb-kind').addEventListener('change', kind);
+  $('fb-text').addEventListener('input', () => say(''));
   $('fb-no').onclick = () => $('fb').close();
   $('fb')
     .querySelector('form')
