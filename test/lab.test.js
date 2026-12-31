@@ -507,8 +507,14 @@ test('one font button changes the Reader and the Lab, and the top bar has the sa
   assert.ok([before[0], after[0]].some((f) => /Manrope/.test(f)));
   await more(page, 'aa');
   const x = page.locator('.quit:visible');
-  await x.hover();
-  await page.waitForSelector('#tip:popover-open >> text=Close Fermat');
+  /* the computer's own pointer can be over the window too, and take the hover away before the tooltip shows. So try again */
+  const tip = page.locator('#tip:popover-open', { hasText: 'Close Fermat' });
+  for (let n = 0; n < 5 && !(await tip.isVisible()); n++) {
+    await page.mouse.move(500, 400);
+    await x.hover();
+    await tip.waitFor({ timeout: 3000 }).catch(() => {});
+  }
+  assert.ok(await tip.isVisible());
   assert.equal(await x.getAttribute('title'), null);
 });
 
