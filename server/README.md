@@ -13,13 +13,14 @@ Fermat sends its reports (`src/reports.js`) here. `index.mjs` is a [Neon Functio
 1. Make a Neon project in a region with Functions, and run `schema.sql` in it.
 2. Deploy `index.mjs` as a function on Node.js 24. Neon gives it `DATABASE_URL`.
 3. Add a schedule trigger that calls `/daily` once a day.
-4. Put the function's address in `ADDRESS` in `src/reports.js`. While that is empty, Fermat asks nothing, collects nothing and has no feedback form.
+4. Put the function's address in `ADDRESS` in `src/reports.js`. While that is empty, Fermat asks nothing, collects nothing and has no feedback form. That also goes for Fermat run from the source, unless `FERMAT_REPORTS` holds an address.
 
 ## Look at the numbers
 
 Open the SQL editor of the project in Neon, for example with `select * from features_by_role`. There are views for the usual questions: `installs_by_week`, `active_by_week`, `active_by_month`, `features_by_role`, `features_by_group` and `downloads_by_day`. Feedback is in the table `feedback`.
 
 - People who turn sharing off are not in any of these but the downloads.
+- `downloads` has GitHub's own totals. `real_downloads` and `downloads_by_day` leave out automatic checks and the makers' own downloads. What is left out of a file is in `downloads_left_out`, or 1 for each file and 2 for `Fermat-Setup.exe` when it is not there. Everything up to 30 December 2026 is left out, because GitHub cannot say whose downloads those were.
 - Fermat updates itself from the same files that people download, so `downloads_by_day` counts updates too, except for `Fermat-mac.dmg` and `Fermat-linux.deb`. Installs are in `installs_by_week`.
 
 ## When something new should be counted

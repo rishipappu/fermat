@@ -176,7 +176,8 @@ async function start() {
     onWindow: act,
   });
   reports = new Reports(path.join(data, 'usage-data.json'), {
-    address: (!app.isPackaged && process.env.FERMAT_REPORTS) || ADDRESS,
+    /* running from the source is for making Fermat, so it stays out of the numbers */
+    address: app.isPackaged ? ADDRESS : process.env.FERMAT_REPORTS || '',
     version: app.getVersion(),
     system: systemName,
     country: (!app.isPackaged && process.env.FERMAT_COUNTRY) || app.getLocaleCountryCode(),
