@@ -1,0 +1,242 @@
+const { test } = require('node:test');
+const assert = require('node:assert/strict');
+const fs = require('node:fs/promises');
+const path = require('node:path');
+const { Reports, FEATURES, ROLES, SUBJECTS, asksFirst } = require('../src/reports');
+const { tempDir } = require('./helpers');
+
+const server = import('../server/index.mjs');
+
+/* a copy of Fermat whose reports go straight to the server's own checks */
+async function copy({ status = 204, ...options } = {}) {
+  const { usage, feedback } = await server;
+  const sent = [];
+  const clock = { now: new Date('2026-12-30T12:00:00') };
+  const file = path.join(await tempDir(), 'usage-data.json');
+  const net = { status };
+  const make = () =>
+    new Reports(file, {
+      address: 'https://reports.example',
+      version: '0.7.0',
+      system: 'windows',
+      country: 'US',
+      zone: 'America/Phoenix',
+      isNew: true,
+      now: () => clock.now,
+      send: async (address, body) => {
+        if (net.status === 'offline') throw new Error('No connection');
+        const [, what] = /example\/(\w+)$/.exec(address);
+        const value = JSON.parse(body);
+        const row = what === 'usage' ? usage(value, clock.now.getTime()) : feedback(value);
+        assert.ok(row, `the server takes ${body}`);
+        sent.push({ what, ...value });
+        return net.status;
+      },
+      ...options,
+    });
+  return { r: make(), make, sent, clock, net, file };
+}
+const settled = (r) => r.sending || Promise.resolve();
+
+test('nothing is counted or sent before the question is answered, or after a no', async () => {
+  const { r, sent, file } = await copy();
+  r.count('proof');
+  await r.flush();
+  assert.equal(sent.length, 0);
+  await assert.rejects(fs.access(file));
+  r.answer({ on: false, role: 'faculty', subject: 'math' });
+  r.count('proof');
+  await r.flush();
+  assert.equal(sent.length, 0);
+  assert.deepEqual(r.state.days, []);
+});
+
+test('sends an install at once, and a day again when more was counted', async () => {
+  const { r, sent } = await copy();
+  r.answer({ on: true, role: 'graduate', subject: 'math' });
+  await settled(r);
+  assert.equal(sent.length, 1);
+  assert.deepEqual(
+    { ...sent[0], id: '' },
+    {
+      what: 'usage',
+      id: '',
+      day: '2026-12-30',
+      version: '0.7.0',
+      system: 'windows',
+      role: 'graduate',
+      subject: 'math',
+      start: 'new',
+      week: true,
+      month: true,
+      weeks: 0,
+      counts: {},
+    },
+  );
+  r.count('proof');
+  r.count('proof');
+  r.count('the title of a book');
+  await r.flush();
+  assert.deepEqual(sent[1].counts, { proof: 2 });
+  assert.equal(sent[1].id, sent[0].id);
+  await r.flush();
+  assert.equal(sent.length, 2);
+  clearTimeout(r.soon);
+});
+
+test('the number of a report is new each day, and each week and month is marked once', async () => {
+  const { r, sent, clock } = await copy();
+  r.answer({ on: true });
+  await settled(r);
+  for (const day of ['2026-12-31', '2027-01-01', '2027-01-04', '2027-01-25']) {
+    clock.now = new Date(`${day}T09:00:00`);
+    r.count('open_book');
+    await r.flush();
+  }
+  clearTimeout(r.soon);
+  assert.equal(new Set(sent.map((s) => s.id)).size, 5);
+  assert.deepEqual(
+    sent.map((s) => [s.start, s.week, s.month, s.weeks]),
+    [
+      ['new', true, true, 0],
+      ['', false, false, 0],
+      ['', false, true, 0],
+      ['', true, false, 1],
+      ['', true, false, 4],
+    ],
+  );
+});
+
+test('keeps what could not be sent, also when Fermat closes, and forgets it when sharing is turned off', async () => {
+  const { r, make, sent, net, clock } = await copy({ status: 'offline' });
+  r.answer({ on: true });
+  await settled(r);
+  r.count('whiteboard');
+  await r.flush();
+  clearTimeout(r.soon);
+  net.status = 204;
+  clock.now = new Date('2026-12-31T09:00:00');
+  const next = make();
+  assert.equal(next.on, true);
+  await next.flush();
+  assert.deepEqual(
+    sent.map((s) => s.counts),
+    [{ whiteboard: 1 }],
+  );
+  net.status = 'offline';
+  next.count('proof');
+  clearTimeout(next.soon);
+  next.answer({ on: false });
+  net.status = 204;
+  await next.flush();
+  assert.equal(sent.length, 1);
+});
+
+test('collects nothing from school students, and no email address', async () => {
+  const { r, sent } = await copy();
+  assert.equal(r.answer({ on: true, role: 'school', subject: 'math' }).on, false);
+  r.count('proof');
+  await r.flush();
+  assert.equal(sent.length, 0);
+  assert.equal(await r.feedback({ kind: 'idea', text: 'More graphs', email: 'kid@example.com' }), 'ok');
+  assert.equal(sent[0].email, '');
+});
+
+test('a bug report has the details only when they were left in, without the name of the home folder', async () => {
+  const { r, sent, net } = await copy();
+  r.failed(`Could not open ${path.join(require('node:os').homedir(), 'Books', 'a.pdf')}`);
+  await r.feedback({ kind: 'bug', text: ' It stops. ', email: 'not an address', details: true }, { gpu: true });
+  await r.feedback({ kind: 'bug', text: 'Again', email: 'a@example.com', details: false });
+  assert.equal(sent[0].text, 'It stops.');
+  assert.equal(sent[0].email, '');
+  assert.match(sent[0].details.errors[0], /^Could not open ~/);
+  assert.equal(sent[1].details, null);
+  assert.equal(sent[1].email, 'a@example.com');
+  assert.equal(await r.feedback({ kind: 'bug', text: '  ' }), 'refused');
+  net.status = 'offline';
+  assert.equal(await r.feedback({ kind: 'bug', text: 'x' }), 'offline');
+});
+
+test('without an address there is nothing to answer, count or send', async () => {
+  const { r, sent } = await copy({ address: '' });
+  assert.equal(r.answer({ on: true }).offered, false);
+  r.count('proof');
+  assert.equal(await r.feedback({ kind: 'bug', text: 'x' }), 'refused');
+  assert.equal(sent.length, 0);
+});
+
+test('people in Europe are asked first, and where the place is not known', () => {
+  for (const [country, zone, first] of [
+    ['US', 'America/New_York', false],
+    ['IN', 'Asia/Kolkata', false],
+    ['DE', 'America/New_York', true],
+    ['US', 'Europe/Paris', true],
+    ['GB', 'Europe/London', true],
+    ['', 'UTC', true],
+    ['', 'America/Phoenix', false],
+  ])
+    assert.equal(asksFirst(country, zone), first, `${country} ${zone}`);
+});
+
+test('the server refuses what Fermat would not send, and says nothing about what it has', async () => {
+  const { handler, usage } = await server;
+  const asked = [];
+  let room = true;
+  const answer = handler(
+    async (query, params) => (asked.push({ query, params }), room ? [[1]] : []),
+    async () =>
+      Response.json([
+        {
+          tag_name: 'v0.7.0',
+          assets: [
+            { name: 'Fermat-Setup.exe', download_count: 7 },
+            { name: 'latest.yml', download_count: 90 },
+          ],
+        },
+      ]),
+  );
+  const call = async (where, body, headers) =>
+    (
+      await answer(
+        new Request(`https://x.example${where}`, { method: 'POST', body: typeof body === 'string' ? body : JSON.stringify(body), headers }),
+      )
+    ).status;
+  const good = {
+    id: '3f2b8a52-6d0e-4a63-9d4e-0b5b7a1c2d3e',
+    day: new Date().toISOString().slice(0, 10),
+    version: '0.7.0',
+    system: 'mac',
+    role: '',
+    subject: '',
+    start: '',
+    week: false,
+    month: false,
+    weeks: 0,
+    counts: { proof: 1 },
+  };
+  assert.equal(await call('/usage', good), 204);
+  for (const bad of [
+    { day: '2020-01-01' },
+    { id: 'me' },
+    { role: 'school' },
+    { role: 'king' },
+    { counts: { proof: -1 } },
+    { counts: { 'My book': 1 } },
+    { weeks: 3 },
+    { version: '<b>' },
+  ])
+    assert.equal(await call('/usage', { ...good, ...bad }), 400, JSON.stringify(bad));
+  assert.equal(await call('/usage', 'no JSON'), 400);
+  assert.equal(await call('/feedback', { ...good, kind: 'bug', text: 'x'.repeat(20000) }), 413);
+  assert.equal(await call('/other', good), 404);
+  assert.equal(await call('/daily', {}), 401);
+  assert.equal(asked.length, 1);
+  assert.equal(await call('/daily', {}, { 'x-neon-trigger-invocation-id': 'a' }), 204);
+  assert.deepEqual(JSON.parse(asked[1].params[0]), [{ version: '0.7.0', file: 'Fermat-Setup.exe', total: 7 }]);
+  room = false;
+  assert.equal(await call('/usage', good), 429);
+  assert.equal((await answer(new Request('https://x.example/usage'))).status, 404);
+  /* both ends know the same names */
+  for (const role of ROLES.filter((x) => x !== 'school'))
+    for (const subject of SUBJECTS) assert.ok(usage({ ...good, role, subject, counts: Object.fromEntries(FEATURES.map((f) => [f, 1])) }));
+});

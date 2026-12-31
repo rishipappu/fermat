@@ -512,6 +512,35 @@ test('one font button changes the Reader and the Lab, and the top bar has the sa
   assert.equal(await x.getAttribute('title'), null);
 });
 
+test('nothing changes its height or place when the font does', async () => {
+  const { page } = run;
+  const measure = (font) =>
+    page.evaluate(async (font) => {
+      document.documentElement.dataset.font = font;
+      await document.fonts.ready;
+      await new Promise((next) => setTimeout(next, 300));
+      return [...document.querySelectorAll('#settings *, #bar *, #home *')]
+        .filter((e) => !e.closest('svg, option') && e.checkVisibility({ visibilityProperty: true }) && e.offsetHeight)
+        .map((e) => {
+          const { top, height, width } = e.getBoundingClientRect();
+          return { name: `${e.localName}#${e.id}.${e.className}`, top, height, button: e.localName === 'button' ? width : 0 };
+        });
+    }, font);
+  for (const part of ['looks', 'privacy', 'about']) {
+    await page.evaluate((part) => Settings.open(part), part);
+    const [sans, serif] = [await measure('sans'), await measure('serif')];
+    assert.ok(sans.length > 25, `${part}: ${sans.length}`);
+    assert.equal(sans.length, serif.length);
+    const moved = sans.filter(
+      (a, i) =>
+        Math.abs(a.height - serif[i].height) > 1.1 || Math.abs(a.top - serif[i].top) > 1.1 || Math.abs(a.button - serif[i].button) > 10,
+    );
+    assert.deepEqual(moved, []);
+  }
+  await page.evaluate(() => (document.documentElement.dataset.font = 'sans'));
+  await page.click('#settings .x0');
+});
+
 test('the window buttons work, and are only there without a title bar', async () => {
   const { page } = run;
   /* a test machine may have nothing that can maximize a window, so the window only notes what it was asked */
@@ -589,6 +618,38 @@ test('Escape closes what is open first, then Fermat', async () => {
     .catch(() => {});
   await over;
   await restart(null);
+});
+
+test('goes back to an earlier version of a lab, and forward again', async () => {
+  await restart('lab');
+  const { page } = run;
+  await settings('works');
+  await page.fill('#s-name', 'A. Student');
+  await done();
+  await page.click('#new');
+  await page.fill('#lt0', 'With versions');
+  await page.click('#dlg [value=ok]');
+  await page.click('[data-t=proof]');
+  await page.fill('#tsrc', 'The first idea.');
+  await page.click('#save');
+  await page.click('#hist');
+  await page.waitForSelector('#dlg >> text=There are no earlier versions yet');
+  await page.keyboard.press('Escape');
+  await page.fill('#tsrc', 'A better idea.');
+  await page.click('#hist');
+  assert.equal(await page.locator('#vers li').count(), 2);
+  await page.waitForSelector('#vers >> text=Changed: Proof');
+  assert.ok(!(await page.textContent('#dlg')).includes('A. Student'));
+  await page.click('#vers button');
+  await page.waitForSelector('#toast >> text=Restored the earlier version.');
+  assert.equal(await page.inputValue('#tsrc'), 'The first idea.');
+  await page.click('#tu');
+  await page.waitForFunction(() => document.getElementById('tsrc').value === 'A better idea.');
+  const id = await page.evaluate(() => App.lab.id);
+  assert.equal(await page.evaluate((id) => Fermat.labs.load().labs.find((l) => l.id === id).items[0].proof, id), 'A better idea.');
+  const name = await page.evaluate(() => Fermat.labs.load().root);
+  const { meta } = require('../src/flab').read(path.join(name, 'With versions.flab'));
+  assert.equal(meta.createdBy.name, 'A. Student');
 });
 
 test('nothing went wrong on the pages', () => assert.deepEqual(run.errors, []));

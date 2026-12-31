@@ -332,7 +332,8 @@ math-field::part(virtual-keyboard-toggle) {
 }
 /* the title, with what belongs to it: a pencil to change it, and when it was saved */
 #det,
-#save {
+#save,
+#hist {
   position: relative;
   display: flex;
   align-items: center;
@@ -343,16 +344,19 @@ math-field::part(virtual-keyboard-toggle) {
   border-radius: 6px;
   color: var(--soft);
 }
-#det + #save {
+#det + #save,
+#save + #hist {
   margin-left: 1px;
 }
 #det svg,
-#save svg {
+#save svg,
+#hist svg {
   width: 15px;
   height: 15px;
 }
 #det:hover,
-#save:hover {
+#save:hover,
+#hist:hover {
   background: var(--hover);
   color: var(--accent);
 }
@@ -4200,6 +4204,36 @@ dialog h2 {
 }
 .end button {
   min-height: 38px;
+}
+/* earlier versions */
+#vers {
+  list-style: none;
+  display: grid;
+  gap: 3px;
+  max-height: min(380px, 50vh);
+  overflow: auto;
+  margin: 14px -10px 0;
+  padding: 0;
+}
+#vers li {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 14px;
+  padding: 8px 10px;
+  border-radius: 8px;
+}
+#vers li:hover {
+  background: var(--hover);
+}
+#vers small {
+  display: block;
+  color: var(--soft);
+  font-size: 14px;
+  overflow-wrap: anywhere;
+}
+#vers button {
+  flex: none;
 }
 #dz0 {
   width: 100%;

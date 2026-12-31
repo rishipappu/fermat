@@ -33,6 +33,16 @@ for (const [folder, family] of [
   });
   await cp(from('@fontsource-variable', folder, 'LICENSE'), to('fonts', `LICENSE-${folder}`));
 }
+/* The buttons, menus and panels can be shown in either font, and must not change size with it. Newsreader's letters are smaller
+   and sit higher, so there it is a second family with the capitals, the average width and the line of Manrope. Books,
+   homework and proofs keep Newsreader as it is. The numbers are for the size after size-adjust. */
+css += (css.match(/@font-face\s*{[^}]*'Newsreader'[^}]*}/g) || [])
+  .map((face) =>
+    face
+      .replace("'Newsreader'", "'Newsreader UI'")
+      .replace('}', '  size-adjust: 106%;\n  ascent-override: 100.57%;\n  descent-override: 28.3%;\n  line-gap-override: 0%;\n}\n'),
+  )
+  .join('\n');
 /* only the Lab uses these: the fonts of its LaTeX editor, and one with math symbols */
 let code = '';
 for (const [folder, sheets] of [

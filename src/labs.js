@@ -1,12 +1,13 @@
 /* Saved labs. Each one is a .flab file in the labs folder, named after its title, and a folder in there is a folder in
    Fermat. What only matters on this computer, such as how far a lab was scrolled, is kept in Fermat's own data folder.
    So are documents and pictures until the lab they belong to is saved, and fonts. */
-const { createHash, randomBytes } = require('node:crypto');
+const { createHash, randomBytes, randomUUID } = require('node:crypto');
 const fs = require('node:fs');
 const path = require('node:path');
 const { writeSafely } = require('./store');
 const { inside, safeName } = require('./library');
 const flab = require('./flab');
+const past = require('./history');
 
 const ID = /^[a-z0-9]{1,24}$/;
 const KEY = /^(doc|img|font):.{1,80}$/s;
@@ -18,8 +19,9 @@ const LEFT_OUT = [...HERE, 'folder', 'saved', 'trash', 'figs'];
 
 class Labs {
   /* data: Fermat's own folder for labs. config: the file that says where the labs folder is. books: tells where the
-     textbooks are now. crowded and program are as in library.js */
-  constructor(data, { config, suggested, books = () => null, crowded = [], program = null, trash }) {
+     textbooks are now. crowded and program are as in library.js.
+     app: the version of Fermat. name: what the person calls themselves in their labs, which can be nothing */
+  constructor(data, { config, suggested, books = () => null, crowded = [], program = null, trash, app = '', name = () => '' }) {
     this.data = data;
     this.config = config;
     this.suggested = suggested;
@@ -27,6 +29,8 @@ class Labs {
     this.crowded = crowded;
     this.program = program;
     this.trash = trash;
+    this.app = app;
+    this.name = name;
     this.files = path.join(data, 'files');
     this.stateFile = path.join(data, 'here.json');
     this.known = new Map(); /* path -> what was read from it */
@@ -165,10 +169,10 @@ class Labs {
   }
 
   open(file, mtimeMs, size) {
-    const { lab, files } = flab.read(file);
+    const { lab, meta, files, earlier, history } = flab.read(file);
     if (!Array.isArray(lab.items) || !Array.isArray(lab.chat)) throw new flab.Unreadable('It is damaged, or it is not a Fermat lab.');
     if (typeof lab.id !== 'string' || !ID.test(lab.id)) lab.id = this.free();
-    return { file, mtimeMs, size, lab: without(lab, LEFT_OUT), files };
+    return { file, mtimeMs, size, lab: without(lab, LEFT_OUT), meta: known(meta), files, earlier, history };
   }
 
   free() {
@@ -194,8 +198,73 @@ class Labs {
 
   /* ---- saving ---- */
 
-  /* true once it is on disk */
-  save(id, json) {
+  /* who is saving: a number made up for this computer, and the name from the settings */
+  me() {
+    const file = path.join(this.data, 'creator.json');
+    this.own ??= past.person(readJson(file))?.id;
+    if (!this.own) {
+      this.own = randomUUID();
+      fs.mkdirSync(this.data, { recursive: true });
+      writeSafely(file, JSON.stringify({ id: this.own }));
+    }
+    return past.person({ id: this.own, name: String(this.name() || '').trim() });
+  }
+
+  /* what the file of a lab says about it. Nothing on the page shows it. A lab from before this was kept has no creator */
+  about(was, lab, me, now) {
+    const date = (n) => new Date(Number.isFinite(n) && Math.abs(n) < 8e15 ? n : now).toISOString();
+    const at = date(now);
+    const old = was ? was.meta || { created: date(was.lab.created) } : { created: at, createdBy: me, createdWith: this.app };
+    return { ...old, updated: at, updatedBy: me, updatedWith: this.app, updates: (old.updates || 0) + (was ? 1 : 0) };
+  }
+
+  /* the earlier versions of a lab. A list that cannot be read is no reason to refuse the lab */
+  versionsOf(it) {
+    if (!it?.history) return past.none();
+    try {
+      return past.read(flab.readHistory(it.file, it.history));
+    } catch (error) {
+      console.error(`Could not read the earlier versions of a lab: ${error.message}`);
+      return past.none();
+    }
+  }
+  /* what is known about the lab as it is in its file */
+  stands(it) {
+    const { lab, meta } = it;
+    const at = meta?.updated || new Date(lab.updated || lab.created || it.mtimeMs).toISOString();
+    return { lab, at, by: meta?.updatedBy, app: meta?.updatedWith || '', files: keysOf(lab).filter((key) => it.files.has(key)) };
+  }
+
+  /* for the page: every version with what changed in it, the newest first. The first is the lab as it is */
+  versions(id) {
+    const it = this.find(id);
+    return past.list(this.versionsOf(it), this.stands(it));
+  }
+  /* one of them, to go back to */
+  version(id, version) {
+    return without(past.open(this.versionsOf(this.find(id)), version), LEFT_OUT);
+  }
+
+  /* takes the questions and answers out of every lab, and out of its earlier versions */
+  clearChats() {
+    this.load();
+    let labs = 0;
+    let bad = 0;
+    for (const it of [...this.byId.values()])
+      try {
+        const versions = this.versionsOf(it);
+        if (!it.lab.chat.length && !past.hasChats(versions)) continue;
+        this.write(it.file, { ...it, lab: { ...it.lab, chat: [] }, versions: past.withoutChats(versions) }, it.folder);
+        labs++;
+      } catch (error) {
+        console.error(`Could not clear a chat: ${error.message}`);
+        bad++;
+      }
+    return { labs, bad };
+  }
+
+  /* true once it is on disk. keep: what is in the file now becomes an earlier version, whatever the time */
+  save(id, json, keep = false) {
     try {
       const all = JSON.parse(json);
       if (!ID.test(id) || all.id !== id) return false;
@@ -206,14 +275,27 @@ class Labs {
       const there = was && fs.existsSync(was.file);
       /* the time of saving alone is not a change, and neither is scrolling */
       if (!there || JSON.stringify({ ...was.lab, savedAt: 0 }) !== JSON.stringify({ ...lab, savedAt: 0 })) {
+        /* the page gives a lab a new time when something in it was changed, and not when it was only tidied */
+        const now = Date.now();
+        const changed = !was || keep || was.lab.updated !== lab.updated;
+        const me = changed && this.me();
+        const meta = changed ? this.about(was, lab, me, now) : was.meta;
+        let versions = null;
+        if (there && changed && !isBlank(was.lab)) {
+          const all = this.versionsOf(was);
+          const state = this.stands(was);
+          if (keep || past.isDue(all, state, { by: me, now }))
+            versions = past.add(all, state, { now, sizeOf: (key) => was.files.get(key)?.packed, current: keysOf(lab) });
+        }
+        const earlier = versions ? past.filesOf(versions) : [...(was?.earlier || [])];
         const undo = [...(all.trash || []).map((f) => `doc:${f}`), ...(all.figs || []).map((f) => `img:${f}`)];
         for (const key of undo)
-          if (there && was.files.has(key) && !keysOf(lab).includes(key) && !fs.existsSync(this.place(key)))
+          if (there && was.files.has(key) && !keysOf(lab).includes(key) && !earlier.includes(key) && !fs.existsSync(this.place(key)))
             this.putAway(key, flab.readPart(was.file, was.files.get(key)));
         const dir = path.join(this.root, folder);
         fs.mkdirSync(dir, { recursive: true });
         const file = there && was.lab.title === lab.title ? was.file : freeFile(dir, lab.title, was?.file);
-        this.write(file, { lab, files: was?.files || new Map(), file: there ? was.file : null }, folder);
+        this.write(file, { ...was, lab, meta, versions, files: was?.files || new Map(), file: there ? was.file : null }, folder);
         if (there && was.file !== file) {
           fs.rmSync(was.file, { force: true });
           this.known.delete(was.file);
@@ -227,19 +309,22 @@ class Labs {
     }
   }
 
-  /* from: an earlier version of the lab, whose files are copied over */
-  write(file, { lab, files, file: from }, folder) {
+  /* from: the file the lab was in, from which its documents, pictures and earlier versions are copied. versions: the ones to write
+     instead of those */
+  write(file, { lab, meta, files, earlier: old = new Set(), history: part, versions, file: from }, folder) {
     const parts = [];
     const used = [];
-    for (const key of keysOf(lab)) {
+    const history = versions ? versions.versions.length && { data: Buffer.from(JSON.stringify(versions)) } : from && part && { from, part };
+    const earlier = new Set(versions ? past.filesOf(versions) : history ? old : []);
+    for (const key of new Set([...keysOf(lab), ...earlier])) {
       const own = this.place(key);
       if (fs.existsSync(own)) {
-        parts.push({ key, data: plain(fs.readFileSync(own)) });
+        parts.push({ key, earlier: earlier.has(key), data: plain(fs.readFileSync(own)) });
         used.push(own);
-      } else if (from && files.has(key)) parts.push({ key, from, part: files.get(key) });
+      } else if (from && files.has(key)) parts.push({ key, earlier: earlier.has(key), from, part: files.get(key) });
       else console.error(`A file of a lab is missing: ${key}`);
     }
-    writeSafely(file, flab.pack(lab, parts), hidden(file));
+    writeSafely(file, flab.pack(lab, parts, { meta, history }), hidden(file));
     const { mtimeMs, size } = fs.statSync(file);
     const it = { ...this.open(file, mtimeMs, size), folder };
     this.known.set(file, it);
@@ -414,6 +499,25 @@ function keysOf(lab) {
   return [...doc, ...new Set(figs)];
 }
 
+/* nothing was done in it yet */
+const isBlank = (lab) => !lab.doc && !lab.chat.length && lab.items.every((item) => item?.tool === 'new');
+
+/* what the file says about a lab, as far as it makes sense */
+function known(meta) {
+  if (!meta || typeof meta !== 'object') return undefined;
+  const date = (x) => (typeof x === 'string' && Date.parse(x) ? new Date(x).toISOString() : undefined);
+  const app = (x) => (typeof x === 'string' ? x.slice(0, 20) : undefined);
+  return {
+    created: date(meta.created),
+    createdBy: past.person(meta.createdBy),
+    createdWith: app(meta.createdWith),
+    updated: date(meta.updated),
+    updatedBy: past.person(meta.updatedBy),
+    updatedWith: app(meta.updatedWith),
+    updates: Number.isSafeInteger(meta.updates) && meta.updates > 0 ? meta.updates : 0,
+  };
+}
+
 /* pictures were once kept as the text of a data URL */
 function plain(data) {
   const head = data.subarray(0, 40).toString('latin1');
@@ -423,7 +527,7 @@ function plain(data) {
 
 const alike = (a, b) =>
   JSON.stringify({ ...a.lab, savedAt: 0 }) === JSON.stringify({ ...b.lab, savedAt: 0 }) &&
-  [...a.files].every(([key, part]) => b.files.get(key)?.crc === part.crc);
+  keysOf(a.lab).every((key) => b.files.get(key)?.crc === a.files.get(key)?.crc);
 
 /* a file that is not complete yet is hidden, so it is never listed */
 const hidden = (file) => path.join(path.dirname(file), `.${path.basename(file)}.new`);

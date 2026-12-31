@@ -812,6 +812,7 @@
       text: name,
     });
     /* the selection shows at once; its text is read meanwhile, and a question waits for it */
+    Fermat.share.count('select_area');
     const n = st.draft;
     const read = Promise.all(parts.map(([p]) => b.lines(p).catch(() => []))).then((L) => {
       n.text =
@@ -1409,6 +1410,7 @@
     if (n === st.draft) {
       st.notes.push(n);
       st.draft = null;
+      Fermat.share.count('save_note');
     }
     allMarks();
     drawMargin();
@@ -1550,6 +1552,7 @@
       from: { book: b.title, id: b.id, note: n.id, page: n.page, label: b.label(n.page), section: n.sec || '' },
     });
     if (!made) return;
+    Fermat.share.count('lab_from_passage');
     labs?.push(made);
     link(n, made);
   }
@@ -1835,6 +1838,7 @@
   async function send(n, q) {
     if (busy(n) || !online()) return;
     if (!AI.ready()) return Settings.open();
+    Fermat.share.count('ask_reader');
     n.msgs = n.msgs.filter((m) => !m.err);
     n.msgs.push({ role: 'user', content: q }, { role: 'assistant', content: '', busy: true, from: performance.now() });
     const m = n.msgs.at(-1),
@@ -2399,6 +2403,7 @@ Open section: ${t ? t[1] : ''}. Open page: ${label(n.page)}.
     };
     $('tolab').onclick = () => LabLink.back();
     $('tutb').onclick = () => LabLink.learn();
+    $('fbb').onclick = () => LabLink.feedback();
   }
   later(() => libs().then(() => Lib.refresh()));
   /* a book's file has a new name, so what was saved for it goes along */

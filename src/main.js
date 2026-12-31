@@ -11,6 +11,7 @@ const { Library } = require('./library');
 const { Answers } = require('./ai');
 const { Local } = require('./local');
 const { Updates, findUpdater } = require('./updates');
+const { Reports, ADDRESS, systemName } = require('./reports');
 
 const PAGE = path.join(__dirname, '..', 'app');
 /* the page with the Lab, and the Reader in a frame inside it */
@@ -63,6 +64,7 @@ let labs;
 let answers;
 let updates;
 let practice;
+let reports;
 /* .flab files that were opened before the page could show them */
 let waiting = [];
 /* what is on the screen, one of PLACES */
@@ -151,6 +153,8 @@ async function start() {
     crowded: places,
     program: programFolder(),
     trash: (file) => shell.trashItem(file),
+    app: app.getVersion(),
+    name: () => store.load().prefs?.name,
   });
   const local = localFiles
     ? new Local(localFolder(data), require(localFiles), {
@@ -158,7 +162,7 @@ async function start() {
         onChange: () => tell('ai:status', answers.status()),
       })
     : null;
-  answers = new Answers(data, local, { baseURL });
+  answers = new Answers(data, local, { baseURL, onFail: () => reports.count('answer_failed') });
   updates = new Updates(data, app.getVersion(), findUpdater(), (status) => tell('updates:status', status));
   await library.load();
   await library.installed(path.join(data, 'books-folder.txt'));
@@ -166,15 +170,35 @@ async function start() {
   practice = new Practice(path.join(data, 'tutorial.json'), {
     serve: servePage,
     options: windowOptions,
-    onChange: () => (drawMenu(), tellState()),
+    onChange: () => (drawMenu(), tellState(), practice.isOpen || tell('learned')),
+    onLesson: () => reports.count('tutorial_lesson'),
     onQuit: () => app.quit(),
     onWindow: act,
+  });
+  reports = new Reports(path.join(data, 'usage-data.json'), {
+    /* running from the source is for making Fermat, so it stays out of the numbers */
+    address: app.isPackaged ? ADDRESS : process.env.FERMAT_REPORTS || '',
+    version: app.getVersion(),
+    system: systemName,
+    country: (!app.isPackaged && process.env.FERMAT_COUNTRY) || app.getLocaleCountryCode(),
+    zone: (!app.isPackaged && process.env.FERMAT_COUNTRY && 'America/Phoenix') || Intl.DateTimeFormat().resolvedOptions().timeZone,
+    isNew: practice.isNew && !Object.keys(store.load()).length,
+    send: async (address, body) => {
+      const options = {
+        method: 'POST',
+        body,
+        credentials: 'omit',
+        headers: { 'content-type': 'application/json', 'user-agent': 'Fermat' },
+      };
+      return (await net.fetch(address, { ...options, signal: AbortSignal.timeout(20_000) })).status;
+    },
   });
   protocol.handle('fermat', servePage);
   session.defaultSession.setPermissionRequestHandler((_contents, permission, done) => done(permission === 'clipboard-sanitized-write'));
   connect();
   createWindow();
   updates.start();
+  reports.start();
 }
 
 /* to the Lab and to the Reader in it */
@@ -235,7 +259,12 @@ function connect() {
   ipcMain.on('keys', (event) => {
     event.returnValue = own(event) ? KEYS : [];
   });
-  handle('backup', () => saveAs(`Fermat backup ${new Date().toLocaleDateString('sv')}.fermat`, () => backup.make({ store, labs })));
+  handle('backup', () =>
+    counted(
+      'backup',
+      saveAs(`Fermat backup ${new Date().toLocaleDateString('sv')}.fermat`, () => backup.make({ store, labs })),
+    ),
+  );
   handle('restore', async () => {
     const [file] = await ask({
       title: 'Choose a Fermat backup',
@@ -266,8 +295,8 @@ function connect() {
       event.returnValue = own(event) ? run(...args) : null;
     });
   now('labs:load', () => labs.load());
-  now('labs:save', (id, json) => labs.save(id, json));
-  for (const name of ['remove', 'move', 'createFolder', 'renameFolder', 'contents', 'removeFolder'])
+  now('labs:save', (id, json, keep) => labs.save(id, json, keep === true));
+  for (const name of ['remove', 'move', 'createFolder', 'renameFolder', 'contents', 'removeFolder', 'versions', 'version', 'clearChats'])
     handle(`labs:${name}`, (...args) => labs[name](...args));
   handle('labs:show', (id) => shell.showItemInFolder(labs.find(id).file));
   handle('labs:save-copy', (id) => {
@@ -312,10 +341,17 @@ function connect() {
   on('labs:remove-file', (key) => labs.removeFile(key));
   on('place', (name) => {
     if (!PLACES.includes(name)) return;
+    if (name !== place && ['book', 'lab'].includes(name)) reports.count(`open_${name}`);
     place = name;
     drawMenu();
   });
   on('learn', learn);
+  /* what Fermat may tell its makers, and feedback for them */
+  handle('share:status', () => ({ ...reports.status(), learning: practice.isOpen }));
+  handle('share:answer', (answer) => reports.answer(answer || {}));
+  on('share:count', (name) => reports.count(name));
+  handle('share:details', async () => reports.details(await aboutThis()));
+  handle('share:feedback', async (feedback) => reports.feedback(feedback || {}, await aboutThis()));
   on('quit', () => app.quit());
   on('window', act);
   /* what the page showed before its window was replaced */
@@ -325,8 +361,18 @@ function connect() {
     return was;
   });
   handle('gpu', () => hasGPU);
-  handle('save-file', (name, bytes) => saveAs(name, () => bytes));
-  handle('save-pdf', (name) => saveAs(`${name}.pdf`, () => win.webContents.printToPDF({ preferCSSPageSize: true, printBackground: true })));
+  handle('save-file', (name, bytes) =>
+    counted(
+      'export',
+      saveAs(name, () => bytes),
+    ),
+  );
+  handle('save-pdf', (name) =>
+    counted(
+      'export',
+      saveAs(`${name}.pdf`, () => win.webContents.printToPDF({ preferCSSPageSize: true, printBackground: true })),
+    ),
+  );
 
   handle('library:list', () => library.list());
   handle('library:read', (file, from, to) => library.read(file, from, to));
@@ -400,6 +446,15 @@ function connect() {
   on('updates:install', () => updates.install());
   on('open-key-page', (service) => shell.openExternal(answers.keyPage(service)));
 }
+
+/* something that only counts as used when it was carried through */
+async function counted(name, work) {
+  const result = await work;
+  if (result) reports.count(name);
+  return result;
+}
+/* the parts of a bug report that say where Fermat runs */
+const aboutThis = async () => ({ graphics_card: await hasGPU, display: displayNow(), text_size: textSize() });
 
 /* asks where to save a file. Resolves to the name it was given, or nothing when nobody chose one */
 async function saveAs(name, make) {
@@ -497,6 +552,9 @@ async function createWindow() {
     const late = setTimeout(show, 6000);
     learn().finally(() => (clearTimeout(late), show()));
   } else win.once('ready-to-show', show);
+  win.webContents.on('console-message', ({ level, message, sourceId, lineNumber }) => {
+    if (level === 'error') reports.failed(`${message} (${String(sourceId).split('/').pop()}:${lineNumber})`);
+  });
   win.webContents.setWindowOpenHandler(() => ({ action: 'deny' }));
   win.webContents.on('will-frame-navigate', (event) => {
     /* the page may load itself again, which it does after a backup is restored */
@@ -613,6 +671,13 @@ function menu(place) {
       ],
     },
     { label: '&Window', role: 'window', submenu: [{ role: 'minimize' }, ...(mac ? [{ role: 'zoom' }, line, { role: 'front' }] : [])] },
-    { role: 'help', submenu: [{ label: 'Learn Fermat', click: learn }, ...(mac ? [] : [{ role: 'about' }])] },
+    {
+      role: 'help',
+      submenu: [
+        { label: 'Learn Fermat', click: learn },
+        ...(reports.offered && !practice?.isOpen ? [command('Send feedback…', 'feedback')] : []),
+        ...(mac ? [] : [{ role: 'about' }]),
+      ],
+    },
   ]);
 }

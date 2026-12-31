@@ -77,6 +77,9 @@ const Link = (() => {
     learn() {
       Fermat.learn();
     },
+    feedback() {
+      Share.feedback();
+    },
     settings(m) {
       Settings.open(m.part);
     },
@@ -177,6 +180,7 @@ const Link = (() => {
         box.hidden = true;
         if (id !== turn || L !== lab) return;
         if (!count) return toast(`None of your textbooks seems to cover “${t[0]}”.`);
+        Fermat.share.count('find_in_books');
         App.read();
       },
     };

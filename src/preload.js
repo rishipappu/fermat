@@ -31,7 +31,12 @@ contextBridge.exposeInMainWorld('Fermat', {
   labs: {
     /* these two wait for the answer, because the page may be about to close */
     load: () => ipcRenderer.sendSync('labs:load'),
-    save: (id, json) => ipcRenderer.sendSync('labs:save', id, json),
+    /* keep: the lab as it was becomes an earlier version */
+    save: (id, json, keep) => ipcRenderer.sendSync('labs:save', id, json, keep),
+    /* the earlier versions of a lab, and one of them */
+    versions: (id) => ipcRenderer.invoke('labs:versions', id),
+    version: (id, version) => ipcRenderer.invoke('labs:version', id, version),
+    clearChats: () => ipcRenderer.invoke('labs:clearChats'),
     remove: (id) => ipcRenderer.invoke('labs:remove', id),
     move: (id, folder) => ipcRenderer.invoke('labs:move', id, folder),
     show: (id) => ipcRenderer.invoke('labs:show', id),
@@ -97,6 +102,19 @@ contextBridge.exposeInMainWorld('Fermat', {
   openKeyPage: (service) => ipcRenderer.send('open-key-page', service),
   /* the tutorial, over the page */
   learn: () => ipcRenderer.send('learn'),
+  /* the tutorial was closed */
+  onLearned: listen('learned'),
+  /* usage data, which is only collected if the reader agrees, and feedback */
+  share: {
+    status: () => ipcRenderer.invoke('share:status'),
+    answer: (answer) => ipcRenderer.invoke('share:answer', answer),
+    /* one more use of a feature. Its name is one of FEATURES in reports.js */
+    count: (name) => ipcRenderer.send('share:count', name),
+    /* what goes along with a bug report */
+    details: () => ipcRenderer.invoke('share:details'),
+    /* 'ok', 'refused', 'busy' or 'offline' */
+    feedback: (feedback) => ipcRenderer.invoke('share:feedback', feedback),
+  },
   quit: () => ipcRenderer.send('quit'),
   /* what: 'minimize' or 'maximize'. onState hears whether the window fills the screen */
   window: { act: (what) => ipcRenderer.send('window', what), onState: listen('window:state') },

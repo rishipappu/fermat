@@ -175,6 +175,12 @@ document.body.insertAdjacentHTML(
             <option value="300">After 5 minutes</option>
           </select>
           <p class="tip">Fermat also saves when you leave a lab or close the window.</p>
+          <label for="s-name">Your name in labs (optional)</label
+          ><input id="s-name" data-pref="name" maxlength="80" autocomplete="off" aria-describedby="s-namen" />
+          <p class="tip" id="s-namen">
+            Fermat writes it in the files of labs you make or change. It is not shown in the app, but anyone you send a lab to can find it
+            in the file.
+          </p>
           <fieldset>
             <legend>New graphs</legend>
             <label class="ck"><input type="checkbox" data-pref="grid" /> Show the grid</label>
@@ -235,11 +241,15 @@ document.body.insertAdjacentHTML(
             <li>In the Lab: the selected problem, the work in the open tab, and the chat so far.</li>
             <li>It also asks that service for titles, search words, and steps when you open the suggestions for a plan.</li>
           </ul>
-          <p class="tip">The only other things Fermat does online are looking for a new version and downloading one.</p>
+          <p class="tip" data-share="no">The only other things Fermat does online are looking for a new version and downloading one.</p>
+          <p class="tip" data-share="yes" hidden>
+            Fermat also looks for new versions and downloads them, and it sends usage data and feedback if you choose to share them.
+          </p>
           <button type="button" class="ghost" id="sentb" aria-expanded="false" aria-controls="sent">
             Show my last question as it was sent
           </button>
           <div id="sent" hidden></div>
+          <div id="sharing" data-share="yes" hidden></div>
           <h3 class="lab">Saved chats</h3>
           <p class="tip">Removes every question and answer from your notes and your labs. Highlights, notes, labs and your work stay.</p>
           <button type="button" class="ghost" id="wipe">Clear saved chats</button>
@@ -266,6 +276,11 @@ document.body.insertAdjacentHTML(
             <h3 id="ver">Fermat</h3>
             <button type="button" class="ghost" id="upd">Check for updates</button>
             <p id="updn" role="status"></p>
+          </div>
+          <div data-share="yes" hidden>
+            <h3 class="lab">Feedback</h3>
+            <p>Tell the people who make Fermat what does not work, or what you would like.</p>
+            <button type="button" class="ghost" id="fbab">Send feedback</button>
           </div>
           <h3 class="lab">Drawing</h3>
           <p id="gpu"></p>

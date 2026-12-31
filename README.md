@@ -41,6 +41,7 @@ See what it looks like and download it at [rishipappu.github.io/fermat](https://
 - Open an assignment as a PDF, Markdown, LaTeX or text file. Fermat finds its problems and their parts.
 - Everything else opens in tabs beside it. Assign a tab to a problem, and hints fit what you are working on.
 - Each lab is one `.flab` file in your labs folder, so you can copy it, send it, or open it with a double-click.
+- Go back to an earlier version of a lab. The versions are kept in its file, along with who made it and when.
 
 **See the problem**
 
@@ -139,7 +140,11 @@ You can change them in **Settings**, then **Shortcuts**.
 
 ## Your data
 
-Your textbooks stay in the books folder you chose, even if you update or uninstall Fermat. Your labs are files in your labs folder. **Settings**, then **Folders**, shows both and lets you change them. Notes, settings and the list of textbooks stay in Fermat's data folder on your computer (`%APPDATA%\fermat` on Windows). API keys are encrypted with the system's own key store. When you ask a question, Fermat sends the service you chose (Google or Anthropic) the question, the selected passage, nearby page text, page images and any pages it looks up. **Settings**, then **Privacy**, shows what is sent. The only other thing Fermat does online is look for new versions on GitHub.
+Your textbooks stay in the books folder you chose, even if you update or uninstall Fermat. Your labs are files in your labs folder. **Settings**, then **Folders**, shows both and lets you change them. Notes, settings and the list of textbooks stay in Fermat's data folder on your computer (`%APPDATA%\fermat` on Windows). API keys are encrypted with the system's own key store. When you ask a question, Fermat sends the service you chose (Google or Anthropic) the question, the selected passage, nearby page text, page images and any pages it looks up. **Settings**, then **Privacy**, shows what is sent. Fermat also looks for new versions on GitHub.
+
+**Usage data.** Fermat asks once if it may share which features you use, and **Settings**, then **Privacy**, turns that on or off at any time. A report covers one day: how often each feature was used, your version and system, about how many weeks you have had Fermat, and what you said you do and study, if you did. It has no name, no account, nothing about your books, notes, labs or questions, and no number that stays the same from day to day. Nothing is collected before you answer. In the EU, the EEA, the UK and Switzerland the switch starts turned off, and nothing is ever collected from school students. Reports are deleted after 14 months.
+
+**Feedback.** **Send feedback**, in the menu at the top right, sends what you write, your email address if you add it, and technical details that you can read first and leave out. Feedback is deleted after two years.
 
 ## For developers
 

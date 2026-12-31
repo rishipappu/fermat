@@ -20,7 +20,8 @@ const readJSON = (file) => {
 
 class Answers {
   /* local: the model on this computer, or null where Fermat does not offer it */
-  constructor(folder, local, { baseURL } = {}) {
+  constructor(folder, local, { baseURL, onFail } = {}) {
+    this.onFail = onFail;
     this.local = local;
     this.services = [...(local?.supported ? [local] : []), ...ONLINE];
     this.file = path.join(folder, 'answers.json');
@@ -176,6 +177,7 @@ class Answers {
       if (signal.aborted) return { error: { code: 'cancelled' } };
       const why = service.explain(error);
       console.error(`Question failed (${why.code}): ${error.message}`);
+      this.onFail?.();
       return { error: why };
     } finally {
       this.calls.delete(id);

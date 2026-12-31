@@ -165,9 +165,9 @@ const Labs = (() => {
       Object.assign(api, { first: now.first, folders: now.folders, root: now.root, problem: now.problem, bad: now.bad });
       return was !== JSON.stringify([list, api.folders, api.problem, api.root]);
     },
-    /* true when it was written */
-    put(l) {
-      if (!Fermat.labs.save(l.id, JSON.stringify(l))) return false;
+    /* true when it was written. keep: what it replaces becomes an earlier version */
+    put(l, keep = false) {
+      if (!Fermat.labs.save(l.id, JSON.stringify(l), keep)) return false;
       list = [copy(l), ...list.filter((x) => x.id !== l.id)];
       api.first = false;
       return true;
