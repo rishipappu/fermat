@@ -7,8 +7,8 @@ const fs = require('node:fs');
 const os = require('node:os');
 const { writeSafely } = require('./store');
 
-/* where reports go. While this is empty, Fermat collects nothing, asks nothing and has no feedback form */
-const ADDRESS = '';
+/* where reports go. If this is empty, Fermat collects nothing, asks nothing and has no feedback form */
+const ADDRESS = 'https://br-dark-breeze-bo452o78-reports.compute.c-11.us-east-2.aws.neon.tech';
 
 /* everything that can be counted. A name that is not here is ignored, by Fermat and by the server */
 const FEATURES = [

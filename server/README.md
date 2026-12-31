@@ -13,7 +13,7 @@ Fermat sends its reports (`src/reports.js`) here. `index.mjs` is a [Neon Functio
 1. Make a Neon project in a region with Functions, and run `schema.sql` in it.
 2. Deploy `index.mjs` as a function on Node.js 24. Neon gives it `DATABASE_URL`.
 3. Add a schedule trigger that calls `/daily` once a day.
-4. Put the function's address in `ADDRESS` in `src/reports.js`. While that is empty, Fermat asks nothing, collects nothing and has no feedback form.
+4. Put the function's address in `ADDRESS` in `src/reports.js`. While that is empty, Fermat asks nothing, collects nothing and has no feedback form. That also goes for Fermat run from the source, unless `FERMAT_REPORTS` holds an address.
 
 ## Look at the numbers
 
