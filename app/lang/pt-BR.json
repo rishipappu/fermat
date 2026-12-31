@@ -1679,5 +1679,11 @@
   "Going back to a version keeps the lab as it is now in this list. The versions are part of the lab’s file, so people you send it to can open them too, and see the names.": "Voltar a uma versão mantém o laboratório como está agora nesta lista. As versões fazem parte do arquivo do laboratório, então as pessoas a quem você o enviar também podem abri-las e ver os nomes.",
   "By {name}": "Por {name}",
   "Your name (optional)": "Seu nome (opcional)",
-  "Fermat greets you with it, and saves it in the version history of labs you make or change. Anyone you send a lab to can see it there. It is never part of usage data. If you change it, labs get the new name the next time you change them.": "O Fermat cumprimenta você com ele e o salva no histórico de versões dos laboratórios que você cria ou altera. Qualquer pessoa a quem você enviar um laboratório pode vê-lo ali. Ele nunca faz parte dos dados de uso. Se você o mudar, os laboratórios recebem o novo nome na próxima vez que você os alterar."
+  "Fermat greets you with it, and saves it in the version history of labs you make or change. Anyone you send a lab to can see it there. It is never part of usage data. If you change it, labs get the new name the next time you change them.": "O Fermat cumprimenta você com ele e o salva no histórico de versões dos laboratórios que você cria ou altera. Qualquer pessoa a quem você enviar um laboratório pode vê-lo ali. Ele nunca faz parte dos dados de uso. Se você o mudar, os laboratórios recebem o novo nome na próxima vez que você os alterar.",
+  "Fermat is working on an answer.": "O Fermat está preparando uma resposta.",
+  "of {page}": "de {page}",
+  "{n} rows": {
+    "one": "{n} linha",
+    "other": "{n} linhas"
+  }
 }

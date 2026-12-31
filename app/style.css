@@ -1489,13 +1489,17 @@ dialog.box #heo[hidden] {
   color: var(--soft);
   overflow-wrap: anywhere;
 }
+/* the word above the covers is longer in most languages than in English */
+:root:not([lang='en'], [lang='zh-CN']) {
+  --cover: 62px;
+}
 #adn[hidden] {
   display: none;
 }
 .bk,
 .bh {
   display: grid;
-  grid-template-columns: 38px minmax(0, 2.6fr) minmax(0, 1.4fr) 76px 72px 72px 40px;
+  grid-template-columns: var(--cover, 38px) minmax(0, 2.6fr) minmax(0, 1.4fr) 76px 72px 72px 40px;
   gap: 16px;
   align-items: center;
 }

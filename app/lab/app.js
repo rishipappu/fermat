@@ -28,13 +28,13 @@ const App = (() => {
   const I = (d) => `<svg viewBox="0 0 24 24">${d}</svg>`;
   const TOOLS = {
     '2d': {
-      name: '2D model',
+      name: tr('2D model'),
       act: tr('Build a 2D model'),
       tip: tr('Curves, points, vectors and fields'),
       pic: '<path d="M8 6v42M4 44h64"/><path class="a" d="M10 40c8-34 18-34 26-12s14 14 24-20"/><circle class="b" cx="36" cy="28" r="3"/>',
     },
     '3d': {
-      name: '3D model',
+      name: tr('3D model'),
       act: tr('Build a 3D model'),
       tip: tr('Surfaces, solids and space curves'),
       pic: '<path d="M8 38l28 12 28-12-28-10z"/><path class="a" d="M12 32c8-22 16-22 24-8s16 8 24-10M12 32c10 4 16 8 24 12 8-4 16-8 24-30M36 24v20M23 17c5 8 9 14 13 27"/>',

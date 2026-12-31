@@ -1480,7 +1480,7 @@
   };
   const gist = (n) =>
     n.kind && n.kind !== 'book'
-      ? n.label
+      ? shown(n)
       : inline(n.show || n.text || n.msgs.find((m) => m.role === 'user')?.content || '').replace(/\\displaystyle /g, '');
   const busy = (n) => n.msgs.some((m) => m.busy);
   $('mb').addEventListener('click', (e) => {
@@ -1883,7 +1883,7 @@
       }
     };
     show();
-    $('say').textContent = 'Fermat is working on an answer.';
+    $('say').textContent = tr('Fermat is working on an answer.');
     $('mb').scrollTop = $('mb').scrollHeight;
     const clock = setInterval(() => {
       const el = book && active === n.id && $('mb').querySelector(`[data-w="${n.msgs.indexOf(m)}"]`);
@@ -2264,7 +2264,7 @@ Open section: ${t ? t[1] : ''}. Open page: ${label(n.page)}.
     cur = 0;
     sec = -1;
     active = st.draft?.book === b.id ? st.draft.id : null;
-    $('of').textContent = 'of ' + label(b.count);
+    $('of').textContent = tr('of {page}', { page: label(b.count) });
     $('where').textContent = '';
     view.style.setProperty('--ar', 1 / b.ar);
     view.innerHTML = Array.from({ length: b.count }, (_, i) => `<section class="page" data-p="${i + 1}"></section>`).join('');

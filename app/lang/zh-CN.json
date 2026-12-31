@@ -1654,5 +1654,10 @@
   "Going back to a version keeps the lab as it is now in this list. The versions are part of the lab’s file, so people you send it to can open them too, and see the names.": "返回某个版本时，实验室的当前状态会保留在此列表中。这些版本是实验室文件的一部分，因此收到文件的人也可以打开它们，并看到其中的名字。",
   "By {name}": "作者：{name}",
   "Your name (optional)": "你的名字（可选）",
-  "Fermat greets you with it, and saves it in the version history of labs you make or change. Anyone you send a lab to can see it there. It is never part of usage data. If you change it, labs get the new name the next time you change them.": "Fermat 会用它问候你，并把它保存在你创建或更改的实验室的版本历史中。收到你发送的实验室的人都能在那里看到它。它绝不属于使用数据。如果你更改名字，实验室会在下次修改时使用新名字。"
+  "Fermat greets you with it, and saves it in the version history of labs you make or change. Anyone you send a lab to can see it there. It is never part of usage data. If you change it, labs get the new name the next time you change them.": "Fermat 会用它问候你，并把它保存在你创建或更改的实验室的版本历史中。收到你发送的实验室的人都能在那里看到它。它绝不属于使用数据。如果你更改名字，实验室会在下次修改时使用新名字。",
+  "Fermat is working on an answer.": "Fermat 正在准备回答。",
+  "of {page}": "/ {page}",
+  "{n} rows": {
+    "other": "{n} 行"
+  }
 }

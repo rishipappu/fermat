@@ -1044,7 +1044,7 @@
   "Export": "Exportieren",
   "Your proof in LaTeX. Press Escape, then Tab, to leave the editor.": "Dein Beweis in LaTeX. Drücke Escape und dann Tab, um den Editor zu verlassen.",
   "Close settings": "Einstellungen schließen",
-  "Appearance": "Erscheinungsbild",
+  "Appearance": "Aussehen",
   "Answers": "Antworten",
   "Usage": "Verbrauch",
   "LaTeX editor": "LaTeX-Editor",
@@ -1679,5 +1679,11 @@
   "Going back to a version keeps the lab as it is now in this list. The versions are part of the lab’s file, so people you send it to can open them too, and see the names.": "Wenn du zu einer Version zurückgehst, bleibt der jetzige Stand des Labs in dieser Liste. Die Versionen sind Teil der Lab-Datei, also können auch Personen, denen du sie schickst, sie öffnen und die Namen sehen.",
   "By {name}": "Von {name}",
   "Your name (optional)": "Dein Name (optional)",
-  "Fermat greets you with it, and saves it in the version history of labs you make or change. Anyone you send a lab to can see it there. It is never part of usage data. If you change it, labs get the new name the next time you change them.": "Fermat begrüßt dich damit und speichert ihn im Versionsverlauf der Labs, die du anlegst oder änderst. Wer ein Lab von dir bekommt, kann ihn dort sehen. Er ist nie Teil der Nutzungsdaten. Wenn du ihn änderst, erhalten Labs den neuen Namen, sobald du sie das nächste Mal änderst."
+  "Fermat greets you with it, and saves it in the version history of labs you make or change. Anyone you send a lab to can see it there. It is never part of usage data. If you change it, labs get the new name the next time you change them.": "Fermat begrüßt dich damit und speichert ihn im Versionsverlauf der Labs, die du anlegst oder änderst. Wer ein Lab von dir bekommt, kann ihn dort sehen. Er ist nie Teil der Nutzungsdaten. Wenn du ihn änderst, erhalten Labs den neuen Namen, sobald du sie das nächste Mal änderst.",
+  "Fermat is working on an answer.": "Fermat arbeitet an einer Antwort.",
+  "of {page}": "von {page}",
+  "{n} rows": {
+    "one": "{n} Zeile",
+    "other": "{n} Zeilen"
+  }
 }

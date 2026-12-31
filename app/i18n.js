@@ -39,7 +39,7 @@ const I18n = (() => {
         else if (c.nodeType === 3 && c.data.trim()) {
           const text = tidy(c.data),
             now = own(text.replace(/&/g, '&amp;')) ?? own(text);
-          if (now) c.data = (/^\s/.test(c.data) ? ' ' : '') + now + (/\s$/.test(c.data) ? ' ' : '');
+          if (now) c.data = LANGUAGE === 'zh-CN' ? now : (/^\s/.test(c.data) ? ' ' : '') + now + (/\s$/.test(c.data) ? ' ' : '');
         }
       }
     };

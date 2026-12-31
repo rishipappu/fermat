@@ -32,7 +32,10 @@ const Model = (() => {
             .map((l) => `<span ${bad || /clash: [1-9]/.test(l) ? 'class="bad"' : ''}>${bad ? esc(l) : rich(Auto.line(l), true)}</span>`)
             .join('')));
       $('ro').hidden = !lines.length;
-      $('cv').setAttribute('aria-label', `${m.name}. ${lines.join('. ') || (m.exprs || []).length + ' rows'}`);
+      $('cv').setAttribute(
+        'aria-label',
+        `${m.name === 'Blank' ? tr('My graph') : m.name}. ${lines.join('. ') || tr.n('{n} row', '{n} rows', (m.exprs || []).length)}`,
+      );
       /* the corners slider stops at the corners this solid has */
       const l = m.layers?.find((x) => x.type === 'solid'),
         c = l && m.vars?.[l.cut],
