@@ -15,6 +15,8 @@ Fermat sends its reports (`src/reports.js`) here. `index.mjs` is a [Neon Functio
 3. Add a schedule trigger that calls `/daily` once a day.
 4. Put the function's address in `ADDRESS` in `src/reports.js`. While that is empty, Fermat asks nothing, collects nothing and has no feedback form. That also goes for Fermat run from the source, unless `FERMAT_REPORTS` holds an address.
 
+To get a copy of feedback by mail, make a free account at [Resend](https://resend.com) with the address that it should go to, and set two secrets of the function: `MAIL_KEY`, a Resend key that can only send, and `MAIL_TO`, the address. Without a domain of its own, Resend sends only to the address of the account. Keep both out of this repository. What could not be sent is tried again once a day.
+
 An update of the server goes in before the version of Fermat that needs it: run `schema.sql` again, which only adds what is missing, and then deploy `index.mjs`. The server keeps taking the reports of older versions.
 
 ## Look at the numbers

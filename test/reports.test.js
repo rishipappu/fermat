@@ -297,3 +297,54 @@ test('the privacy policy knows the same places, and the website has the same one
     'run npm run policy',
   );
 });
+
+test('mails a copy of feedback once, and keeps the address to itself', async () => {
+  const { handler } = await server;
+  const env = { MAIL_KEY: 'key', MAIL_TO: 'maker@example.org' };
+  const id = '3f0e8a52-5b0c-4c39-9f0e-0a4b8f6f1d11';
+  const waiting = [id, 'bug', 'It stops.', 'reader@example.org', '', '2027-01-01 10:00'];
+  const mails = [];
+  let taken = false;
+  let status = 200;
+  const sql = async (query) => {
+    if (/set mailed_at = null/.test(query)) taken = false;
+    else if (/set mailed_at = now/.test(query)) return taken ? [] : ((taken = true), [waiting]);
+    return [[1]];
+  };
+  const get = async (address, options) => (mails.push({ address, ...options }), new Response('maker@example.org', { status }));
+  const said = [];
+  const { error } = console;
+  console.error = (line) => said.push(line);
+  try {
+    const post = (settings) =>
+      handler(
+        sql,
+        get,
+        settings,
+      )(
+        new Request('https://reports.example/feedback', {
+          method: 'POST',
+          body: JSON.stringify({ id, kind: 'bug', text: 'It stops.', email: 'reader@example.org', details: null }),
+        }),
+      );
+    assert.equal((await post({})).status, 204);
+    assert.equal(mails.length, 0);
+    /* a mail that fails is no problem of the reader, and is tried again */
+    status = 403;
+    assert.equal((await post(env)).status, 204);
+    assert.equal(taken, false);
+    status = 200;
+    const answer = await post(env);
+    assert.equal(answer.status, 204);
+    assert.equal(await answer.text(), '');
+    await post(env);
+    assert.equal(mails.length, 2);
+    const sent = JSON.parse(mails[1].body);
+    assert.deepEqual(sent.to, ['maker@example.org']);
+    assert.match(sent.text, /It stops\.[^]*reader@example\.org/);
+    assert.ok(!('reply_to' in sent) && !('cc' in sent) && !('bcc' in sent));
+    assert.doesNotMatch(said.join(), /example\.org/);
+  } finally {
+    console.error = error;
+  }
+});

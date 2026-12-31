@@ -509,8 +509,7 @@ async function learn(tour = false) {
   const { theme, colors, font, prefs = {} } = store.load();
   const { calm, dim, text } = prefs || {};
   const { role, subject } = reports.status();
-  /* the name is only shown there */
-  const you = { name: String(prefs?.called || ''), role, subject };
+  const you = { name: String(prefs?.name || ''), role, subject };
   await practice.open(win, { look: { theme, colors, font, prefs: { calm, dim, text } }, keys: namedKeys(), gpu: await hasGPU, you, tour });
 }
 

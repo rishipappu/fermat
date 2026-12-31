@@ -214,7 +214,7 @@ class Labs {
     return past.person({ id: this.own, name: String(this.name() || '').trim() });
   }
 
-  /* what the file of a lab says about it. Nothing on the page shows it. A lab from before this was kept has no creator */
+  /* what the file of a lab says about it. The page only shows the names, in the list of versions. A lab from before this was kept has no creator */
   about(was, lab, me, now) {
     const date = (n) => new Date(Number.isFinite(n) && Math.abs(n) < 8e15 ? n : now).toISOString();
     const at = date(now);

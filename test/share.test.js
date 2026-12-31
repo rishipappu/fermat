@@ -211,7 +211,7 @@ test('Escape leaves the questions for the next time, and a copy with nowhere to 
   /* the answers can be changed */
   await run.page.click('#set');
   await run.page.click('[data-part=you]');
-  assert.equal(await run.page.inputValue('#s-called'), 'Ada');
+  assert.equal(await run.page.inputValue('#s-name'), 'Ada');
   await run.page.selectOption('#shs-role', 'researcher');
   await shot('you');
   await fresh({ data, reports: '' });

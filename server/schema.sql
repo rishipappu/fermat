@@ -28,6 +28,8 @@ create table if not exists feedback (
   email text,
   details jsonb
 );
+-- when a copy was mailed, if the server is set up to do that
+alter table feedback add column if not exists mailed_at timestamptz;
 create index if not exists feedback_received on feedback (received_at);
 
 -- What GitHub had counted by the end of a day, for each file of each release

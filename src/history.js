@@ -155,12 +155,13 @@ const hasChats = ({ versions, parts }) => versions.some((v) => !!look(v.lab.chat
 /* for the list of versions, the newest first: what each one changed in the one before it. now: the lab as it is */
 function list({ versions, parts }, now) {
   parts = { ...parts };
-  const all = [...versions, { ...now, id: '', lab: pack(now.lab, parts) }].map(({ id, at, lab: packed }) => {
+  const all = [...versions, { ...now, id: '', lab: pack(now.lab, parts) }].map(({ id, at, by, lab: packed }) => {
     const lab = look(packed, parts) || {};
     const items = look(lab.items, parts);
     return {
       id,
       at: time(at),
+      name: by?.name || '',
       title: text(look(lab.title, parts), 80),
       doc: JSON.stringify(look(lab.doc, parts) ? content(look(lab.doc, parts)) : null),
       messages: look(lab.chat, parts)?.length || 0,
@@ -179,6 +180,7 @@ function list({ versions, parts }, now) {
       return {
         id: v.id,
         at: v.at,
+        name: v.name,
         title: v.title,
         renamed: v.title !== was.title,
         doc: v.doc !== was.doc ? (v.doc === 'null' ? 'removed' : was.doc === 'null' ? 'added' : 'changed') : '',

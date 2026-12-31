@@ -121,7 +121,13 @@ const Policy = (() => {
     [
       'Who is responsible',
       [
-        `Rishi Pappu makes Fermat. For a question or a request about your data, choose Send feedback in Fermat and add your email address. You can also write at ${ISSUES}, but everyone can read what is there.`,
+        `Rishi Pappu makes Fermat. For a question or a request about your data, choose Send feedback in Fermat and add your email address, so you can get an answer. Only the makers read it. You can also write at ${ISSUES}, but everyone can read what is there.`,
+      ],
+    ],
+    [
+      'Your name',
+      [
+        'You can tell Fermat what to call you. It is saved in the settings on your computer, and in the version history of labs you make or change. If you send someone a lab file, they can see your name in it. It is never sent to Fermat’s makers, or along with your questions. You can change or remove it in Settings, under You. Labs saved earlier keep the name they were saved with.',
       ],
     ],
     [
@@ -129,14 +135,15 @@ const Policy = (() => {
       [
         'If you share it, Fermat sends one report for each day you use it. A report has which features you used and how often, your version of Fermat, whether you use Windows, Mac or Linux, about how many weeks you have had Fermat, and whether this is your first day in that week or month.',
         'If you answered these questions, it also has what you do, your subject, and the part of the world you live in. Fermat suggests a place from the country and time zone set on your computer. It does not use your location or internet address for this. The countries of Europe are all sent as “Europe”.',
-        'A report never has your name, what Fermat calls you, or anything about your books, notes, labs or questions. Each report has a new random number, so reports from different days are not linked. That also means that nobody can tell which reports are yours, so a report that was sent cannot be shown to you or deleted when you ask.',
+        'A report never has your name, or anything about your books, notes, labs or questions. Each report has a new random number, so reports from different days are not linked. That also means that nobody can tell which reports are yours, so a report that was sent cannot be shown to you or deleted when you ask.',
         'It is used to decide what to improve in Fermat, and for nothing else. Reports are deleted after 14 months. When you turn sharing off, Fermat forgets what it has counted and not sent.',
       ],
     ],
     [
       'Feedback',
       [
-        'Fermat sends what you write, your email address if you add it, and for a problem the technical details that you can read first and leave out. Feedback is deleted after two years, or sooner if you ask and gave your email address.',
+        'Fermat sends what you write, your email address if you add it, and for a problem the technical details that you can read first and leave out. A copy goes to Rishi Pappu by email.',
+        'The feedback in Fermat’s database is deleted after two years. If you gave your email address, you can ask for it and the emailed copy to be deleted sooner.',
       ],
     ],
     [
@@ -149,6 +156,7 @@ const Policy = (() => {
       'Who else is involved',
       [
         'Usage data and feedback are stored with Neon, a database company, on Amazon’s servers in Ohio in the United States. Fermat looks for new versions on GitHub, which also has the downloads and the website. These companies see your internet address when your computer connects to them, as every website does. Fermat’s database does not keep it.',
+        'The emailed copy of feedback is sent by Resend, a company in the United States that keeps it for 30 days, and then stays in the inbox it was sent to. Usage data is not emailed.',
         'Nobody else gets the data, unless a law requires it.',
       ],
     ],

@@ -1,6 +1,6 @@
 /* The first questions: what to call the reader, what they do, where they live, and whether they share usage data. The answers
-   choose the tour of the tutorial and the rules on usage data. The name stays in the settings on this computer, and src/reports.js
-   never sees it. Someone who updates from a version that did not ask gets the same questions, without the tour. */
+   choose the tour of the tutorial and the rules on usage data. The name is also saved in the labs of the reader (src/labs.js), but
+   src/reports.js never sees it. Someone who updates from a version that did not ask gets the same questions, without the tour. */
 const Hello = (() => {
   const $ = (id) => document.getElementById(id);
   document.body.insertAdjacentHTML(
@@ -13,7 +13,11 @@ const Hello = (() => {
           ><select id="hi-lang"></select>
           <label for="hi-name">${tr('What should Fermat call you? (optional)')}</label
           ><input id="hi-name" maxlength="40" autocomplete="off" aria-describedby="hi-namen" />
-          <p class="tip" id="hi-namen">${tr('This stays on this computer and is never sent.')}</p>
+          <p class="tip" id="hi-namen">
+            ${tr(
+              'Fermat greets you with it, and saves it in the version history of labs you make or change. Anyone you send a lab to can see it there. It is never part of usage data.',
+            )}
+          </p>
           ${Share.about('hi')}
           <div class="end"><button class="pri" id="hi-next">${tr('Continue')}</button></div>
         </form>
@@ -75,7 +79,7 @@ const Hello = (() => {
   $('hi-policy').onclick = () => policy($('hi-place').value);
 
   /* ---- the name ---- */
-  const called = () => Prefs.get('called').trim();
+  const called = () => Prefs.get('name').trim();
   const greet = () =>
     ($('wh').textContent = called() ? tr('What would you like to open, {name}?', { name: called() }) : tr('What would you like to open?'));
   Prefs.onChange(greet);
@@ -111,7 +115,7 @@ const Hello = (() => {
   }
   async function done() {
     const name = $('hi-name').value.trim();
-    if (name !== called()) Prefs.set('called', name);
+    if (name !== called()) Prefs.set('name', name);
     await Share.answer('hi');
     if (!now.isNew) return $('hi').close();
     $('hih3').textContent = name ? tr('You are all set, {name}', { name }) : tr('You are all set');
