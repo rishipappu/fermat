@@ -1,5 +1,6 @@
 /* A .flab file is one saved lab: a ZIP with lab.json, history.json for its earlier versions, and the document and pictures that they
    use beside it. lab.json also says who made the lab and when, in meta. It can come from anyone, so everything in it is checked. */
+const { tr } = require('./i18n');
 const { Unreadable, broken, opened, parts, raw, unpack, stored, squeezed, zip } = require('./zip');
 
 const FORMAT = 'fermat-lab';
@@ -22,7 +23,7 @@ function read(file) {
       throw broken();
     }
     if (top?.format !== FORMAT || !Number.isInteger(top.version) || top.version < 1) throw broken();
-    if (top.version > VERSION) throw new Unreadable('It was made by a newer version of Fermat. Update Fermat to open it.');
+    if (top.version > VERSION) throw new Unreadable(tr('It was made by a newer version of Fermat. Update Fermat to open it.'));
     if (!top.lab || typeof top.lab !== 'object' || Array.isArray(top.lab)) throw broken();
     const files = new Map();
     const earlier = new Set();

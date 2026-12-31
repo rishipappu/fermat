@@ -4,6 +4,7 @@ const fs = require('node:fs');
 const os = require('node:os');
 const path = require('node:path');
 const { KEYS } = require('./store');
+const { tr } = require('./i18n');
 const { Unreadable, broken, opened, parts, unpack, stored, squeezed, zip } = require('./zip');
 
 const FORMAT = 'fermat-backup';
@@ -22,7 +23,7 @@ function make({ store, labs }) {
   let size = 0;
   for (const { file, folder } of labs.all()) {
     size += fs.statSync(file).size;
-    if (size > MOST_ALL) throw new Error('Your labs are too large for one backup. Copy the labs folder instead.');
+    if (size > MOST_ALL) throw new Error(tr('Your labs are too large for one backup. Copy the labs folder instead.'));
     list.push({ name: ['labs', folder, path.basename(file)].filter(Boolean).join('/'), ...stored(fs.readFileSync(file)) });
   }
   return zip(list);
@@ -41,8 +42,8 @@ function restore(file, { store, labs }) {
       }
     };
     const info = all.has(INFO) && json(all.get(INFO));
-    if (info?.format !== FORMAT || !Number.isInteger(info.version)) throw new Unreadable('It is not a Fermat backup.');
-    if (info.version > VERSION) throw new Unreadable('It was made by a newer version of Fermat. Update Fermat to open it.');
+    if (info?.format !== FORMAT || !Number.isInteger(info.version)) throw new Unreadable(tr('It is not a Fermat backup.'));
+    if (info.version > VERSION) throw new Unreadable(tr('It was made by a newer version of Fermat. Update Fermat to open it.'));
     const values = {};
     for (const key of KEYS) if (all.has(`store/${key}.json`)) values[key] = json(all.get(`store/${key}.json`));
     const found = [];

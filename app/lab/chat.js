@@ -3,9 +3,9 @@
 const Answer = {
   why: (e) =>
     !navigator.onLine && !AI.offline()
-      ? 'You are offline. Your work still saves, and Fermat can answer once you are back online.'
+      ? tr('You are offline. Your work still saves, and Fermat can answer once you are back online.')
       : e instanceof Error
-        ? 'The answer came back unreadable. Try again.'
+        ? tr('The answer came back unreadable. Try again.')
         : AI.explain(e)[0],
   async text(prompt, effort) {
     return (await AI.ask(prompt, { effort })).text.trim();
@@ -19,24 +19,24 @@ const Answer = {
 };
 const Chat = (() => {
   const TIPS = {
-    '': ['What is this problem asking?', 'Which concepts do I need?'],
-    new: ['What is this problem asking?', 'Which concepts do I need?'],
-    '2d': ['Plot y = a sin(bx)', 'What does this picture show?'],
-    '3d': ['Plot z = x^2 - y^2', 'What does this surface show?'],
-    concept: ['Show how a limit works', 'Show the pigeonhole principle'],
-    proof: ['Give me a hint for this step', 'Which theorems could help here?'],
-    plan: ['What should I try first?', 'Is this plan complete?'],
-    cases: ['Do these values suggest a formula?', 'Which case should I try next?'],
+    '': [tr('What is this problem asking?'), tr('Which concepts do I need?')],
+    new: [tr('What is this problem asking?'), tr('Which concepts do I need?')],
+    '2d': [tr('Plot y = a sin(bx)'), tr('What does this picture show?')],
+    '3d': [tr('Plot z = x^2 - y^2'), tr('What does this surface show?')],
+    concept: [tr('Show how a limit works'), tr('Show the pigeonhole principle')],
+    proof: [tr('Give me a hint for this step'), tr('Which theorems could help here?')],
+    plan: [tr('What should I try first?'), tr('Is this plan complete?')],
+    cases: [tr('Do these values suggest a formula?'), tr('Which case should I try next?')],
   };
   const PH = {
-    '': 'Ask about your homework',
-    '2d': 'Ask, or set a to 2',
-    '3d': 'Ask, or set a to 2',
-    concept: 'Describe a concept to see',
-    proof: 'Ask about your proof',
-    plan: 'Ask about your plan',
-    new: 'Ask about your homework',
-    cases: 'Ask about these values',
+    '': tr('Ask about your homework'),
+    '2d': tr('Ask, or set a to 2'),
+    '3d': tr('Ask, or set a to 2'),
+    concept: tr('Describe a concept to see'),
+    proof: tr('Ask about your proof'),
+    plan: tr('Ask about your plan'),
+    new: tr('Ask about your homework'),
+    cases: tr('Ask about these values'),
   };
   let q = '',
     busy = null;
@@ -122,17 +122,17 @@ const Chat = (() => {
               (m.quote ? `<div class="q">${rich(m.quote)}</div>` : '') +
               (m.role === 'user'
                 ? `<div class="me">${rich(m.text, true)}</div>`
-                : `<div class="an">${(m.did || []).map((d) => `<span class="did">${esc(d)}</span>`).join('')}${m.text ? rich(m.text) : m.wait ? '<p class="soft">Thinking…</p>' : ''}${m.err ? `<p class="err">${esc(m.err)}${m.fix ? ` <button class="lk" data-fix="${m.fix === true ? '' : esc(m.fix)}">Open settings</button>` : ''}</p>` : ''}</div>`),
+                : `<div class="an">${(m.did || []).map((d) => `<span class="did">${esc(d)}</span>`).join('')}${m.text ? rich(m.text) : m.wait ? `<p class="soft">${tr('Thinking…')}</p>` : ''}${m.err ? `<p class="err">${esc(m.err)}${m.fix ? ` <button class="lk" data-fix="${m.fix === true ? '' : esc(m.fix)}">${tr('Open settings')}</button>` : ''}</p>` : ''}</div>`),
           )
           .join('')
-      : `<p class="soft">Select text in the document to ask about it.</p><div class="tips">${(TIPS[tool] || TIPS['']).map((t) => `<button>${esc(t)}</button>`).join('')}</div>`;
+      : `<p class="soft">${tr('Select text in the document to ask about it.')}</p><div class="tips">${(TIPS[tool] || TIPS['']).map((t) => `<button>${esc(t)}</button>`).join('')}</div>`;
     el.scrollTop = el.scrollHeight;
   }
   $('log').onclick = (e) => {
     if ('fix' in e.target.dataset) return Settings.open(e.target.dataset.fix || 'answers');
     if (e.target.closest('.tips button')) {
       const t = e.target.textContent;
-      /hint for this step/.test(t) ? hint() : ask(t);
+      t === tr('Give me a hint for this step') ? hint() : ask(t);
     }
   };
 
@@ -174,7 +174,7 @@ Instead of expressions, "special" is a string of JSON that draws one of: {"type"
           said.push(App.TOOLS[t].name);
         }
         if (!said.length) throw Error('Give a problem or a tool to open');
-        did(`Opened ${said.join(', ')}`);
+        did(tr('Opened {name}', { name: said.join(', ') }));
         return { selected: Doc.label(), open: App.TOOLS[kind()]?.name || 'a new tab' };
       },
     },
@@ -190,7 +190,7 @@ Instead of expressions, "special" is a string of JSON that draws one of: {"type"
           .filter(([k, x]) => Model.put(k, x))
           .map(([k]) => `${k} = ${m.vars[k].v}`);
         if (!ok.length) throw Error('No such variable. This model has: ' + (Object.keys(m.vars || {}).join(', ') || 'none'));
-        did(`Set ${ok.join(', ')}`);
+        did(tr('Set {values}', { values: ok.join(', ') }));
         return { set: ok, readout: Model.readout() };
       },
     },
@@ -214,20 +214,20 @@ Instead of expressions, "special" is a string of JSON that draws one of: {"type"
         for (const x of strs(add)) kinds.push(Model.add(x).kind);
         if (out.length)
           ((m.exprs = m.exprs.filter((_, k) => !out.includes(k + 1))),
-            said.push(`Removed ${out.length === 1 ? 'an expression' : out.length + ' expressions'}`));
-        if (kinds.length) said.push(`Added ${kinds.length === 1 ? 'an expression' : kinds.length + ' expressions'}`);
+            said.push(tr.n('Removed {n} expression', 'Removed {n} expressions', out.length)));
+        if (kinds.length) said.push(tr.n('Added {n} expression', 'Added {n} expressions', kinds.length));
         for (const k of ['x', 'y', 'z']) {
           const r = range?.[k]?.map?.(Number);
           if (r?.length === 2 && r.every(isFinite) && r[1] > r[0]) {
             (m.range ??= {})[k] = r;
             if (k === 'y') m.axes.equal = false;
-            if (!said.includes('Changed the axes')) said.push('Changed the axes');
+            if (!said.includes(tr('Changed the axes'))) said.push(tr('Changed the axes'));
           }
         }
         for (const k of ['grid', 'nums', 'polar', 'mesh', 'ticks', 'labels', 'equal', 'deg'])
           if (typeof axes?.[k] === 'boolean') {
             (m.axes ??= {})[k] = axes[k];
-            if (!said.includes('Changed the axes')) said.push('Changed the axes');
+            if (!said.includes(tr('Changed the axes'))) said.push(tr('Changed the axes'));
           }
         if (!said.length) throw Error('Nothing to change was given');
         if (range) (((m.axes ??= {}).auto = false), Object.assign(Model.scene.view, { zoom: 1, px: 0, py: 0 }));
@@ -259,7 +259,7 @@ Instead of expressions, "special" is a string of JSON that draws one of: {"type"
         App.need(m.view === '3d' ? '3d' : '2d', ['concept', m.view]);
         Model.push(m);
         App.note('');
-        did(`Drew ${m.name}`);
+        did(tr('Drew {name}', { name: m.name }));
         return { shown: m.name, readout: Model.readout() };
       },
     },
@@ -273,8 +273,8 @@ Instead of expressions, "special" is a string of JSON that draws one of: {"type"
         const old = App.item().proof.trim(),
           t = String(text),
           tex = !/\\begin\{/.test(t) && /\*\*\S|^#+ |^[-*] /m.test(t) ? TexDoc.fromMd(t) : t;
-        Proof.set(mode === 'append' && old ? `${old}\n\n${tex}` : tex, 'Fermat changed your proof');
-        did(mode === 'append' ? 'Added to your proof' : 'Changed your proof');
+        Proof.set(mode === 'append' && old ? `${old}\n\n${tex}` : tex, tr('Fermat changed your proof'));
+        did(mode === 'append' ? tr('Added to your proof') : tr('Changed your proof'));
         return 'ok';
       },
     },
@@ -291,7 +291,7 @@ Instead of expressions, "special" is a string of JSON that draws one of: {"type"
         if (!l.length) throw Error('steps must be a list of strings');
         App.need('plan', ['plan']);
         add ? Board.put(l) : Board.suggest(l);
-        did(add ? 'Added to the plan' : 'Suggested steps');
+        did(add ? tr('Added to the plan') : tr('Suggested steps'));
         return add ? 'Added.' : 'Shown as suggestions. The student decides which to add.';
       },
     },
@@ -303,7 +303,7 @@ Instead of expressions, "special" is a string of JSON that draws one of: {"type"
       run({ formulas, from, to }) {
         App.need('cases', ['cases']);
         Cases.edit(strs(formulas), from, to);
-        did('Changed the table');
+        did(tr('Changed the table'));
         return Cases.text(App.item());
       },
     },
@@ -355,8 +355,8 @@ ${FORMATS}
   function sending(on) {
     const b = $('as');
     b.innerHTML = on ? '<svg viewBox="0 0 24 24"><rect x="7" y="7" width="10" height="10" rx="1.500" fill="currentColor"/></svg>' : SEND;
-    b.title = b.ariaLabel = on ? 'Stop' : 'Send';
-    $('at').dataset.ph = on ? 'Fermat is answering. This can take a minute' : PH[kind()];
+    b.title = b.ariaLabel = on ? tr('Stop') : tr('Send');
+    $('at').dataset.ph = on ? tr('Fermat is answering. This can take a minute') : PH[kind()];
   }
   /* opts.say is what is sent when it differs from what the chat shows. Resolves to whether an answer came */
   async function ask(text, opts = {}) {
@@ -382,20 +382,26 @@ ${FORMATS}
     const plain = text.replace(/\$/g, '').trim(),
       m = Model.cur(),
       set = /^(?:please\s+)?(?:set|change|make)?\s*([A-Za-z])\s*(?:=|to|equal to)\s*(-?\d+(?:\.\d+)?)\.?$/i.exec(plain),
-      plot = /^(?:plot|graph|draw|add)\s+(.+)$/i.exec(plain);
+      plot = /^(?:(?:plot|graph|draw|add|zeichne|dibuja|grafica|trace|desenhe)\s+|画出?\s*)(.+)$/i.exec(plain);
     const go =
       /^(?:please\s+)?(?:go to|jump to|open|show(?: me)?|select)\s+(?:problem|question|exercise)\s+(\d+(?:\.\d+)*)\s*\(?([a-z])?\)?\.?$/i.exec(
         text,
       );
-    if (go && !at && Doc.select(go[1], (go[2] || '').toLowerCase())) return (an.did.push(`Opened ${Doc.label()}`), end(true));
+    if (go && !at && Doc.select(go[1], (go[2] || '').toLowerCase()))
+      return (an.did.push(tr('Opened {name}', { name: Doc.label() })), end(true));
     if (set && !at && m) {
       const k = [set[1], set[1].toLowerCase(), set[1].toUpperCase()].find((c) => m.vars?.[c] && !m.vars[c].options);
       if (k) {
         Model.stop();
         Model.put(k, set[2]);
         const now = Model.readout();
-        an.did.push(`Set ${k} = ${m.vars[k].v}`);
-        an.text = (+set[2] !== m.vars[k].v ? `This model only goes to ${m.vars[k].v}. ` : '') + (now ? `Now ${now}.` : '');
+        an.did.push(tr('Set {values}', { values: `${k} = ${m.vars[k].v}` }));
+        an.text = [
+          +set[2] !== m.vars[k].v && tr('This model only goes to {n}.', { n: m.vars[k].v }),
+          now && tr('Now {readout}.', { readout: now }),
+        ]
+          .filter(Boolean)
+          .join(' ');
         return end(true);
       }
     }
@@ -411,7 +417,7 @@ ${FORMATS}
         Model.refresh();
         Model.fit();
         App.note('');
-        an.did.push('Added an expression');
+        an.did.push(tr.n('Added {n} expression', 'Added {n} expressions', 1));
         return end(true);
       } catch {}
     }
@@ -423,7 +429,7 @@ ${FORMATS}
       const past = L.chat
         .slice(0, -2)
         .slice(-8)
-        .map((x) => `${x.role === 'user' ? 'Student' : 'You'}: ${x.quote ? `[about: ${x.quote}] ` : ''}${x.text}`)
+        .map((x) => `${x.role === 'user' ? 'Student' : 'Fermat'}: ${x.quote ? `[about: ${x.quote}] ` : ''}${x.text}`)
         .join('\n\n');
       const tools = TOOLS((d) => {
         an.did.push(d);
@@ -449,22 +455,22 @@ ${FORMATS}
       );
       an.text = r.text;
       ok = true;
-      if (r.truncated) an.err = 'The answer was cut short.';
+      if (r.truncated) an.err = tr('The answer was cut short.');
     } catch (e) {
       /* a change in the lab can be the whole answer */
       if (e?.code === 'empty' && an.did.length) ok = true;
       else
-        ((an.err = busy.signal.aborted ? 'Stopped.' : Answer.why(e)),
+        ((an.err = busy.signal.aborted ? tr('Stopped.') : Answer.why(e)),
           (an.fix = !busy.signal.aborted && navigator.onLine && AI.explain(e)[1]));
     }
     busy = null;
     sending(false);
-    $('say').textContent = an.err || 'Fermat has answered.';
+    $('say').textContent = an.err || tr('Fermat has answered.');
     return end(ok);
   }
   function hint() {
     const s = Proof.stage();
-    return ask('Give me a hint for this step.', {
+    return ask(tr('Give me a hint for this step.'), {
       say: `Give me a hint for the next step of my proof, at the place where I am. ${s.now ? `I am on this paragraph: "${s.now.slice(0, 700)}".` : 'I have not started yet.'} One or two sentences. Do not write the step for me.`,
       show: true,
     });
@@ -479,7 +485,7 @@ ${FORMATS}
   }
   async function check(i) {
     const of = i.proof;
-    if (!of?.trim()) return toast('Write a proof first.');
+    if (!of?.trim()) return toast(tr('Write a proof first.'));
     try {
       const j = await Answer.json(
         `${context()}\n\nCheck the student's written proof step by step. Reply with JSON only: {"steps":[{"verdict":"ok"|"gap"|"wrong","quote":"an exact, short excerpt copied from the LaTeX of the proof","note":"one or two short sentences, formulas in $...$"}]}. Escape backslashes in the JSON. At most 6 steps. Say what is missing or wrong and why, but never write the missing step or the corrected version.`,

@@ -57,48 +57,48 @@ const Model = (() => {
   };
   const EX = {
     2: [
-      ['Equation', 'y=x^2-3'],
-      ['Circle', 'x^2+y^2=9'],
-      ['Sideways parabola', 'x=y^2-4'],
-      ['With sliders', 'y=a\\sin(bx)'],
-      ['Point', '(2,3)'],
-      ['Several points', '(1,1),(2,4),(3,9)'],
-      ['Polar rose', 'r=4\\cos(3\\theta)'],
-      ['Spiral', 'r=\\frac{\\theta}{3}'],
-      ['Vector, angle brackets', '\\langle3,2\\rangle'],
-      ['Vector, matrix', '\\begin{bmatrix}-2\\\\4\\end{bmatrix}'],
-      ['Matrix', 'A=\\begin{bmatrix}2&1\\\\1&3\\end{bmatrix}'],
-      ['Vector, i and j', '3\\mathbf{i}-2\\mathbf{j}'],
-      ['Vector field', '\\langle-y,x\\rangle'],
-      ['Vector field, i and j', '\\sin(y)\\mathbf{i}+\\cos(x)\\mathbf{j}'],
-      ['Parametric curve', '(3\\cos t,2\\sin(2t))'],
-      ['Sequence', 'a_n=\\frac{n(n+1)}{2}'],
-      ['Inequality', 'y<x^2'],
-      ['Disk', 'x^2+y^2\\le9'],
-      ['Strip', '-1<x\\le2'],
-      ['Region, two conditions', 'y>x^2,y<4'],
-      ['Limited to an interval', 'y=x^2\\{0\\le x\\le2\\}'],
+      [tr('Equation'), 'y=x^2-3'],
+      [tr('Circle'), 'x^2+y^2=9'],
+      [tr('Sideways parabola'), 'x=y^2-4'],
+      [tr('With sliders'), 'y=a\\sin(bx)'],
+      [tr('Point'), '(2,3)'],
+      [tr('Several points'), '(1,1),(2,4),(3,9)'],
+      [tr('Polar rose'), 'r=4\\cos(3\\theta)'],
+      [tr('Spiral'), 'r=\\frac{\\theta}{3}'],
+      [tr('Vector, angle brackets'), '\\langle3,2\\rangle'],
+      [tr('Vector, matrix'), '\\begin{bmatrix}-2\\\\4\\end{bmatrix}'],
+      [tr('Matrix'), 'A=\\begin{bmatrix}2&1\\\\1&3\\end{bmatrix}'],
+      [tr('Vector, i and j'), '3\\mathbf{i}-2\\mathbf{j}'],
+      [tr('Vector field'), '\\langle-y,x\\rangle'],
+      [tr('Vector field, i and j'), '\\sin(y)\\mathbf{i}+\\cos(x)\\mathbf{j}'],
+      [tr('Parametric curve'), '(3\\cos t,2\\sin(2t))'],
+      [tr('Sequence'), 'a_n=\\frac{n(n+1)}{2}'],
+      [tr('Inequality'), 'y<x^2'],
+      [tr('Disk'), 'x^2+y^2\\le9'],
+      [tr('Strip'), '-1<x\\le2'],
+      [tr('Region, two conditions'), 'y>x^2,y<4'],
+      [tr('Limited to an interval'), 'y=x^2\\{0\\le x\\le2\\}'],
     ],
     3: [
-      ['Surface', 'z=x^2-y^2'],
-      ['With sliders', 'z=a\\sin x\\cos y'],
-      ['Sphere', 'x^2+y^2+z^2=9'],
-      ['Plane', 'x+y+z=3'],
-      ['Spherical', '\\rho=2+\\sin(3\\varphi)'],
-      ['Cone, spherical', '\\varphi=\\frac{\\pi}{6}'],
-      ['Cylindrical', 'r=1+\\frac{z^2}{4}'],
-      ['Point', '(1,2,3)'],
-      ['Vector, angle brackets', '\\langle2,-3,4\\rangle'],
-      ['Vector, matrix', '\\begin{bmatrix}3\\\\1\\\\2\\end{bmatrix}'],
-      ['Matrix', 'A=\\begin{bmatrix}1&0&2\\\\0&3&1\\\\2&1&0\\end{bmatrix}'],
-      ['Vector, i, j and k', '2\\mathbf{i}+3\\mathbf{j}-\\mathbf{k}'],
-      ['Vector field', '\\langle-y,x,1\\rangle'],
-      ['Space curve', '(3\\cos t,3\\sin t,\\frac{t}{2})'],
-      ['Torus', '((3+\\cos v)\\cos u,(3+\\cos v)\\sin u,\\sin v)'],
-      ['Ball', 'x^2+y^2+z^2\\le9'],
-      ['Region, two conditions', 'z>x^2+y^2,z<4'],
-      ['Half space', 'x+y+z<2'],
-      ['Limited surface', 'z=x^2-y^2\\{x^2+y^2<9\\}'],
+      [tr('Surface'), 'z=x^2-y^2'],
+      [tr('With sliders'), 'z=a\\sin x\\cos y'],
+      [tr('Sphere'), 'x^2+y^2+z^2=9'],
+      [tr('Plane'), 'x+y+z=3'],
+      [tr('Spherical'), '\\rho=2+\\sin(3\\varphi)'],
+      [tr('Cone, spherical'), '\\varphi=\\frac{\\pi}{6}'],
+      [tr('Cylindrical'), 'r=1+\\frac{z^2}{4}'],
+      [tr('Point'), '(1,2,3)'],
+      [tr('Vector, angle brackets'), '\\langle2,-3,4\\rangle'],
+      [tr('Vector, matrix'), '\\begin{bmatrix}3\\\\1\\\\2\\end{bmatrix}'],
+      [tr('Matrix'), 'A=\\begin{bmatrix}1&0&2\\\\0&3&1\\\\2&1&0\\end{bmatrix}'],
+      [tr('Vector, i, j and k'), '2\\mathbf{i}+3\\mathbf{j}-\\mathbf{k}'],
+      [tr('Vector field'), '\\langle-y,x,1\\rangle'],
+      [tr('Space curve'), '(3\\cos t,3\\sin t,\\frac{t}{2})'],
+      [tr('Torus'), '((3+\\cos v)\\cos u,(3+\\cos v)\\sin u,\\sin v)'],
+      [tr('Ball'), 'x^2+y^2+z^2\\le9'],
+      [tr('Region, two conditions'), 'z>x^2+y^2,z<4'],
+      [tr('Half space'), 'x+y+z<2'],
+      [tr('Limited surface'), 'z=x^2-y^2\\{x^2+y^2<9\\}'],
     ],
   };
   /* ---- rows and sliders ----
@@ -331,18 +331,18 @@ const Model = (() => {
     types.delete('');
     const range = (k) =>
       w[k]
-        ? `<div class="f"><span>${letter(k)} axis</span><span><input type="number" step="any" data-r="${k}0" aria-label="${k} from" value="${num(w[k][0])}"> to <input type="number" step="any" data-r="${k}1" aria-label="${k} to" value="${num(w[k][1])}"></span></div>`
+        ? `<div class="f"><span>${tr('{letter} axis', { letter: letter(k) })}</span><span><input type="number" step="any" data-r="${k}0" aria-label="${tr('{name} from', { name: k })}" value="${num(w[k][0])}"> ${tr('to')} <input type="number" step="any" data-r="${k}1" aria-label="${tr('{name} to', { name: k })}" value="${num(w[k][1])}"></span></div>`
         : '';
     const tick = (k) =>
-      `<div class="f"><label for="t${k}">${letter(k)} tick every</label><input type="number" min="0" step="any" id="t${k}" data-a="t${k}" value="${a['t' + k] || ''}" placeholder="Auto"></div>`;
+      `<div class="f"><label for="t${k}">${tr('{letter} tick every', { letter: letter(k) })}</label><input type="number" min="0" step="any" id="t${k}" data-a="t${k}" value="${a['t' + k] || ''}" placeholder="${tr('Auto')}"></div>`;
     const check = (k, t, d = true) =>
       `<label class="ck"><input type="checkbox" data-a="${k}" ${(a[k] ?? d) ? 'checked' : ''}> ${t}</label>`;
-    return `<h2>Graph settings</h2><div id="ax">${['x', 'y', ...(three ? ['z'] : [])].map(range).join('')}${['x', 'y', ...(three ? ['z'] : [])].map(tick).join('')}
-      ${fixed(m) ? '' : check('auto', 'Fit the axes to the expressions')}${check('grid', 'Grid')}${three ? '' : check('minor', 'Fainter lines between')}${check('nums', 'Numbers on the axes')}${three ? check('mesh', 'Lines on surfaces') : check('ticks', 'Tick marks') + check('equal', 'Same scale on both axes', false) + check('polar', 'Polar grid', types.size > 0 && [...types].every((t) => t === 'polar'))}
-      ${check('labels', 'Labels on the graph', false)}${fixed(m) ? '' : check('deg', 'Angles in degrees', false)}
-      ${types.has('field') ? `<div class="f"><label for="ad">Arrows</label><input type="range" id="ad" data-a="density" min="8" max="${three ? 26 : 36}" value="${a.density || 16}"></div>` : ''}
-      ${three && ['surface', 'param', 'implicit3'].some((t) => types.has(t)) ? `<div class="f"><label for="ao">Opacity</label><input type="range" id="ao" data-a="opacity" min="0.2" max="1" step="0.05" value="${a.opacity || 1}"></div>` : ''}
-      <button class="gh" data-do="axreset">Reset axes</button></div>`;
+    return `<h2>${tr('Graph settings')}</h2><div id="ax">${['x', 'y', ...(three ? ['z'] : [])].map(range).join('')}${['x', 'y', ...(three ? ['z'] : [])].map(tick).join('')}
+      ${fixed(m) ? '' : check('auto', tr('Fit the axes to the expressions'))}${check('grid', tr('Grid'))}${three ? '' : check('minor', tr('Fainter lines between'))}${check('nums', tr('Numbers on the axes'))}${three ? check('mesh', tr('Lines on surfaces')) : check('ticks', tr('Tick marks')) + check('equal', tr('Same scale on both axes'), false) + check('polar', tr('Polar grid'), types.size > 0 && [...types].every((t) => t === 'polar'))}
+      ${check('labels', tr('Labels on the graph'), false)}${fixed(m) ? '' : check('deg', tr('Angles in degrees'), false)}
+      ${types.has('field') ? `<div class="f"><label for="ad">${tr('Arrows')}</label><input type="range" id="ad" data-a="density" min="8" max="${three ? 26 : 36}" value="${a.density || 16}"></div>` : ''}
+      ${three && ['surface', 'param', 'implicit3'].some((t) => types.has(t)) ? `<div class="f"><label for="ao">${tr('Opacity')}</label><input type="range" id="ao" data-a="opacity" min="0.2" max="1" step="0.05" value="${a.opacity || 1}"></div>` : ''}
+      <button class="gh" data-do="axreset">${tr('Reset axes')}</button></div>`;
   }
   const nice = (d) => String(d).replace(/\bpi\b/g, 'π');
   const quiet = (f) => {
@@ -361,27 +361,28 @@ const Model = (() => {
   function sizes(x) {
     const o = Matrix.only(x.latex || '');
     if (!o || o.r > Matrix.MOST || o.c > Matrix.MOST) return '';
-    const step = (k, n, what) =>
-      `<span class="mxs"><button data-mx="${k}-1" aria-label="Remove a ${what}" title="Remove a ${what}" ${n < 2 ? 'disabled' : ''}>−</button><b>${n}</b> ${what}${n === 1 ? '' : 's'}<button data-mx="${k}1" aria-label="Add a ${what}" title="Add a ${what}" ${n >= Matrix.MOST ? 'disabled' : ''}>+</button></span>`;
-    return `<div class="mx">${step('r', o.r, 'row')}${step('c', o.c, 'column')}</div>`;
+    const step = (k, n, [what, less, more]) =>
+      `<span class="mxs"><button data-mx="${k}-1" aria-label="${less}" title="${less}" ${n < 2 ? 'disabled' : ''}>−</button>${what}<button data-mx="${k}1" aria-label="${more}" title="${more}" ${n >= Matrix.MOST ? 'disabled' : ''}>+</button></span>`;
+    return `<div class="mx">${step('r', o.r, [tr.n('<b>{n}</b> row', '<b>{n}</b> rows', o.r), tr('Remove a row'), tr('Add a row')])}${step('c', o.c, [tr.n('<b>{n}</b> column', '<b>{n}</b> columns', o.c), tr('Remove a column'), tr('Add a column')])}</div>`;
   }
   const answer = (k, m) => {
     try {
       const a = k.M.at(Object.fromEntries(Object.entries(m.vars || {}).map(([q, v]) => [q, v.v])));
-      return a.flat().every(isFinite) ? texHtml(Matrix.tex(a)) : 'undefined';
+      return a.flat().every(isFinite) ? texHtml(Matrix.tex(a)) : tr('undefined');
     } catch {
-      return 'undefined';
+      return tr('undefined');
     }
   };
+  const isBlank = (bad) => [tr('Fill in the empty box'), tr('Fill in the empty boxes')].includes(bad);
   const under0 = (x, k) => (k.bad || !x.latex ? '' : sizes(x)) + under1(x, k);
   function under1(x, k) {
-    if (k.bad && Matrix.only(x.latex)) return `${sizes(x)}<p class="${/empty box/.test(k.bad) ? '' : 'bad'}">${esc(k.bad)}.</p>`;
+    if (k.bad && Matrix.only(x.latex)) return `${sizes(x)}<p class="${isBlank(k.bad) ? '' : 'bad'}">${esc(k.bad)}.</p>`;
     if (k.bad) return x.latex.trim() ? `<p class="bad">${esc(k.bad)}.</p>` : '';
     if (k.miss?.length)
-      return `<p class="adds">add slider:${[...k.miss, ...(k.miss.length > 1 ? ['all'] : [])].map((c) => `<button data-add="${esc(c)}">${c === 'all' ? 'all' : letter(c)}</button>`).join('')}</p>`;
+      return `<p class="adds">${tr('add slider:')}${[...k.miss, ...(k.miss.length > 1 ? ['all'] : [])].map((c) => `<button data-add="${esc(c)}">${c === 'all' ? tr('all') : letter(c)}</button>`).join('')}</p>`;
     if (k.type === 'value') {
       const v = Rows.value(k, cur());
-      return `<output>= ${v === null ? 'undefined' : esc(show(+v.toPrecision(10)))}</output>`;
+      return `<output>= ${v === null ? tr('undefined') : esc(show(+v.toPrecision(10)))}</output>`;
     }
     if (k.type === 'matrix') return k.one ? '' : `<output class="mxo">= <span>${answer(k, cur())}</span></output>`;
     if (!k.r) return '';
@@ -392,41 +393,41 @@ const Model = (() => {
         ? Object.entries(dom)
             .map(
               ([q, d]) =>
-                `<span class="dm"><input data-d="${q}0" aria-label="${q} from" value="${esc(nice(d[0]))}"> ≤ ${letter(q)} ≤ <input data-d="${q}1" aria-label="${q} to" value="${esc(nice(d[1]))}"></span>`,
+                `<span class="dm"><input data-d="${q}0" aria-label="${tr('{name} from', { name: q })}" value="${esc(nice(d[0]))}"> ≤ ${letter(q)} ≤ <input data-d="${q}1" aria-label="${tr('{name} to', { name: q })}" value="${esc(nice(d[1]))}"></span>`,
             )
             .join('')
         : '') +
       (sq
-        ? `<span class="dm"><input data-q="from" aria-label="from" value="${sq.from}"> ≤ ${letter(k.r.var)} ≤ <input data-q="to" aria-label="to" value="${sq.to}"></span>`
+        ? `<span class="dm"><input data-q="from" aria-label="${tr('from')}" value="${sq.from}"> ≤ ${letter(k.r.var)} ≤ <input data-q="to" aria-label="${tr('to')}" value="${sq.to}"></span>`
         : '')
     );
   }
   const bounds = (k, x) =>
-    `<div class="sl"><input data-lim="min" data-of="${k}" aria-label="${k}, lowest" value="${x.min}"><input type="range" id="r-${k}" data-k="${k}" aria-label="${esc(x.label || k)}" min="${x.min}" max="${x.max}" step="${x.step}" value="${x.v}"><input data-lim="max" data-of="${k}" aria-label="${k}, highest" value="${x.max}"><span class="stp">Step <input data-lim="step" data-of="${k}" aria-label="${k}, step" value="${x.step}"></span></div>`;
+    `<div class="sl"><input data-lim="min" data-of="${k}" aria-label="${tr('{name}, lowest', { name: k })}" value="${x.min}"><input type="range" id="r-${k}" data-k="${k}" aria-label="${esc(x.label || k)}" min="${x.min}" max="${x.max}" step="${x.step}" value="${x.v}"><input data-lim="max" data-of="${k}" aria-label="${tr('{name}, highest', { name: k })}" value="${x.max}"><span class="stp">${tr('Step')} <input data-lim="step" data-of="${k}" aria-label="${tr('{name}, step', { name: k })}" value="${x.step}"></span></div>`;
   const table = (t) =>
-    `<div class="tb"><table><thead><tr>${t.h.map((h) => `<th scope="col">${letter(h)}</th>`).join('')}</tr></thead><tbody>${[...t.r, t.h.map(() => '')].map((r, i) => `<tr>${t.h.map((h, j) => `<td><input data-cell="${i},${j}" aria-label="${h}, row ${i + 1}" value="${esc(r[j] ?? '')}" autocomplete="off"></td>`).join('')}</tr>`).join('')}</tbody></table></div>`;
+    `<div class="tb"><table><thead><tr>${t.h.map((h) => `<th scope="col">${letter(h)}</th>`).join('')}</tr></thead><tbody>${[...t.r, t.h.map(() => '')].map((r, i) => `<tr>${t.h.map((h, j) => `<td><input data-cell="${i},${j}" aria-label="${tr('{name}, row {n}', { name: h, n: i + 1 })}" value="${esc(r[j] ?? '')}" autocomplete="off"></td>`).join('')}</tr>`).join('')}</tbody></table></div>`;
   function row(x, i, k) {
     const m = cur(),
       v = k.type === 'slider' && m.vars[k.key],
       draws = k.r || k.rs?.length || k.bad || k.type === 'empty' || k.type === 'table';
     const left = v
-      ? `<button class="pl" data-play="${k.key}" aria-label="${playing.has(k.key) ? 'Stop' : 'Play'} ${k.key}" title="Play">${playing.has(k.key) ? STOP : PLAY}</button>`
+      ? `<button class="pl" data-play="${k.key}" aria-label="${playing.has(k.key) ? tr('Stop {name}', { name: k.key }) : tr('Play {name}', { name: k.key })}" title="${playing.has(k.key) ? tr('Stop') : tr('Play')}">${playing.has(k.key) ? STOP : PLAY}</button>`
       : k.type === 'note'
         ? '<span class="nq">“</span>'
         : k.type === 'empty'
           ? ''
-          : k.bad && x.latex.trim() && !/empty box/.test(k.bad)
+          : k.bad && x.latex.trim() && !isBlank(k.bad)
             ? `<span class="wn" title="${esc(k.bad)}">!</span>`
             : draws
-              ? `<button class="sw ${x.hide ? 'off' : ''}" style="--c:${PAL[x.color % PAL.length]}" data-do="${editing ? 'color' : 'hide'}" aria-pressed="${!x.hide}" aria-label="${editing ? 'Color and style of' : 'Show'} row ${i + 1}" title="${editing ? 'Color and style' : x.hide ? 'Show' : 'Hide'}">${WAVE}</button>`
+              ? `<button class="sw ${x.hide ? 'off' : ''}" style="--c:${PAL[x.color % PAL.length]}" data-do="${editing ? 'color' : 'hide'}" aria-pressed="${!x.hide}" aria-label="${editing ? tr('Color and style of row {n}', { n: i + 1 }) : tr('Show row {n}', { n: i + 1 })}" title="${editing ? tr('Color and style') : x.hide ? tr('Show') : tr('Hide')}">${WAVE}</button>`
               : '';
     const body =
       k.type === 'note'
-        ? `<textarea data-note rows="1" aria-label="Note" placeholder="Note">${esc(x.note)}</textarea>`
+        ? `<textarea data-note rows="1" aria-label="${tr('Note')}" placeholder="${tr('Note')}">${esc(x.note)}</textarea>`
         : x.table
           ? table(x.table) + `<div class="ud">${k.bad ? under0(x, k) : ''}</div>`
-          : `<math-field aria-label="Row ${i + 1}">${esc(x.latex)}</math-field><div class="ud">${v ? `${v.label ? `<small>${esc(v.label)}</small>` : ''}${bounds(k.key, v)}` : under0(x, k)}</div>`;
-    return `<div class="x ${x.id === active ? 'on' : ''} ${v ? 'isv' : ''}" data-id="${x.id}"><div class="lc"><small>${i + 1}</small>${left}</div><div class="bd">${body}</div><div class="rc"><button class="ib" data-do="rm" aria-label="Remove row ${i + 1}" title="Remove">${CROSS}</button>${editing && k.type !== 'note' ? '<button class="ib" data-do="dup" aria-label="Duplicate" title="Duplicate"><svg viewBox="0 0 24 24"><path d="M9 9h11v11H9zM5 15H4V4h11v1"/></svg></button>' : ''}</div></div>`;
+          : `<math-field aria-label="${tr('Row {n}', { n: i + 1 })}">${esc(x.latex)}</math-field><div class="ud">${v ? `${v.label ? `<small>${esc(v.label)}</small>` : ''}${bounds(k.key, v)}` : under0(x, k)}</div>`;
+    return `<div class="x ${x.id === active ? 'on' : ''} ${v ? 'isv' : ''}" data-id="${x.id}"><div class="lc"><small>${i + 1}</small>${left}</div><div class="bd">${body}</div><div class="rc"><button class="ib" data-do="rm" aria-label="${tr('Remove row {n}', { n: i + 1 })}" title="${tr('Remove')}">${CROSS}</button>${editing && k.type !== 'note' ? '<button class="ib" data-do="dup" aria-label="Duplicate" title="Duplicate"><svg viewBox="0 0 24 24"><path d="M9 9h11v11H9zM5 15H4V4h11v1"/></svg></button>' : ''}</div></div>`;
   }
   function list() {
     const m = cur(),
@@ -437,12 +438,12 @@ const Model = (() => {
         .map(([k, x]) =>
           x.options
             ? `<div class="var"><label for="s-${k}">${esc(x.label || k)}</label><select id="s-${k}" data-k="${k}">${x.options.map((o) => `<option ${o === x.v ? 'selected' : ''}>${esc(o)}</option>`).join('')}</select></div>`
-            : `<div class="var"><label for="n-${k}"><i>${letter(k)}</i>${esc(x.label || '')}</label><input type="number" id="n-${k}" data-k="${k}" value="${x.v}" step="${x.step}"><button data-play="${k}" class="ib" aria-label="Play ${k}" title="Play">${playing.has(k) ? STOP : PLAY}</button><input type="range" id="r-${k}" data-k="${k}" aria-label="${esc(x.label || k)}" min="${x.min}" max="${x.max}" step="${x.step}" value="${x.v}"></div>`,
+            : `<div class="var"><label for="n-${k}"><i>${letter(k)}</i>${esc(x.label || '')}</label><input type="number" id="n-${k}" data-k="${k}" value="${x.v}" step="${x.step}"><button data-play="${k}" class="ib" aria-label="${tr('Play {k}', { k })}" title="${tr('Play')}">${playing.has(k) ? STOP : PLAY}</button><input type="range" id="r-${k}" data-k="${k}" aria-label="${esc(x.label || k)}" min="${x.min}" max="${x.max}" step="${x.step}" value="${x.v}"></div>`,
         )
-        .join('')}<button class="lk" data-do="rv">Reset</button></div>`;
+        .join('')}<button class="lk" data-do="rv">${tr('Reset')}</button></div>`;
     } else {
       const l = Rows.of(m);
-      el.innerHTML = `${m.exprs.map((x, i) => row(x, i, l[i])).join('')}<button class="x ghost" data-do="next" aria-label="Add row ${m.exprs.length + 1}"><span class="lc"><small>${m.exprs.length + 1}</small></span></button>`;
+      el.innerHTML = `${m.exprs.map((x, i) => row(x, i, l[i])).join('')}<button class="x ghost" data-do="next" aria-label="${tr('Add row {x}', { x: m.exprs.length + 1 })}"><span class="lc"><small>${m.exprs.length + 1}</small></span></button>`;
       el.classList.toggle('edit', editing);
     }
     el.querySelectorAll('math-field').forEach(quiet);
@@ -465,7 +466,7 @@ const Model = (() => {
       if (k.type === 'value' && !k.miss?.length) {
         const o = $('tool').querySelector(`[data-id="${m.exprs[i].id}"] output`),
           v = Rows.value(k, m);
-        if (o) o.textContent = '= ' + (v === null ? 'undefined' : show(+v.toPrecision(10)));
+        if (o) o.textContent = '= ' + (v === null ? tr('undefined') : show(+v.toPrecision(10)));
       }
       if (k.type === 'matrix' && !k.one && !k.miss?.length) {
         const o = $('tool').querySelector(`[data-id="${m.exprs[i].id}"] output span`);
@@ -577,7 +578,7 @@ const Model = (() => {
       if (i === t.closest('tbody').rows.length - 1 && t.value.trim())
         t.closest('tbody').insertAdjacentHTML(
           'beforeend',
-          `<tr>${x.table.h.map((h, q) => `<td><input data-cell="${i + 1},${q}" aria-label="${h}, row ${i + 2}" autocomplete="off"></td>`).join('')}</tr>`,
+          `<tr>${x.table.h.map((h, q) => `<td><input data-cell="${i + 1},${q}" aria-label="${tr('{h}, row {x}', { h, x: i + 2 })}" autocomplete="off"></td>`).join('')}</tr>`,
         );
       redo(x, true);
       clearTimeout(fitT);
@@ -638,7 +639,7 @@ const Model = (() => {
       if (!isFinite(v) || n.max <= n.min || n.step <= 0)
         return (
           (t.value = x[d.lim]),
-          toast(d.lim === 'step' ? 'The step must be larger than 0.' : 'The highest value must be larger than the lowest.')
+          toast(d.lim === 'step' ? tr('The step must be larger than 0.') : tr('The highest value must be larger than the lowest.'))
         );
       Object.assign(x, n);
       const r = $('r-' + d.of);
@@ -650,7 +651,7 @@ const Model = (() => {
         w = scene.win,
         el = (i) => $('ax').querySelector(`[data-r="${k}${i}"]`),
         r = [+el(0).value, +el(1).value];
-      if (!r.every(isFinite) || r[1] <= r[0]) return toast('The second number must be larger.');
+      if (!r.every(isFinite) || r[1] <= r[0]) return toast(tr('The second number must be larger.'));
       (m.axes ??= {}).auto = false;
       m.range = { ...(m.view === '3d' ? { x: w.x, y: w.y, z: w.z } : { x: w.x, ...(m.axes.equal ? {} : { y: w.y }) }), ...m.range, [k]: r };
       if (m.view !== '3d') {
@@ -736,8 +737,8 @@ const Model = (() => {
   /* color and line style */
   function styles(b, x) {
     const p = $('plist'),
-      D = ['Solid', 'Dashed', 'Dotted', 'Long and short'];
-    p.innerHTML = `<div class="cols" role="group" aria-label="Color">${PAL.map((c, i) => `<button class="dot" style="--c:${c}" data-c="${i}" aria-label="Color ${i + 1}" aria-pressed="${x.color === i}"></button>`).join('')}</div>${D.map((t, i) => `<button data-l="${i}" ${(x.dash ?? 0) === i ? 'aria-current="true"' : ''}>${t}</button>`).join('')}<button data-l="hide">${x.hide ? 'Show' : 'Hide'}</button>`;
+      D = [tr('Solid'), tr('Dashed'), tr('Dotted'), tr('Long and short')];
+    p.innerHTML = `<div class="cols" role="group" aria-label="${tr('Color')}">${PAL.map((c, i) => `<button class="dot" style="--c:${c}" data-c="${i}" aria-label="${tr('Color {n}', { n: i + 1 })}" aria-pressed="${x.color === i}"></button>`).join('')}</div>${D.map((t, i) => `<button data-l="${i}" ${(x.dash ?? 0) === i ? 'aria-current="true"' : ''}>${t}</button>`).join('')}<button data-l="hide">${x.hide ? tr('Show') : tr('Hide')}</button>`;
     p.showPopover();
     under(p, b);
     p.dataset.for = 'style';
@@ -840,8 +841,8 @@ const Model = (() => {
   function matrix(at) {
     const p = $('plist'),
       N = Matrix.MOST;
-    p.innerHTML = `<form class="mxp"><b>Add a matrix</b><div class="mxg" aria-hidden="true">${Array.from({ length: N * N }, (_, i) => `<button type="button" tabindex="-1" data-at="${Math.floor(i / N) + 1},${(i % N) + 1}"></button>`).join('')}</div>
-      <div class="mxn"><label>Rows <input name="r" type="number" min="1" max="${N}" value="2"></label><span aria-hidden="true">×</span><label>Columns <input name="c" type="number" min="1" max="${N}" value="2"></label><button class="pri">Add</button></div></form>`;
+    p.innerHTML = `<form class="mxp"><b>${tr('Add a matrix')}</b><div class="mxg" aria-hidden="true">${Array.from({ length: N * N }, (_, i) => `<button type="button" tabindex="-1" data-at="${Math.floor(i / N) + 1},${(i % N) + 1}"></button>`).join('')}</div>
+      <div class="mxn"><label>${tr('Rows')} <input name="r" type="number" min="1" max="${N}" value="2"></label><span aria-hidden="true">×</span><label>${tr('Columns')} <input name="c" type="number" min="1" max="${N}" value="2"></label><button class="pri">${tr('Add')}</button></div></form>`;
     p.dataset.for = 'matrix';
     styled = null;
     const f = p.firstElementChild,
@@ -888,12 +889,12 @@ const Model = (() => {
       m = on && cur();
     if (t === 'plus')
       menu(b, [
-        ['Expression', () => next()],
-        ['Note', () => insert({ note: '' })],
-        ['Matrix…', () => matrix(b)],
-        ['Table', () => insert({ latex: '', table: { h: ['x', 'y'], r: [] } })],
+        [tr('Expression'), () => next()],
+        [tr('Note'), () => insert({ note: '' })],
+        [tr('Matrix…'), () => matrix(b)],
+        [tr('Table'), () => insert({ latex: '', table: { h: ['x', 'y'], r: [] } })],
         [
-          'Example…',
+          tr('Example…'),
           () =>
             menu(
               b,
@@ -986,7 +987,7 @@ const Model = (() => {
     $('ml').innerHTML = on.models
       .map(
         (m, i) =>
-          `<div class="chip ${i === on.at ? 'on' : ''}"><button data-i="${i}" aria-pressed="${i === on.at}">${esc(m.name === 'Blank' ? 'My graph' : m.name)}<small>${m.view === '3d' ? '3D' : '2D'}</small></button>${m.mine ? `<button class="cx" data-x="${i}" aria-label="Remove ${esc(m.name)}" title="Remove">${CROSS}</button>` : ''}</div>`,
+          `<div class="chip ${i === on.at ? 'on' : ''}"><button data-i="${i}" aria-pressed="${i === on.at}">${esc(m.name === 'Blank' ? tr('My graph') : m.name)}<small>${m.view === '3d' ? '3D' : '2D'}</small></button>${m.mine ? `<button class="cx" data-x="${i}" aria-label="${tr('Remove {name}', { name: esc(m.name) })}" title="${tr('Remove')}">${CROSS}</button>` : ''}</div>`,
       )
       .join('');
   }
@@ -999,7 +1000,7 @@ const Model = (() => {
       [gone] = on.models.splice(i, 1);
     pick(Math.max(0, on.at >= i ? on.at - 1 : on.at));
     touch();
-    toast(`Removed ${gone.name}`, () => {
+    toast(tr('Removed {name}', { name: gone.name }), () => {
       it.models.splice(i, 0, gone);
       if (on === it) pick(i);
       touch();

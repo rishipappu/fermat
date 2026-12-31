@@ -2,6 +2,7 @@
    or keys, so a mistake in the tutorial cannot reach them. */
 const { contextBridge, ipcRenderer } = require('electron');
 
+contextBridge.exposeInMainWorld('Words', ipcRenderer.sendSync('words'));
 contextBridge.exposeInMainWorld('Practice', {
   start: ipcRenderer.sendSync('practice:start'),
   finished: (lessons) => ipcRenderer.send('practice:finished', lessons),

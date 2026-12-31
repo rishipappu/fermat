@@ -3,11 +3,12 @@
   const $ = (id) => document.getElementById(id);
   const win = $('settings');
   const esc = (s) => String(s).replace(/[&<>"']/g, (c) => `&#${c.charCodeAt(0)};`);
-  const count = (n, one) => `${n.toLocaleString('en-US')} ${one}${n === 1 ? '' : 's'}`;
+  const whole = (n) => ({ n: n.toLocaleString(LANGUAGE) });
+  const labsOf = (n) => tr.n('{n} lab', '{n} labs', n, whole(n));
 
   /* ---- the choices that are one field each ---- */
-  const TOOLS = { '': 'And asks what to do', '2d': 'A 2D model', '3d': 'A 3D model', concept: 'A concept to visualize' };
-  Object.assign(TOOLS, { cases: 'Small cases', plan: 'A whiteboard for a plan', proof: 'The proof editor' });
+  const TOOLS = { '': tr('And asks what to do'), '2d': tr('A 2D model'), '3d': tr('A 3D model'), concept: tr('A concept to visualize') };
+  Object.assign(TOOLS, { cases: tr('Small cases'), plan: tr('A whiteboard for a plan'), proof: tr('The proof editor') });
   for (const [id, name] of Object.entries(TOOLS)) $('s-tool').add(new Option(name, id));
   const fields = win.querySelectorAll('[data-pref]');
   const draw = () => {
@@ -27,7 +28,10 @@
   draw();
 
   /* ---- what was used this month ---- */
-  const money = (n) => (n > 0 && n < 0.01 ? 'less than $0.01' : `about $${n.toFixed(2)}`);
+  const money = (n) => {
+    const dollars = (x) => `$${x.toLocaleString(LANGUAGE, { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`;
+    return n > 0 && n < 0.01 ? tr('less than {amount}', { amount: dollars(0.01) }) : tr('about {amount}', { amount: dollars(n) });
+  };
   Settings.onshow.usage = () => {
     const list = AI.services().filter((s) => s.usage);
     $('used').innerHTML = list
@@ -35,10 +39,10 @@
         const dollars = u.unit === 'dollars';
         const share = u.limit ? Math.min(100, Math.round((u[u.unit] / u.limit) * 100)) : 0;
         return `<div class="use"><h4>${name}</h4>
-          <p>${u.questions || u.tokens ? `${count(u.questions, 'question')}, ${count(u.tokens, 'token')}${dollars ? `, ${money(u.dollars)}` : ''}` : 'Nothing yet'}</p>
-          ${u.limit ? `<progress max="100" value="${share}" aria-label="Share of your ${name} limit"></progress><p class="${u.over ? 'bad' : 'tip'}">${u.over ? 'You have reached your limit. Fermat asks nothing more until next month, or until you raise it.' : `${share}% of your limit`}</p>` : ''}
-          <label for="lim-${id}">Monthly limit ${dollars ? 'in US dollars' : 'in tokens'} (optional)</label
-          ><input id="lim-${id}" data-limit="${id}" type="number" min="0" step="any" value="${u.limit ?? ''}" placeholder="No limit" /></div>`;
+          <p>${u.questions || u.tokens ? `${tr.n('{n} question', '{n} questions', u.questions, whole(u.questions))}, ${tr.n('{n} token', '{n} tokens', u.tokens, whole(u.tokens))}${dollars ? `, ${money(u.dollars)}` : ''}` : tr('Nothing yet')}</p>
+          ${u.limit ? `<progress max="100" value="${share}" aria-label="${tr('Share of your {name} limit', { name })}"></progress><p class="${u.over ? 'bad' : 'tip'}">${u.over ? tr('You have reached your limit. Fermat asks nothing more until next month, or until you raise it.') : tr('{share}% of your limit', { share })}</p>` : ''}
+          <label for="lim-${id}">${dollars ? tr('Monthly limit in US dollars (optional)') : tr('Monthly limit in tokens (optional)')}</label
+          ><input id="lim-${id}" data-limit="${id}" type="number" min="0" step="any" value="${u.limit ?? ''}" placeholder="${tr('No limit')}" /></div>`;
       })
       .join('');
   };
@@ -59,7 +63,7 @@
   const TAKEN = /^(CmdOrCtrl\+(?:Shift\+)?[ACVXYZQBIHMR1-9]|Alt\+F4|F11|CmdOrCtrl\+Shift\+I)$/;
   let waiting = null;
   const drawKeys = () => {
-    const places = { Both: 'Everywhere', Reader: 'In the Reader', Lab: 'In the Lab' };
+    const places = { Both: tr('Everywhere'), Reader: tr('In the Reader'), Lab: tr('In the Lab') };
     $('keyl').innerHTML = Object.entries(places)
       .map(
         ([where, title]) =>
@@ -67,7 +71,7 @@
             .filter((k) => k.where === where)
             .map(
               (k) =>
-                `<li><span id="kn-${k.id}">${esc(k.name)}</span><button type="button" class="ghost" data-key="${k.id}" id="kb-${k.id}" aria-labelledby="kn-${k.id} kb-${k.id}">${waiting === k.id ? 'Press the new keys' : `<kbd>${esc(Keys.show(Keys.now(k.id)))}</kbd>`}</button></li>`,
+                `<li><span id="kn-${k.id}">${esc(k.name)}</span><button type="button" class="ghost" data-key="${k.id}" id="kb-${k.id}" aria-labelledby="kn-${k.id} kb-${k.id}">${waiting === k.id ? tr('Press the new keys') : `<kbd>${esc(Keys.show(Keys.now(k.id)))}</kbd>`}</button></li>`,
             )
             .join('')}</ul>`,
       )
@@ -110,16 +114,25 @@
       const key = Keys.pressed(e);
       const mine = Fermat.keys.find((k) => k.id === waiting);
       if (!key || !/^F\d|CmdOrCtrl|Ctrl|Alt/.test(key))
-        return say(`Use ${Keys.mac ? 'Command, Option' : 'Ctrl, Alt'} or a function key together with another key.`, true);
-      if (TAKEN.test(key)) return say(`${Keys.show(key)} is already used for something else. Try another one.`, true);
+        return say(
+          Keys.mac
+            ? tr('Use Command, Option or a function key together with another key.')
+            : tr('Use Ctrl, Alt or a function key together with another key.'),
+          true,
+        );
+      if (TAKEN.test(key)) return say(tr('{x} is already used for something else. Try another one.', { x: Keys.show(key) }), true);
       const other = Fermat.keys.find(
         (k) => k !== mine && Keys.now(k.id) === key && (k.where === mine.where || k.where === 'Both' || mine.where === 'Both'),
       );
-      if (other) return say(`${Keys.show(key)} is the shortcut for “${other.name}”. Change that one first, or try another.`, true);
+      if (other)
+        return say(
+          tr('{x} is the shortcut for “{name}”. Change that one first, or try another.', { x: Keys.show(key), name: other.name }),
+          true,
+        );
       const rest = { ...Prefs.get('keys') };
       delete rest[mine.id];
       Prefs.set('keys', key === mine.key ? rest : { ...rest, [mine.id]: key });
-      say(`${mine.name} is now ${Keys.show(key)}.`);
+      say(tr('{name} is now {x}.', { name: mine.name, x: Keys.show(key) }));
       wait(null);
     },
     true,
@@ -128,22 +141,22 @@
     Prefs.set('keys', {});
     waiting = null;
     drawKeys();
-    say('Every shortcut is back to the usual one.');
+    say(tr('Every shortcut is back to the usual one.'));
     $('keyl').querySelector('button').focus();
   };
 
   /* ---- privacy ---- */
   const showSent = async (yes) => {
     $('sentb').setAttribute('aria-expanded', yes);
-    $('sentb').textContent = yes ? 'Hide it' : 'Show my last question as it was sent';
+    $('sentb').textContent = yes ? tr('Hide it') : tr('Show my last question as it was sent');
     $('sent').hidden = !yes;
     if (!yes) return;
     const last = await Fermat.ai.last();
-    if (!last) return ($('sent').innerHTML = '<p class="tip">You have not asked anything since you opened Fermat.</p>');
-    const to = last.service === 'local' ? 'the model on this computer' : `${AI.nameOf(last.service).company} (${last.model})`;
+    if (!last) return ($('sent').innerHTML = `<p class="tip">${tr('You have not asked anything since you opened Fermat.')}</p>`);
+    const to = last.service === 'local' ? tr('the model on this computer') : `${AI.nameOf(last.service).company} (${last.model})`;
     $('sent').innerHTML =
-      `<p class="tip">Sent to ${esc(to)} at ${new Date(last.at).toLocaleTimeString([], { hour: 'numeric', minute: '2-digit' })}${last.images ? `, with ${count(last.images, 'picture')} of the page` : ''}. Fermat forgets this when you close it.</p>` +
-      `<pre tabindex="0" role="region" aria-label="What was sent">${esc(last.messages.map((m) => `${m.role === 'user' ? 'You' : 'Fermat'}:\n${m.content}`).join('\n\n'))}</pre>`;
+      `<p class="tip">${tr('Sent to {service} at {time}.', { service: esc(to), time: new Date(last.at).toLocaleTimeString(LANGUAGE, { hour: 'numeric', minute: '2-digit' }) })}${last.images ? ` ${tr.n('It had {n} picture of the page with it.', 'It had {n} pictures of the page with it.', last.images)}` : ''} ${tr('Fermat forgets this when you close it.')}</p>` +
+      `<pre tabindex="0" role="region" aria-label="What was sent">${esc(last.messages.map((m) => `${m.role === 'user' ? tr('You') : 'Fermat'}:\n${m.content}`).join('\n\n'))}</pre>`;
   };
   $('sentb').onclick = () => showSent($('sent').hidden);
   const sure = (yes) => {
@@ -167,13 +180,17 @@
   $('wipey').onclick = async () => {
     sure(false);
     $('wipe').focus();
-    $('wiped').textContent = 'Clearing…';
+    $('wiped').textContent = tr('Clearing…');
     const { notes, labs, bad } = await App.clearChats();
     $('wiped').textContent = bad
-      ? `${count(bad, 'lab')} could not be changed. The files may be open in another program.`
+      ? tr.n(
+          '{n} lab could not be changed. The file may be open in another program.',
+          '{n} labs could not be changed. The files may be open in another program.',
+          bad,
+        )
       : notes + labs
-        ? `Cleared the chats in ${count(notes, 'note')} and ${count(labs, 'lab')}.`
-        : 'There were no saved chats.';
+        ? tr('Cleared the chats in {notes} and {labs}.', { notes: tr.n('{n} note', '{n} notes', notes, whole(notes)), labs: labsOf(labs) })
+        : tr('There were no saved chats.');
   };
 
   /* ---- backups ---- */
@@ -189,10 +206,10 @@
     App.keep();
     try {
       const name = await Fermat.backup();
-      tell(name ? `Saved as ${name}.` : '');
+      tell(name ? tr('Saved as {name}.', { name }) : '');
     } catch (error) {
       console.error(error);
-      tell('The backup could not be saved. Check that there is enough space, or choose another folder.', true);
+      tell(tr('The backup could not be saved. Check that there is enough space, or choose another folder.'), true);
     }
     busy(false);
   };
@@ -203,10 +220,15 @@
     const done = await Fermat.restore();
     busy(false);
     if (!done) return;
-    if (done.why) return tell(`That backup could not be restored. ${done.why}`, true);
+    if (done.why) return tell(tr('That backup could not be restored. {why}', { why: done.why }), true);
     sessionStorage.setItem(
       'restored',
-      `Your backup is restored${done.labs ? `, with ${count(done.labs, 'lab')}` : ''}.${done.bad.length ? ` ${count(done.bad.length, 'lab')} could not be added.` : ''}`,
+      [
+        done.labs ? tr('Your backup is restored, with {labs}.', { labs: labsOf(done.labs) }) : tr('Your backup is restored.'),
+        done.bad.length && tr.n('{n} lab could not be added.', '{n} labs could not be added.', done.bad.length),
+      ]
+        .filter(Boolean)
+        .join(' '),
     );
     location.reload();
   };

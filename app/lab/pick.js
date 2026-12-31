@@ -7,7 +7,7 @@ const Pick = (() => {
     had,
     now,
     done,
-    verb,
+    assigns,
     stale = false;
   const same = (a, b) => (a?.n || '') === (b?.n || '') && (a?.part || '') === (b?.part || '');
   function draw(focus, note = '') {
@@ -17,14 +17,14 @@ const Pick = (() => {
       q = p?.parts.find((x) => x.n === now.part),
       num = Doc.found.numbered;
     const name = (Doc.label(now) || '').replace(/^(.{28}).{3,}$/, '$1…');
-    box.innerHTML = `<div class="pr"><button class="ib" data-d="-1" aria-label="Previous problem" title="Previous problem" ${i <= 0 ? 'disabled' : ''}>${arrow('M15 5l-7 7 7 7')}</button>${
+    box.innerHTML = `<div class="pr"><button class="ib" data-d="-1" aria-label="${tr('Previous problem')}" title="${tr('Previous problem')}" ${i <= 0 ? 'disabled' : ''}>${arrow('M15 5l-7 7 7 7')}</button>${
       num
-        ? `<label class="pn"><span>Problem</span><input id="an0" autocomplete="off" inputmode="text" value="${esc(now.n)}" aria-label="Problem, out of ${esc(l.at(-1).n)}" title="Type a number, or a number and a part such as ${esc(l[0].n)}b"><span>/${esc(l.at(-1).n)}</span></label>`
-        : `<select id="an1" aria-label="Problem">${l.map((x) => `<option value="${esc(x.n)}" ${x === p ? 'selected' : ''}>${esc(x.title)}</option>`).join('')}</select>`
-    }<button class="ib" data-d="1" aria-label="Next problem" title="Next problem" ${i === l.length - 1 ? 'disabled' : ''}>${arrow('M9 5l7 7-7 7')}</button></div>
-      ${num ? `<b class="t">${esc(p.title)}</b>` : ''}${p.parts.length ? `<div class="ps" role="group" aria-label="Part"><button data-q="" aria-pressed="${!q}">Whole problem</button>${p.parts.map((x) => `<button data-q="${esc(x.n)}" aria-pressed="${x === q}" aria-label="Part ${esc(x.n)}">${esc(x.n)}</button>`).join('')}</div>` : ''}
+        ? `<label class="pn"><span>${tr('Problem')}</span><input id="an0" autocomplete="off" inputmode="text" value="${esc(now.n)}" aria-label="${tr('Problem, out of {n}', { n: esc(l.at(-1).n) })}" title="${tr('Type a number, or a number and a part such as {example}', { example: esc(l[0].n) + 'b' })}"><span>/${esc(l.at(-1).n)}</span></label>`
+        : `<select id="an1" aria-label="${tr('Problem')}">${l.map((x) => `<option value="${esc(x.n)}" ${x === p ? 'selected' : ''}>${esc(x.title)}</option>`).join('')}</select>`
+    }<button class="ib" data-d="1" aria-label="${tr('Next problem')}" title="${tr('Next problem')}" ${i === l.length - 1 ? 'disabled' : ''}>${arrow('M9 5l7 7-7 7')}</button></div>
+      ${num ? `<b class="t">${esc(p.title)}</b>` : ''}${p.parts.length ? `<div class="ps" role="group" aria-label="${tr('Part')}"><button data-q="" aria-pressed="${!q}">${tr('Whole problem')}</button>${p.parts.map((x) => `<button data-q="${esc(x.n)}" aria-pressed="${x === q}" aria-label="${tr('Part {n}', { n: esc(x.n) })}">${esc(x.n)}</button>`).join('')}</div>` : ''}
       <p class="say" role="status">${note ? esc(note) : q || !num ? rich(Doc.brief((q || p).text.replace(/^\s*(?:\*\*)?(?:problem\s*)?(?:\(?\w{1,3}[).:]|#+)\s*/i, '')), true) : ''}</p>
-      <div class="end">${had ? '<button class="gh" data-go>Show in the document</button>' : ''}${had || stale ? '<button class="gh" data-none>No problem</button>' : ''}<button class="pri" data-ok ${same(had, now) ? 'disabled' : ''}>${same(had, now) ? `${verb === 'Assign' ? 'Assigned to' : 'Chosen:'} ${esc(name)}` : `${verb} ${esc(name)}`}</button></div>`;
+      <div class="end">${had ? '<button class="gh" data-go>Show in the document</button>' : ''}${had || stale ? '<button class="gh" data-none>No problem</button>' : ''}<button class="pri" data-ok ${same(had, now) ? 'disabled' : ''}>${same(had, now) ? `${assigns ? tr('Assigned to {problem}', { problem: esc(name) }) : tr('Chosen: {problem}', { problem: esc(name) })}` : assigns ? tr('Assign {problem}', { problem: esc(name) }) : tr('Choose {problem}', { problem: esc(name) })}</button></div>`;
     if (focus) (box.querySelector(focus + ':enabled') || box.querySelector('#an0, #an1')).focus();
   }
   const go = (n, part = '') => {
@@ -35,8 +35,9 @@ const Pick = (() => {
     const m = /^\s*([\d.]+)\s*\(?([a-z])?\)?\s*$/i.exec(text),
       p = m && Doc.list.find((x) => x.n === m[1]),
       part = (m?.[2] || '').toLowerCase();
-    if (!p) return (draw('#an0', `There is no problem ${text.trim() || 'without a number'} in this document.`), false);
-    if (part && !p.parts.some((x) => x.n === part)) return (go(p.n), draw('#an0', `Problem ${p.n} has no part ${part}.`), false);
+    if (!p) return (draw('#an0', tr('There is no problem {n} in this document.', { n: text.trim() || '–' })), false);
+    if (part && !p.parts.some((x) => x.n === part))
+      return (go(p.n), draw('#an0', tr('Problem {n} has no part {part}.', { n: p.n, part })), false);
     if (p.n !== now.n || part) go(p.n, part);
     return true;
   }
@@ -59,7 +60,7 @@ const Pick = (() => {
     if ('go' in d) {
       box.hidePopover();
       App.reveal('doc');
-      return Doc.select(had.n, had.part) || toast('That problem is not in the document that is open.');
+      return Doc.select(had.n, had.part) || toast(tr('That problem is not in the document that is open.'));
     }
     if ('none' in d) return finish(null);
     finish({ ...now });
@@ -91,19 +92,20 @@ const Pick = (() => {
     }
   };
   return {
-    /* at: the button. p: the problem it has now, or null. then gets the new one, or null for none */
-    open(at, p, then, word) {
+    /* at: the button. p: the problem it has now, or null. then gets the new one, or null for none.
+       assign: it is for assigning a problem to something, and not for choosing one */
+    open(at, p, then, assign) {
       if (reopened(box, at)) return;
       by = at;
       done = then;
-      verb = word;
+      assigns = !!assign;
       had = p && Doc.list.some((x) => x.n === p.n) ? { n: p.n, part: p.part || '' } : null;
       now = had
         ? { ...had }
         : lab.sel && Doc.list.some((x) => x.n === lab.sel.n)
           ? { n: lab.sel.n, part: lab.sel.part || '' }
           : { n: Doc.list[0]?.n, part: '' };
-      if (!Doc.list.length) return p && menu(at, [['No problem', () => then(null)]]);
+      if (!Doc.list.length) return p && menu(at, [[tr('No problem'), () => then(null)]]);
       stale = !!p && !had;
       draw();
       box.showPopover();

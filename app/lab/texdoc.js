@@ -220,11 +220,11 @@ const TexDoc = (() => {
     function arg(i, to, name) {
       const g = group(i, to);
       if (g) {
-        if (g.open) bad(i, `The { after \\${name} is never closed`);
+        if (g.open) bad(i, tr('The { after {name} is never closed', { name: `\\${name}` }));
         return g;
       }
       const k = blank(i, to);
-      if (k >= to) return (bad(i, `\\${name} needs something in {…} after it`), { a: to, b: to, end: to });
+      if (k >= to) return (bad(i, tr('{name} needs something in {…} after it', { name: `\\${name}` })), { a: to, b: to, end: to });
       const m = /^\\([A-Za-z]+|.)/.exec(src.slice(k, k + 40)),
         n = m ? m[0].length : 1;
       return { a: k, b: k + n, end: k + n };
@@ -275,7 +275,7 @@ const TexDoc = (() => {
             .replace(/Undefined control sequence: (\\\S+)/, 'Unknown command $1'),
           w = /(\\[A-Za-z]+)$/.exec(why),
           p = w ? src.indexOf(w[1], a) : -1;
-        bad(p >= 0 && p < b ? p : a, why || 'This math is not finished');
+        bad(p >= 0 && p < b ? p : a, why || tr('This math is not finished'));
         return `<code class="bad">${esc(src.slice(a, b).trim())}</code>`;
       }
     }
@@ -373,8 +373,8 @@ const TexDoc = (() => {
           .replace(/\\(setlength|setcounter|addtocounter)\s*\{[^{}]*\}\s*\{[^{}]*\}|\\\w+/g, '')
           .trim()
       )
-        bad(a, `Text in a list has to come after \\item`);
-      if (!items.length) return (bad(p, `This list has no \\item`), '');
+        bad(a, tr('Text in a list has to come after \\item'));
+      if (!items.length) return (bad(p, tr('This list has no \\item')), '');
       const how = /\\(alph|Alph|roman|Roman|arabic)\*/.exec(opt),
         short = /^\W*([aAiI1])\W*$/.exec(opt),
         F = {
@@ -459,7 +459,15 @@ const TexDoc = (() => {
         }
         cells.push([at0, y]);
         if (cells.length > cols.length && cols.length)
-          bad(from, `This row has ${cells.length} cells, but the table has ${cols.length} ${cols.length === 1 ? 'column' : 'columns'}`);
+          bad(
+            from,
+            tr.n(
+              'This row has {cells} cells, but the table has {n} column',
+              'This row has {cells} cells, but the table has {n} columns',
+              cols.length,
+              { cells: cells.length },
+            ),
+          );
         html += `<tr${at(from)} class="${h ? 'hl' : ''}">${cells
           .map(([u, v], c) => {
             const m = /^\s*\\multicolumn\s*\{(\d+)\}\s*\{([^{}]*)\}\s*/.exec(src.slice(u, v)),
@@ -480,18 +488,18 @@ const TexDoc = (() => {
         w = o && /width\s*=\s*([\d.]*)\s*\\(?:text|line|column)width/.exec(str(o)),
         cm = o && /width\s*=\s*([\d.]+)\s*(cm|in|pt|mm)/.exec(str(o)),
         pc = w ? (w[1] === '' ? 100 : w[1] * 100) : cm ? (cm[1] * { cm: 1, in: 2.54, pt: 0.0353, mm: 0.1 }[cm[2]]) / 0.165 : 60;
-      if (!u) bad(i, `The picture “${name}” is not in this lab. Add it with Insert, Figure`);
+      if (!u) bad(i, tr('The picture “{name}” is not in this lab. Add it with Insert, Figure', { name }));
       return {
         end: g.end,
         html: u
           ? `<img src="${u}" alt="" style="width:${Math.min(100, Math.max(5, pc)).toFixed(0)}%">`
-          : `<span class="noimg">${esc(name || 'Picture')}</span>`,
+          : `<span class="noimg">${esc(name || tr('Picture'))}</span>`,
       };
     }
 
     function env(name, a, i, to, depth) {
       const v = close(name, a, to);
-      if (!v) bad(i, `\\begin{${name}} has no \\end{${name}}`);
+      if (!v) bad(i, tr('{sign} has no matching {other}', { sign: `\\begin{${name}}`, other: `\\end{${name}}` }));
       const b = v ? v.b : to,
         end = v ? v.end : to,
         base = name.replace(/\*$/, '');
@@ -499,7 +507,10 @@ const TexDoc = (() => {
         if (name === 'document') return run(a, b, false, depth);
         if (MATHENV.test(name)) return mathEnv(name, a, b, i);
         if (INNER.test(name))
-          return (bad(i, `${name} only works inside math, such as \\[ … \\]`), `<div class="eqd"${at(i)}>${tex(i, end, true)}</div>`);
+          return (
+            bad(i, tr('{name} only works inside math, such as \\[ … \\]', { name })),
+            `<div class="eqd"${at(i)}>${tex(i, end, true)}</div>`
+          );
         if (/^(itemize|enumerate|description)$/.test(name)) return list(name, a, b, i, depth);
         if (/^(tabular|tabularx|tabular\*|longtable)$/.test(name)) return table(a, b, i, name === 'longtable' ? 'tabular' : name);
         if (name === 'proof') {
@@ -539,11 +550,11 @@ const TexDoc = (() => {
           return `<div${at(i)}>${run(arg(src[a] === '[' ? group(a, b, '[').end : a, b, name).end, b, false, depth)}</div>`;
         if (name === 'tikzpicture')
           return (
-            bad(i, 'TikZ pictures can’t be shown here. They stay in the file you export'),
-            `<div class="noimg"${at(i)}>TikZ picture</div>`
+            bad(i, tr('TikZ pictures can’t be shown here. They stay in the file you export')),
+            `<div class="noimg"${at(i)}>${tr('TikZ picture')}</div>`
           );
-        if (name === 'thebibliography') return (bad(i, 'References can’t be shown here'), '');
-        bad(i, `Unknown environment: ${name || 'no name'}`);
+        if (name === 'thebibliography') return (bad(i, tr('References can’t be shown here')), '');
+        bad(i, name ? tr('Unknown environment: {name}', { name }) : tr('This environment has no name'));
         return run(a, b, false, depth);
       })();
       return { html, end };
@@ -580,7 +591,7 @@ const TexDoc = (() => {
         d = o && src[blank(o.end, to)] === '[' ? group(o.end, to, '[') : null,
         h = arg((d || o || g).end, to, name),
         k = str(g).replace(/[{}\s]/g, '');
-      if (!/^\\([A-Za-z]+|.)$/.test(k)) return (bad(i, `\\${name} needs a name such as \\R`), h.end);
+      if (!/^\\([A-Za-z]+|.)$/.test(k)) return (bad(i, tr('{name} needs a name such as \\R', { name: `\\${name}` })), h.end);
       macros[k] = str(h);
       words[k.slice(1)] = { n: +(o ? str(o) : 0) || 0, a: h.a, b: h.b };
       return h.end;
@@ -640,13 +651,13 @@ const TexDoc = (() => {
           while (e < to && src[e] !== '$' && !/^\n[^\S\n]*\n/.test(src.slice(e, e + 60))) e += src[e] === '\\' ? 2 : 1;
           e = Math.min(e, to);
           if (src[e] !== '$') {
-            bad(p, `This ${two ? '$$' : '$'} has no matching ${two ? '$$' : '$'}`);
+            bad(p, tr('This {sign} has no matching {sign}', { sign: two ? '$$' : '$' }));
             add(`<code class="bad">${esc(src.slice(p, e).trim())}</code>`, p);
             i = e;
             continue;
           }
           if (two) {
-            if (src[e + 1] !== '$') bad(e, 'Math that starts with $$ has to end with $$');
+            if (src[e + 1] !== '$') bad(e, tr('Math that starts with $$ has to end with $$'));
             block(`<div class="eqd"${at(p)}>${tex(a, e, true)}</div>`);
             i = e + (src[e + 1] === '$' ? 2 : 1);
           } else (add(tex(a, e, false), p), (i = e + 1));
@@ -696,13 +707,19 @@ const TexDoc = (() => {
               .slice(Math.max(0, i - 6), i + 8)
               .split(/\s/)
               .find((x) => x.includes(c)) || c;
-          bad(p, `${c} only works in math. Put $ signs around it, as in $${/^[\w^{}+-]+$/.test(w) && w.length > 2 ? w : `x${c}2`}$`);
+          bad(
+            p,
+            tr('{sign} only works in math. Put $ signs around it, as in {example}', {
+              sign: c,
+              example: `$${/^[\w^{}+-]+$/.test(w) && w.length > 2 ? w : `x${c}2`}$`,
+            }),
+          );
           add(`<code class="bad">${c}</code>`, p);
           i++;
           continue;
         }
         if (c === '&') {
-          bad(p, 'Use \\& for an “and” sign');
+          bad(p, tr('Use \\& for an “and” sign'));
           add('&amp;', p);
           i++;
           continue;
@@ -730,7 +747,7 @@ const TexDoc = (() => {
             stop = src.slice(i, e < 0 ? to : e).search(/\n[^\S\n]*\n/),
             ok = e >= 0 && e < to && (stop < 0 || raw === '[');
           const z = ok ? e : stop >= 0 ? i + stop : to;
-          if (!ok) bad(p, `\\${raw} has no matching \\${raw === '[' ? ']' : ')'}`);
+          if (!ok) bad(p, tr('{sign} has no matching {other}', { sign: `\\${raw}`, other: raw === '[' ? '\\]' : '\\)' }));
           if (raw === '[') {
             const l = /\\label\s*\{([^{}]*)\}/.exec(src.slice(i, z));
             if (l) bad(p, 'A label needs a numbered equation. Use \\begin{equation}');
@@ -746,7 +763,7 @@ const TexDoc = (() => {
           continue;
         }
         if (raw === ']' || raw === ')') {
-          bad(p, `\\${raw} without \\${raw === ']' ? '[' : '('} before it`);
+          bad(p, tr('{sign} without {other} before it', { sign: `\\${raw}`, other: raw === ']' ? '\\[' : '\\(' }));
           continue;
         }
         if (raw === '\\' || raw === 'newline') {
@@ -766,7 +783,7 @@ const TexDoc = (() => {
         }
         if (name === 'end') {
           const g = arg(i, to, 'end');
-          bad(p, `\\end{${str(g)}} without \\begin{${str(g)}}`);
+          bad(p, tr('{sign} without {other} before it', { sign: `\\end{${str(g)}}`, other: `\\begin{${str(g)}}` }));
           i = g.end;
           continue;
         }
@@ -852,7 +869,7 @@ const TexDoc = (() => {
           const g = arg(i, to, name),
             k = str(g),
             v = known[k];
-          if (v === undefined && !opts.first) bad(p, `There is no \\label{${k}}`);
+          if (v === undefined && !opts.first) bad(p, tr('There is no {label}', { label: `\\label{${k}}` }));
           add(name === 'eqref' ? `(${esc(v || '??')})` : esc(v || '??'), p);
           i = g.end;
           continue;
@@ -958,7 +975,7 @@ const TexDoc = (() => {
         }
         if (/^(input|include|bibliography)$/.test(name)) {
           const g = arg(i, to, name);
-          bad(p, `Other files, such as “${str(g)}”, can’t be read here`);
+          bad(p, tr('Other files, such as “{x}”, can’t be read here', { x: str(g) }));
           i = g.end;
           continue;
         }
@@ -967,7 +984,12 @@ const TexDoc = (() => {
           continue;
         }
         const math = MATHONLY.test(name) || macros['\\' + name];
-        bad(p, math ? `\\${name} only works in math. Put $ signs around it` : `Unknown command \\${name}`);
+        bad(
+          p,
+          math
+            ? tr('{name} only works in math. Put $ signs around it', { name: `\\${name}` })
+            : tr('Unknown command {name}', { name: `\\${name}` }),
+        );
         add(`<code class="bad">\\${esc(name)}</code>`, p);
       }
       flush();

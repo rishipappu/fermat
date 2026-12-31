@@ -15,6 +15,7 @@ document.documentElement.dataset.font = store.get('font') === 'serif' ? 'serif' 
 /* the other choices in the settings, which the Reader and the Lab share */
 const Prefs = (() => {
   const USUAL = {
+    language: 'en', // of the app and of Fermat's answers. The main process reads it
     help: 'short', // or 'detailed'
     calm: false, // no animations
     text: 1, // the size of everything but the pages of a book
