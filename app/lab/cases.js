@@ -14,7 +14,7 @@ const Cases = (() => {
   const read = (latex) => {
     const at = latex.lastIndexOf('='),
       r = Tex.read('a_n=' + latex.slice(at + 1), 2, Prefs.get('deg'));
-    if (r.type !== 'points') throw Error('Use a formula in n');
+    if (r.type !== 'points') throw Error(tr('Use a formula in n'));
     return r;
   };
   const vars = (c) =>
@@ -69,22 +69,27 @@ const Cases = (() => {
       out = [],
       eq = (x, y) => Math.abs(x - y) <= 1e-9 * Math.max(1, Math.abs(x), Math.abs(y)),
       all = (f, k = 0) => run.slice(k).every((x, i) => eq(x, f(i + k)));
-    if (n < 4) return n ? ['Fill in at least four values in a row to look for a pattern.'] : [];
+    if (n < 4) return n ? [tr('Fill in at least four values in a row to look for a pattern.')] : [];
     const d = run.slice(1).map((x, i) => x - run[i]),
       dd = d.slice(1).map((x, i) => x - d[i]),
       fact = (m) => (m < 2 ? 1 : m * fact(m - 1));
     const named = [
-      ['the square numbers $n^2$', (m) => m * m],
-      ['the powers $2^n$', (m) => 2 ** m],
-      ['the triangular numbers $\\frac{n(n+1)}{2}$', (m) => (m * (m + 1)) / 2],
-      ['the factorials $n!$', fact],
+      [tr('These are the square numbers $n^2$.'), (m) => m * m],
+      [tr('These are the powers $2^n$.'), (m) => 2 ** m],
+      ['These are the triangular numbers $\\frac{n(n+1)}{2}$.', (m) => (m * (m + 1)) / 2],
+      [tr('These are the factorials $n!$.'), fact],
     ].find(([, f]) => all((i) => f(n0 + i)));
-    if (named) out.push(`These are ${named[0]}.`);
-    if (all(() => run[0])) return ['Every value is the same.'];
-    if (d.every((x) => eq(x, d[0]))) out.push(`Each value is ${say(Math.abs(d[0]))} ${d[0] > 0 ? 'more' : 'less'} than the one before.`);
-    else if (dd.every((x) => eq(x, dd[0]))) out.push(`The differences go up by ${say(dd[0])} each time, so a quadratic fits.`);
+    if (named) out.push(named[0]);
+    if (all(() => run[0])) return [tr('Every value is the same.')];
+    if (d.every((x) => eq(x, d[0])))
+      out.push(
+        d[0] > 0
+          ? tr('Each value is {n} more than the one before.', { n: say(d[0]) })
+          : tr('Each value is {n} less than the one before.', { n: say(-d[0]) }),
+      );
+    else if (dd.every((x) => eq(x, dd[0]))) out.push(tr('The differences go up by {n} each time, so a quadratic fits.', { n: say(dd[0]) }));
     else if (run.every((x) => x) && all((i) => (i ? run[i - 1] * (run[1] / run[0]) : run[0])))
-      out.push(`Each value is ${say(run[1] / run[0])} times the one before.`);
+      out.push(tr('Each value is {n} times the one before.', { n: say(run[1] / run[0]) }));
     else if (n >= 5) {
       const [p, q, r, s] = run,
         det = q * q - p * r,
@@ -100,14 +105,18 @@ const Cases = (() => {
       ) {
         const x = +A.toFixed(9),
           y = +B.toFixed(9);
-        out.push(`Each value from the third on follows $a_n = ${x ? w(x, 'a_{n-1}') : ''}${y > 0 && x ? ' + ' : ''}${w(y, 'a_{n-2}')}$.`);
+        out.push(
+          tr('Each value from the third on follows {rule}.', {
+            rule: `$a_n = ${x ? w(x, 'a_{n-1}') : ''}${y > 0 && x ? ' + ' : ''}${w(y, 'a_{n-2}')}$`,
+          }),
+        );
       }
     }
     if (n >= 5 && run.every(Number.isInteger)) {
       const e = run.map((x) => Math.abs(x) % 2);
-      if (e.every((x) => x === e[0])) out.push(`Every value is ${e[0] ? 'odd' : 'even'}.`);
+      if (e.every((x) => x === e[0])) out.push(e[0] ? tr('Every value is odd.') : tr('Every value is even.'));
     }
-    return out.length ? out.map((x) => x) : ['No simple pattern in these values.'];
+    return out.length ? out.map((x) => x) : [tr('No simple pattern in these values.')];
   }
 
   function draw() {
@@ -120,12 +129,12 @@ const Cases = (() => {
         }
       });
     $('cs0').innerHTML =
-      `<h2>Small cases${on.prob ? ` for ${esc(on.prob)}` : ''}</h2><p>Work out the first few by hand, then add a formula and see if they agree.</p><table><thead><tr><th scope="col" aria-label="n">${rich('$n$', true)}</th><th scope="col">By hand</th>${c.cols.map((x) => `<th scope="col"><span>${rich(`$${x.latex}$`, true)}<button class="cx" data-x="${x.id}" aria-label="Remove this formula" title="Remove">${CROSS}</button></span></th>`).join('')}</tr></thead><tbody>${rows(
+      `<h2>${on.prob ? tr('Small cases for {problem}', { problem: esc(on.prob) }) : tr('Small cases')}</h2><p>${tr('Work out the first few by hand, then add a formula and see if they agree.')}</p><table><thead><tr><th scope="col" aria-label="n">${rich('$n$', true)}</th><th scope="col">${tr('By hand')}</th>${c.cols.map((x) => `<th scope="col"><span>${rich(`$${x.latex}$`, true)}<button class="cx" data-x="${x.id}" aria-label="${tr('Remove this formula')}" title="${tr('Remove')}">${CROSS}</button></span></th>`).join('')}</tr></thead><tbody>${rows(
         c,
       )
         .map(
           (n, i) =>
-            `<tr><th scope="row">${n}</th><td><input data-n="${n}" inputmode="decimal" autocomplete="off" aria-label="By hand, n = ${n}" value="${esc(c.mine[n] ?? '')}"></td>${vals.map((v) => `<td>${v ? say(v[i]) || '–' : '?'}</td>`).join('')}</tr>`,
+            `<tr><th scope="row">${n}</th><td><input data-n="${n}" inputmode="decimal" autocomplete="off" aria-label="${tr('By hand, n = {n}', { n })}" value="${esc(c.mine[n] ?? '')}"></td>${vals.map((v) => `<td>${v ? say(v[i]) || '–' : '?'}</td>`).join('')}</tr>`,
         )
         .join('')}</tbody></table>`;
   }
@@ -134,7 +143,7 @@ const Cases = (() => {
       h = hand(c),
       v = vars(c),
       out = [];
-    if (h.some((x) => x !== null)) out.push(['By hand', patterns(h, c.from)]);
+    if (h.some((x) => x !== null)) out.push([tr('By hand'), patterns(h, c.from)]);
     for (const x of c.cols)
       try {
         const w = values(c, x),
@@ -145,17 +154,21 @@ const Cases = (() => {
           `$${x.latex}$`,
           [
             ...(m.length
-              ? [bad < 0 ? `Agrees with all ${m.length} of your values.` : `Differs from your value at $n = ${c.from + bad}$.`]
+              ? [
+                  bad < 0
+                    ? tr('Agrees with all {m} of your values.', { m: m.length })
+                    : tr('Differs from your value at {place}.', { place: `$n = ${c.from + bad}$` }),
+                ]
               : []),
             ...patterns(w, c.from),
           ],
         ]);
       } catch {}
-    return `<h2>Formulas</h2><form id="cf0"><math-field id="cq" aria-label="Formula in n" placeholder="\\text{A formula in }n"></math-field><button class="pri">Add</button><p id="ce" role="alert"></p></form>
-      <div class="f"><label for="ca0">Values of ${letter('n')}</label><span><input type="number" id="ca0" data-n0="from" value="${c.from}" aria-label="n from"> to <input type="number" data-n0="to" value="${c.to}" aria-label="n to"></span></div>
+    return `<h2>${tr('Formulas')}</h2><form id="cf0"><math-field id="cq" aria-label="${tr('Formula in n')}" placeholder="\\text{${tr('A formula in n')}}"></math-field><button class="pri">${tr('Add')}</button><p id="ce" role="alert"></p></form>
+      <div class="f"><label for="ca0">${tr('Values of {letter}', { letter: letter('n') })}</label><span><input type="number" id="ca0" data-n0="from" value="${c.from}" aria-label="${tr('n from')}"> ${tr('to')} <input type="number" data-n0="to" value="${c.to}" aria-label="${tr('n to')}"></span></div>
       ${v.map((k) => `<div class="f"><label for="cv-${k}">${letter(k)}</label><input type="number" step="any" id="cv-${k}" data-cv="${esc(k)}" value="${c.vars[k] ?? 2}"></div>`).join('')}
-      <h3>Patterns in these values</h3>${out.length ? `<ul class="pat">${out.map(([n, l]) => `<li><b>${rich(n, true)}</b>${l.map((x) => rich(x, true)).join(' ')}</li>`).join('')}</ul><p>A pattern in a few values is a guess, not a proof.</p>` : '<p>They appear here as the table fills up.</p>'}
-      <div class="btns"><button class="gh" data-do="plotcases" ${out.length ? '' : 'disabled'}>Plot this</button></div>`;
+      <h3>${tr('Patterns in these values')}</h3>${out.length ? `<ul class="pat">${out.map(([n, l]) => `<li><b>${rich(n, true)}</b>${l.map((x) => rich(x, true)).join(' ')}</li>`).join('')}</ul><p>${tr('A pattern in a few values is a guess, not a proof.')}</p>` : `<p>${tr('They appear here as the table fills up.')}</p>`}
+      <div class="btns"><button class="gh" data-do="plotcases" ${out.length ? '' : 'disabled'}>${tr('Plot this')}</button></div>`;
   }
   const side0 = () => {
     if (on) $('cst').innerHTML = side(on);
@@ -185,7 +198,7 @@ const Cases = (() => {
         if (on === i) (draw(), side0());
       };
     again();
-    toast('Removed the formula', () => {
+    toast(tr('Removed the formula'), () => {
       c.cols.splice(k, 0, g);
       again();
     });
@@ -213,7 +226,7 @@ const Cases = (() => {
     submit() {
       const s = ($('cq').value || '').trim();
       try {
-        if (!s) throw Error('Write a formula in n, such as n^2');
+        if (!s) throw Error(tr('Write a formula in n, such as n^2'));
         read(s);
       } catch (e) {
         return ($('ce').textContent = e.message.replace(/\.$/, '') + '.');
@@ -229,8 +242,8 @@ const Cases = (() => {
         x = +t.value;
       if (t.dataset.n0) {
         const n = { from: c.from, to: c.to, [t.dataset.n0]: Math.round(x) };
-        if (!isFinite(x) || n.to < n.from) return (toast('The second number must be larger.'), side0());
-        if (n.to - n.from > 40) return (toast('The table can hold up to 41 values.'), side0());
+        if (!isFinite(x) || n.to < n.from) return (toast(tr('The second number must be larger.')), side0());
+        if (n.to - n.from > 40) return (toast(tr('The table can hold up to 41 values.')), side0());
         Object.assign(c, n);
       } else if (t.dataset.cv && isFinite(x)) c.vars[t.dataset.cv] = x;
       else return;

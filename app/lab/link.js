@@ -36,7 +36,7 @@ const Link = (() => {
   const names = () =>
     Labs.list()
       .sort((a, b) => b.updated - a.updated)
-      .map((l) => ({ id: l.id, title: l.title || 'Untitled lab' }));
+      .map((l) => ({ id: l.id, title: l.title || tr('Untitled lab') }));
 
   /* what the Reader asks for */
   const run = {
@@ -65,7 +65,7 @@ const Link = (() => {
     },
     async newlab(m) {
       const made = await App.fromPassage(m);
-      if (!made) toast('The lab could not be saved. Check that your computer has free space.');
+      if (!made) toast(tr('The lab could not be saved. Check that your computer has free space.'));
       send({ k: 'answer', id: m.id, value: made });
     },
     openlab(m) {
@@ -110,7 +110,7 @@ const Link = (() => {
   }
   function show(yes) {
     on = yes;
-    if (yes) (start(), send({ k: 'changed' }), send({ k: 'behind', title: lab ? lab.title || 'your lab' : '' }));
+    if (yes) (start(), send({ k: 'changed' }), send({ k: 'behind', title: lab ? lab.title || tr('your lab') : '' }));
     rd.classList.toggle('off', !yes);
     rd.inert = !yes;
     $('app').classList.toggle('reading', yes);
@@ -160,7 +160,7 @@ const Link = (() => {
       p = Doc.at(at[0]);
     getSelection().removeAllRanges();
     wait = null;
-    box.firstElementChild.textContent = 'Working out the concept';
+    box.firstElementChild.textContent = tr('Working out the concept');
     box.hidden = false;
     start();
     const t = await terms(text, p);
@@ -169,9 +169,9 @@ const Link = (() => {
       box.hidden = true;
       toast(why);
     };
-    if (!t.length) return none('There are no words to look for in that passage.');
+    if (!t.length) return none(tr('There are no words to look for in that passage.'));
     const giveUp = setTimeout(() => {
-      if (id === turn && !up) ((wait = null), turn++, none('The Reader did not open. Try again in a moment.'));
+      if (id === turn && !up) ((wait = null), turn++, none(tr('The Reader did not open. Try again in a moment.')));
     }, 15000);
     wait = {
       id,
@@ -179,7 +179,7 @@ const Link = (() => {
         clearTimeout(giveUp);
         box.hidden = true;
         if (id !== turn || L !== lab) return;
-        if (!count) return toast(`None of your textbooks seems to cover “${t[0]}”.`);
+        if (!count) return toast(tr('None of your textbooks seems to cover “{words}”.', { words: t[0] }));
         Fermat.share.count('find_in_books');
         App.read();
       },
@@ -188,8 +188,11 @@ const Link = (() => {
       k: 'find',
       id,
       terms: t,
-      label: p && Doc.found.numbered ? `For problem ${p.n}, ${p.title}` : `For “${text.slice(0, 40).trim()}${text.length > 40 ? '…' : ''}”`,
-      lab: lab.title || 'your lab',
+      label:
+        p && Doc.found.numbered
+          ? tr('For problem {n}, {title}', { n: p.n, title: p.title })
+          : tr('For “{text}”', { text: text.slice(0, 40).trim() + (text.length > 40 ? '…' : '') }),
+      lab: lab.title || tr('your lab'),
     });
   }
   box.lastElementChild.onclick = () => {

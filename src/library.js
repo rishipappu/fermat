@@ -5,6 +5,7 @@ const fs = require('node:fs/promises');
 const { constants } = require('node:fs');
 const path = require('node:path');
 const { writeSafely } = require('./store');
+const { tr } = require('./i18n');
 
 const DEPTH = 6;
 const MOST = 2000;
@@ -207,7 +208,7 @@ class Library {
   /* the folder called this, or the library itself for '' */
   dir(id) {
     if (id === '') return this.root;
-    if (!this.listed.has(id)) throw new Error('That folder is not in the library.');
+    if (!this.listed.has(id)) throw new Error(tr('That folder is not in the library.'));
     return path.join(this.root, id);
   }
 
@@ -231,7 +232,7 @@ class Library {
   }
 
   async removeFolder(id) {
-    if (!id) throw new Error('The library itself cannot be removed.');
+    if (!id) throw new Error(tr('The library itself cannot be removed.'));
     await this.trash(this.dir(id));
     return this.save();
   }
@@ -240,7 +241,7 @@ class Library {
 
   find(from, book) {
     const found = this.listed.get(from)?.find((b) => `${b.name}|${b.size}` === book);
-    if (!found) throw new Error('That textbook is not in the folder.');
+    if (!found) throw new Error(tr('That textbook is not in the folder.'));
     return found;
   }
 
@@ -286,7 +287,7 @@ class Library {
         books.push({ path: file, name: path.basename(file), size: stat.size });
       }
       listed.set(id, books);
-      if (id || books.length) folders.push({ id, name: id || 'Not in a folder', books });
+      if (id || books.length) folders.push({ id, name: id || tr('Not in a folder'), books });
     };
     if (this.root) {
       try {
@@ -302,7 +303,10 @@ class Library {
           entries.filter((e) => e.isFile() && /\.pdf$/i.test(e.name)).map((e) => path.join(this.root, e.name)),
         );
       } catch {
-        problem = `Fermat could not find ${this.root}. It may have been moved, renamed or disconnected. You can choose another folder in Settings.`;
+        problem = tr(
+          'Fermat could not find {folder}. It may have been moved, renamed or disconnected. You can choose another folder in Settings.',
+          { folder: this.root },
+        );
       }
     }
     this.allowed = allowed;
@@ -315,9 +319,9 @@ class Library {
 
   async read(file, from, to) {
     const size = this.allowed.get(file);
-    if (size === undefined) throw new Error('That file is not in the library.');
+    if (size === undefined) throw new Error(tr('That file is not in the library.'));
     if (!Number.isInteger(from) || !Number.isInteger(to) || from < 0 || to <= from || to - from > CHUNK)
-      throw new Error('That part of the file cannot be read.');
+      throw new Error(tr('That part of the file cannot be read.'));
     const length = Math.min(to, size) - from;
     const handle = await fs.open(file, 'r');
     try {
@@ -325,7 +329,7 @@ class Library {
       let done = 0;
       while (done < length) {
         const { bytesRead } = await handle.read(buffer, done, length - done, from + done);
-        if (!bytesRead) throw new Error('The file is shorter than it was.');
+        if (!bytesRead) throw new Error(tr('The file is shorter than it was.'));
         done += bytesRead;
       }
       return buffer;
@@ -393,7 +397,7 @@ async function carry(file, to, dir) {
   try {
     await fs.copyFile(file, part, constants.COPYFILE_FICLONE);
     const [a, b] = await Promise.all([fs.stat(file), fs.stat(part)]);
-    if (a.size !== b.size) throw new Error('The file was not carried over whole.');
+    if (a.size !== b.size) throw new Error(tr('The file was not carried over whole.'));
     await fs.rename(part, to);
     await fs.unlink(file);
   } catch (error) {

@@ -79,7 +79,7 @@ const Tex = (() => {
         i++;
         return s;
       }
-      if (T[i] === undefined) throw Error('Something is missing at the end');
+      if (T[i] === undefined) throw Error(tr('Something is missing at the end'));
       const start = i;
       if (T[i][0] === '\\') {
         const s = piece();
@@ -105,7 +105,7 @@ const Tex = (() => {
         if (T[i] === ')') i++;
       } else if (T[i] === '{') a = arg();
       else a = seq(null, true);
-      if (!a) throw Error(`${name} needs something after it, as in ${name}(x)`);
+      if (!a) throw Error(tr('{name} needs something after it, as in {name}(x)', { name }));
       const trig = /^(sin|cos|tan)$/.test(name),
         back = (s) => (degrees ? `(${s}*(180/pi))` : s);
       let s = trig && degrees ? `${name}((${a})${RAD()})` : /^a(sin|cos|tan)$/.test(name) ? back(`${name}(${a})`) : `${name}(${a})`;
@@ -148,7 +148,7 @@ const Tex = (() => {
           else break;
         }
         const m = /^\s*([a-zA-Z])\s*=(.+)$/.exec(lo || '');
-        if (!m || !hi) throw Error('A sum needs a start and an end, as in i = 1 to n');
+        if (!m || !hi) throw Error(tr('A sum needs a start and an end, as in i = 1 to n'));
         return ` ${t.slice(1)}(${m[1]},${m[2]},${hi},${seq(null, true, true)})`;
       }
       if (/^\\(operatorname\*?|mathrm|text|mathit)$/.test(t)) {
@@ -177,7 +177,7 @@ const Tex = (() => {
       if (t === '\\}' || t === '\\rbrace') return ')';
       if (t === '\\placeholder') {
         arg();
-        throw Error('Fill in the empty box');
+        throw Error(tr('Fill in the empty box'));
       }
       if (t === '|' || /^\\[lr]?vert$/.test(t)) {
         const s = seq('|');
@@ -187,7 +187,7 @@ const Tex = (() => {
       if (t[0] === '\\') {
         const g = GREEK[t.slice(1)];
         if (g) return g;
-        throw Error(`${t} can’t be drawn yet`);
+        throw Error(tr('{t} can’t be drawn yet', { t }));
       }
       return t;
     }
@@ -199,7 +199,7 @@ const Tex = (() => {
         skip();
         const t = T[i];
         if (t === undefined) {
-          if (close === '}') throw Error('A closing brace is missing');
+          if (close === '}') throw Error(tr('A closing brace is missing'));
           return out;
         }
         if (close && (t === close || (close === '|' && /^\\[lr]?vert$/.test(t)))) return out;
@@ -219,7 +219,7 @@ const Tex = (() => {
         if (t === '(') {
           i++;
           out += `(${seq(')')})`;
-          if (T[i] !== ')') throw Error('A closing bracket is missing');
+          if (T[i] !== ')') throw Error(tr('A closing bracket is missing'));
           i++;
           continue;
         }
@@ -228,7 +228,7 @@ const Tex = (() => {
           out += `^(${arg()})`;
           continue;
         }
-        if (t === "'") throw Error('Derivatives can’t be drawn yet');
+        if (t === "'") throw Error(tr('Derivatives can’t be drawn yet'));
         if (t === '_') {
           i++;
           const s = arg();
@@ -254,7 +254,7 @@ const Tex = (() => {
       }
     }
     const s = seq();
-    if (i < T.length) throw Error('There is an extra bracket');
+    if (i < T.length) throw Error(tr('There is an extra bracket'));
     return s.trim();
   }
 
@@ -300,8 +300,8 @@ const Tex = (() => {
       else bits[bits.length - 1] += c;
     }
     if (!ops.length) return null;
-    if (bits.some((b) => !b.trim())) throw Error('One side of the inequality is empty');
-    if (bits.some((b) => b.includes('='))) throw Error('Use either an equals sign or an inequality');
+    if (bits.some((b) => !b.trim())) throw Error(tr('One side of the inequality is empty'));
+    if (bits.some((b) => b.includes('='))) throw Error(tr('Use either an equals sign or an inequality'));
     return ops.map((o, i) => {
       const [a, b] = '<≤'.includes(o) ? [bits[i], bits[i + 1]] : [bits[i + 1], bits[i]];
       return { f: `(${b})-(${a})`, strict: '<>'.includes(o), at: '<≤'.includes(o) ? 0 : 1, sides: [bits[i].trim(), bits[i + 1].trim()] };
@@ -312,7 +312,7 @@ const Tex = (() => {
       (x) =>
         chain(x) ||
         (() => {
-          throw Error('Inside the braces, write a condition such as 0 < x < 2');
+          throw Error(tr('Inside the braces, write a condition such as 0 < x < 2'));
         })(),
     );
   /* a condition in braces after an expression limits where it is drawn, as in y = x^2 {0 < x < 2} */
@@ -332,7 +332,7 @@ const Tex = (() => {
     let src = String(latex).trim(),
       m;
     const lim = [];
-    if (!src) throw Error('Type an expression first');
+    if (!src) throw Error(tr('Type an expression first'));
     while ((m = limit(src))) (lim.unshift(...conds(plain(m[1]))), (src = m[0]));
     const r = core(src, dim);
     /* the angles of a parametric surface are in degrees already */
@@ -374,21 +374,22 @@ const Tex = (() => {
             (x) =>
               chain(angles(x, dim)) ||
               (() => {
-                throw Error('Write each condition as an inequality, as in x > 0, y > 0');
+                throw Error(tr('Write each condition as an inequality, as in x > 0, y > 0'));
               })(),
           ),
           f = [...new Set(cond.flatMap((c) => free(c.f)))];
-        if (!f.some((c) => S.includes(c))) throw Error(`This has no ${dim === 3 ? 'x, y or z' : 'x or y'} to shade`);
+        if (!f.some((c) => S.includes(c)))
+          throw Error(dim === 3 ? tr('This has no x, y or z to shade') : tr('This has no x or y to shade'));
         return {
           type: 'region',
           cond,
-          kind: cond.some((c) => c.strict) ? 'Inequality, edge not included' : 'Inequality',
+          kind: cond.some((c) => c.strict) ? tr('Inequality, edge not included') : tr('Inequality'),
           vars: f.filter((c) => !S.includes(c)),
         };
       }
       const sides = split(s, '=').map((x) => x.trim());
-      if (sides.length > 2) throw Error('Use one equals sign');
-      if (sides.some((x) => !x)) throw Error('One side of the equation is empty');
+      if (sides.length > 2) throw Error(tr('Use one equals sign'));
+      if (sides.some((x) => !x)) throw Error(tr('One side of the equation is empty'));
       body = sides.at(-1);
       const lhs = sides.length > 1 ? sides[0] : '',
         named = /^[A-Za-zρθφ][₀-₉]*(\([^()]*\))?$/.test(lhs) || /^[ıȷĸ]?$/.test(lhs);
@@ -402,7 +403,7 @@ const Tex = (() => {
         );
       else if (wrapped(body, '(', ')') && split(body.slice(1, -1), ',').length > 1)
         ((comps = split(body.slice(1, -1), ',')), (shape = 'point'), (name = lhs));
-      else if (many.length > 1) throw Error('Put the coordinates in brackets, as in (1, 2)');
+      else if (many.length > 1) throw Error(tr('Put the coordinates in brackets, as in (1, 2)'));
       else if (
         named &&
         (/[ıȷĸ]/.test(body) ||
@@ -423,7 +424,16 @@ const Tex = (() => {
     }
     comps = comps.map((c) => c.trim());
     const what = shape === 'point' ? 'point' : 'vector';
-    if (comps.length !== dim) throw Error(`A ${what} here needs ${dim} numbers, and this has ${comps.length}`);
+    if (comps.length !== dim)
+      throw Error(
+        tr(
+          what === 'vector' ? 'A vector here needs {n} numbers, and this has {has}' : 'A point here needs {n} numbers, and this has {has}',
+          {
+            n: dim,
+            has: comps.length,
+          },
+        ),
+      );
     const f = [...new Set(comps.flatMap(free))],
       axes = dim === 3 ? ['x', 'y', 'z'] : ['x', 'y'];
     name = name.replace(/\(.*/, '');
@@ -440,13 +450,13 @@ const Tex = (() => {
         dom: { u: [0, TURN()], v: [0, TURN()] },
         vars: f.filter((c) => !'uv'.includes(c)),
       };
-    if (f.some((c) => axes.includes(c))) throw Error('A point can’t use x or y. For a vector field, write ⟨-y, x⟩');
+    if (f.some((c) => axes.includes(c))) throw Error(tr('A point can’t use x or y. For a vector field, write ⟨-y, x⟩'));
     return shape === 'point'
       ? { type: 'dots', pts: [comps], name, kind: 'Point', vars: f }
       : { type: 'vector', comps, name, kind: 'Vector', vars: f };
   }
   function points(list, name, dim) {
-    if (list.some((p) => p.length !== dim)) throw Error(`Each point here needs ${dim} numbers`);
+    if (list.some((p) => p.length !== dim)) throw Error(tr('Each point here needs {dim} numbers', { dim }));
     return { type: 'dots', pts: list, name, kind: 'Points', vars: [...new Set(list.flat().flatMap(free))] };
   }
   function equation(lhs, body, dim) {
@@ -455,13 +465,13 @@ const Tex = (() => {
       less = (...c) => f.filter((x) => !c.includes(x));
     const seqn = /^([A-Za-z])_\(?([a-z])\)?$/.exec(lhs);
     if (seqn) {
-      if (dim === 3) throw Error('Sequences can be drawn in a 2D model');
+      if (dim === 3) throw Error(tr('Sequences can be drawn in a 2D model'));
       return { type: 'points', expr: body, var: seqn[2], from: 0, to: 12, as: 'dots', kind: 'Sequence', vars: less(seqn[2]) };
     }
-    if (/_/.test(lhs + body)) throw Error('Only numbers can be used as a subscript here');
+    if (/_/.test(lhs + body)) throw Error(tr('Only numbers can be used as a subscript here'));
     const fn = /^[A-Za-z][₀-₉]*\(([^()]*)\)$/.exec(lhs),
       args = fn ? fn[1].split(',').map((x) => x.trim()) : [];
-    if (fn && !args.every((a) => /^[a-zθφ]$/.test(a))) throw Error('Write the left side like f(x)');
+    if (fn && !args.every((a) => /^[a-zθφ]$/.test(a))) throw Error(tr('Write the left side like f(x)'));
     if (/^[A-Za-zα-ω][₀-₉]*$/.test(lhs) && !f.length && !['x', 'y', 'r', 'θ', ...(dim === 3 ? ['z', 'ρ', 'φ'] : [])].includes(lhs))
       return { type: 'assign', key: lhs, expr: body, vars: [], kind: 'Value' };
     if (dim === 2) {
@@ -479,11 +489,11 @@ const Tex = (() => {
       if ((lhs === 'y' && !has('y') && !has('θ') && !has('r')) || (fn && args.length === 1))
         return { type: 'curve', expr: fn && args[0] !== 'x' ? swap(body, args[0], 'x') : body, kind: 'Equation', vars: less('x', ...args) };
       if (!lhs) {
-        if (has('y')) throw Error('Add an equals sign, as in x^2 + y^2 = 4');
+        if (has('y')) throw Error(tr('Add an equals sign, as in x^2 + y^2 = 4'));
         return { type: 'curve', expr: body, kind: 'Equation', vars: less('x') };
       }
       const all = [...new Set([...f, ...free(lhs)])];
-      if (!all.some((c) => ['x', 'y', 'r', 'θ'].includes(c))) throw Error('This has no x, y, r or θ to draw');
+      if (!all.some((c) => ['x', 'y', 'r', 'θ'].includes(c))) throw Error(tr('This has no x, y, r or θ to draw'));
       return {
         type: 'implicit',
         expr: angles(`(${lhs})-(${body})`, 2),
@@ -529,9 +539,9 @@ const Tex = (() => {
       return { type: 'surface', expr: angles(body, 3), axis: 2, kind: 'Surface', vars: less('x', 'y', 'r', 'θ') };
     if (lhs === 'y' && only('x', 'z')) return { type: 'surface', expr: body, axis: 1, kind: 'Surface', vars: less('x', 'z') };
     if (lhs === 'x' && only('y', 'z')) return { type: 'surface', expr: body, axis: 0, kind: 'Surface', vars: less('y', 'z') };
-    if (!lhs) throw Error('Add an equals sign, as in x^2 + y^2 + z^2 = 9');
+    if (!lhs) throw Error(tr('Add an equals sign, as in x^2 + y^2 + z^2 = 9'));
     const all = [...new Set([...f, ...free(lhs)])];
-    if (!all.some((c) => S.includes(c))) throw Error('This has no x, y or z to draw');
+    if (!all.some((c) => S.includes(c))) throw Error(tr('This has no x, y or z to draw'));
     return { type: 'implicit3', expr: angles(`(${lhs})-(${body})`, 3), kind: 'Surface', vars: all.filter((c) => !S.includes(c)) };
   }
   const swap = (s, a, b) =>

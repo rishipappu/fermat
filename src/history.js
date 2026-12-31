@@ -2,6 +2,7 @@
    Anything long in a lab is put in parts once, under a hash of what it says, and { "$part": hash } stands in its place. So a version
    costs only what changed in it. The file can come from anyone, so read() trusts none of it. */
 const { createHash, randomBytes } = require('node:crypto');
+const { tr } = require('./i18n');
 
 const LONG = 300;
 const MOST = 200;
@@ -72,10 +73,10 @@ function look(x, parts) {
 function unpack(x, parts, left = { size: MOST_OPEN }) {
   const key = partOf(x);
   if (key) {
-    if (!Object.hasOwn(parts, key)) throw new Error('A part of this version is missing.');
+    if (!Object.hasOwn(parts, key)) throw new Error(tr('A part of this version is missing.'));
     x = parts[key];
     left.size -= JSON.stringify(x).length;
-    if (left.size < 0) throw new Error('This version is too large.');
+    if (left.size < 0) throw new Error(tr('This version is too large.'));
   }
   if (Array.isArray(x)) return x.map((y) => unpack(y, parts, left));
   return isObject(x) ? Object.fromEntries(Object.entries(x).map(([k, y]) => [k, unpack(y, parts, left)])) : x;
@@ -143,7 +144,7 @@ const filesOf = ({ versions }) => [...new Set(versions.flatMap((v) => v.files))]
 
 const open = ({ versions, parts }, id) => {
   const version = versions.find((v) => v.id === id);
-  if (!version) throw new Error('That version is not in the lab any more.');
+  if (!version) throw new Error(tr('That version is not in the lab any more.'));
   return unpack(version.lab, parts);
 };
 

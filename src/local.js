@@ -7,6 +7,7 @@ const path = require('node:path');
 const { promisify } = require('node:util');
 const { arrived, download, problem } = require('./download');
 const { Engine, CONTEXT } = require('./engine');
+const { tr } = require('./i18n');
 
 /* a little space to spare, so a full disk does not stop everything else on the computer */
 const SPARE = 1e9;
@@ -185,7 +186,7 @@ class Local {
   async converse({ model, messages, images, tools, effort, onText, onBusy, runTool, signal }) {
     const beat = setInterval(onBusy, 15_000);
     try {
-      onBusy('Getting ready…');
+      onBusy(tr('Getting ready…'));
       const { url, key } = await this.engine.start({
         command: this.program(),
         model: path.join(this.folder, model, 'model.gguf'),
@@ -305,11 +306,11 @@ async function collect(reply, onText, onBusy) {
       if (event.timings?.predicted_per_second && event.timings.predicted_n > 20) speed = event.timings.predicted_per_second;
       const read = event.prompt_progress;
       const choice = event.choices?.[0];
-      if (read && !text) onBusy(`Reading… ${Math.floor((100 * read.processed) / read.total)}%`);
+      if (read && !text) onBusy(tr('Reading… {n}%', { n: Math.floor((100 * read.processed) / read.total) }));
       if (!choice) continue;
       const { delta = {} } = choice;
       reason = choice.finish_reason || reason;
-      if (delta.reasoning_content && !text) onBusy('Thinking…');
+      if (delta.reasoning_content && !text) onBusy(tr('Thinking…'));
       for (const part of delta.tool_calls || []) {
         const call = (calls[part.index] ??= { id: '', name: '', json: '' });
         call.id ||= part.id || '';

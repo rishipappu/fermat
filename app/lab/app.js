@@ -5,7 +5,7 @@ let dirty = false,
 let full = false;
 function writeLab() {
   const ok = Labs.put(lab);
-  if (!ok && !full) toast('This lab could not be saved. Check that your computer has free space.');
+  if (!ok && !full) toast(tr('This lab could not be saved. Check that your computer has free space.'));
   full = !ok;
   return ok;
 }
@@ -28,39 +28,39 @@ const App = (() => {
   const I = (d) => `<svg viewBox="0 0 24 24">${d}</svg>`;
   const TOOLS = {
     '2d': {
-      name: '2D model',
-      act: 'Build a 2D model',
-      tip: 'Curves, points, vectors and fields',
+      name: tr('2D model'),
+      act: tr('Build a 2D model'),
+      tip: tr('Curves, points, vectors and fields'),
       pic: '<path d="M8 6v42M4 44h64"/><path class="a" d="M10 40c8-34 18-34 26-12s14 14 24-20"/><circle class="b" cx="36" cy="28" r="3"/>',
     },
     '3d': {
-      name: '3D model',
-      act: 'Build a 3D model',
-      tip: 'Surfaces, solids and space curves',
+      name: tr('3D model'),
+      act: tr('Build a 3D model'),
+      tip: tr('Surfaces, solids and space curves'),
       pic: '<path d="M8 38l28 12 28-12-28-10z"/><path class="a" d="M12 32c8-22 16-22 24-8s16 8 24-10M12 32c10 4 16 8 24 12 8-4 16-8 24-30M36 24v20M23 17c5 8 9 14 13 27"/>',
     },
     cases: {
-      name: 'Small cases',
-      act: 'Try small cases',
-      tip: 'Work out values and look for a pattern',
+      name: tr('Small cases'),
+      act: tr('Try small cases'),
+      tip: tr('Work out values and look for a pattern'),
       pic: '<path d="M10 7h52v40H10zM10 20h52M10 33.500h52"/><path class="a" d="M27 7v40M44 7v40"/><path class="b" d="M46 35.500h14v9.500H46z"/>',
     },
     concept: {
-      name: 'Concept',
-      act: 'Visualize a concept',
-      tip: 'Describe an idea and see it as a picture',
+      name: tr('Concept'),
+      act: tr('Visualize a concept'),
+      tip: tr('Describe an idea and see it as a picture'),
       pic: '<path d="M4 30h22M9 24h12M7 36h14"/><path class="a" d="M30 30h8M35 26.500l3.500 3.500-3.500 3.500"/><circle cx="55" cy="28" r="13"/><path class="b" d="M42 28c6-6 20-6 26 0M55 15c-6 6-6 20 0 26"/>',
     },
     plan: {
-      name: 'Plan',
-      act: 'Plan a solution',
-      tip: 'A whiteboard for drawings, diagrams, equations and lists',
+      name: tr('Plan'),
+      act: tr('Plan a solution'),
+      tip: tr('A whiteboard for drawings, diagrams, equations and lists'),
       pic: '<rect x="5" y="5" width="62" height="44" rx="3"/><path class="a" d="M12 36c5-12 10-14 13-7s6 8 11-5"/><rect class="b" x="43" y="12" width="16" height="11" rx="2"/><path d="M51 23v9M47.500 29l3.500 4 3.500-4M12 14l2 2 4-5M23 14h12"/>',
     },
     proof: {
-      name: 'Proof',
-      act: 'Write a proof',
-      tip: 'A LaTeX editor with a preview and export',
+      name: tr('Proof'),
+      act: tr('Write a proof'),
+      tip: tr('A LaTeX editor with a preview and export'),
       pic: '<path d="M16 4h40v46H16z"/><path class="a" d="M23 14h18M23 22h26M23 30h22"/><path class="b" d="M42 37h8v8h-8z"/>',
     },
   };
@@ -130,9 +130,9 @@ const App = (() => {
         doc: { kind: 'text', name: 'Homework 3', text: HOMEWORK.source, sample: true },
       }),
       mk({
-        folder: 'Examples',
-        title: 'Curves and a vector field',
-        desc: 'A rose, a circle and the field that turns around the origin.',
+        folder: tr('Examples'),
+        title: tr('Curves and a vector field'),
+        desc: tr('A rose, a circle and the field that turns around the origin.'),
         updated: now - 1,
         cur: 0,
         items: [
@@ -142,7 +142,7 @@ const App = (() => {
             at: 0,
             models: [
               {
-                name: 'Rose',
+                name: tr('Rose'),
                 view: '2d',
                 vars: { a: { v: 4, min: 0, max: 6, step: 0.1 }, k: { v: 3, min: 1, max: 9, step: 1 } },
                 axes: { equal: true },
@@ -154,9 +154,9 @@ const App = (() => {
         ],
       }),
       mk({
-        folder: 'Examples',
-        title: 'Surfaces',
-        desc: 'A saddle crossed by a sphere, with a slider for the bend.',
+        folder: tr('Examples'),
+        title: tr('Surfaces'),
+        desc: tr('A saddle crossed by a sphere, with a slider for the bend.'),
         updated: now - 2,
         cur: 0,
         items: [
@@ -166,7 +166,7 @@ const App = (() => {
             at: 0,
             models: [
               {
-                name: 'Saddle',
+                name: tr('Saddle'),
                 view: '3d',
                 vars: { a: { v: 0.5, min: -1, max: 1, step: 0.05 } },
                 axes: {},
@@ -248,14 +248,14 @@ const App = (() => {
   }
   $('new').onclick = () => make();
   const fields = (l, tip) =>
-    `<label for="lt0">Title</label><input id="lt0" name="title" maxlength="80" autocomplete="off" value="${esc(l.title || '')}"><label for="ld0">Description</label><textarea id="ld0" name="desc" rows="3" maxlength="300">${esc(l.desc || '')}</textarea>${tip ? `<p class="tip">${tip}</p>` : ''}`;
+    `<label for="lt0">${tr('Title')}</label><input id="lt0" name="title" maxlength="80" autocomplete="off" value="${esc(l.title || '')}"><label for="ld0">${tr('Description')}</label><textarea id="ld0" name="desc" rows="3" maxlength="300">${esc(l.desc || '')}</textarea>${tip ? `<p class="tip">${tip}</p>` : ''}`;
   const details = (l, title, ok, tip) =>
     ask$({
       title,
       body: fields(l, tip),
       focus: 'lt0',
       buttons: [
-        ['no', 'Cancel'],
+        ['no', tr('Cancel')],
         ['ok', ok, 'pri'],
       ],
     });
@@ -263,14 +263,14 @@ const App = (() => {
   async function make(given) {
     let f = null;
     const p = ask$({
-      title: 'New lab',
+      title: tr('New lab'),
       focus: 'lt0',
       body:
         fields({}) +
-        `<label for="dz0">Document</label><button type="button" id="dz0"><b>Drag and drop or choose a file</b><span>PDF, Markdown, LaTeX or text</span></button>${Shelf.picker(Shelf.only)}<p class="tip">You can leave all of these blank.</p>`,
+        `<label for="dz0">${tr('Document')}</label><button type="button" id="dz0"><b>${tr('Drag and drop or choose a file')}</b><span>${tr('PDF, Markdown, LaTeX or text')}</span></button>${Shelf.picker(Shelf.only)}<p class="tip">${tr('You can leave all of these blank.')}</p>`,
       buttons: [
-        ['no', 'Cancel'],
-        ['ok', 'Open lab', 'pri'],
+        ['no', tr('Cancel')],
+        ['ok', tr('Open lab'), 'pri'],
       ],
     });
     Shelf.wire();
@@ -278,7 +278,7 @@ const App = (() => {
       set = (x) => {
         if (!x) return;
         f = x;
-        z.innerHTML = `<b>${esc(x.name)}</b><span>Click to choose another file</span>`;
+        z.innerHTML = `<b>${esc(x.name)}</b><span>${tr('Click to choose another file')}</span>`;
       };
     set(given);
     z.onclick = () => Doc.choose(set);
@@ -377,23 +377,35 @@ const App = (() => {
     for (const b of $('swap').querySelectorAll('button')) b.setAttribute('aria-pressed', b.dataset.m === menuNow);
     $('labbar').hidden = $('back').hidden = $('rl').hidden = $('bt').hidden = !on;
     const from = lab && placeOf();
-    $('torb').title = from ? `Back to ${from.book}, page ${from.label}` : 'Go to the Reader. This lab stays open';
+    $('torb').title = from
+      ? tr('Back to {book}, page {n}', { book: from.book, n: from.label })
+      : tr('Go to the Reader. This lab stays open');
     $('new').hidden = $('openf').hidden = on || menuNow !== 'labs';
     $('addbook').hidden = on || menuNow !== 'books';
-    $('bn').textContent = lab ? lab.title || 'Untitled lab' : '';
+    $('bn').textContent = lab ? lab.title || tr('Untitled lab') : '';
     $('bd').textContent = lab ? lab.desc || '' : '';
     $('save').classList.toggle('un', !!lab && (dirty || !lab.saved));
     $('save').title = $('save').ariaLabel =
-      dirty || !lab?.saved ? `Save (${keyName('save')}). This lab has changes that are not saved yet` : `Save (${keyName('save')})`;
-    $('ls').textContent = !lab ? '' : full ? 'Not saved' : lab.savedAt ? `Last saved ${clock(lab.savedAt)}` : 'Not saved yet';
+      dirty || !lab?.saved
+        ? tr('Save ({key}). This lab has changes that are not saved yet', { key: keyName('save') })
+        : tr('Save ({key})', { key: keyName('save') });
+    $('ls').textContent = !lab
+      ? ''
+      : full
+        ? tr('Not saved')
+        : lab.savedAt
+          ? tr('Last saved {x}', { x: clock(lab.savedAt) })
+          : tr('Not saved yet');
     if (lab?.savedAt) $('ls').dateTime = new Date(lab.savedAt).toISOString();
     Proof.renamed();
     where();
   }
   const clock = (t) => {
     const d = new Date(t),
-      h = d.toLocaleTimeString([], { hour: 'numeric', minute: '2-digit' });
-    return d.toDateString() === new Date().toDateString() ? h : `${d.toLocaleDateString([], { month: 'short', day: 'numeric' })}, ${h}`;
+      h = d.toLocaleTimeString(LANGUAGE, { hour: 'numeric', minute: '2-digit' });
+    return d.toDateString() === new Date().toDateString()
+      ? h
+      : `${d.toLocaleDateString(LANGUAGE, { month: 'short', day: 'numeric' })}, ${h}`;
   };
   /* nothing in it yet, so there is nothing to lose */
   function empty(l = lab) {
@@ -432,13 +444,13 @@ const App = (() => {
     const gone = await Labs.drop(l.id);
     Figs.tidy(l);
     Figs.tidy(kept);
-    if (!gone) toast('The lab could not be deleted. It may be open in another program.');
+    if (!gone) toast(tr('The lab could not be deleted. It may be open in another program.'));
   }
   /* the Save button. It asks for a name when the lab has none */
   async function save() {
     if (!lab) return false;
     if (!lab.title) {
-      const r = await details(lab, 'Save this lab', 'Save', 'Leave these blank to have them written for you.');
+      const r = await details(lab, tr('Save this lab'), tr('Save'), tr('Leave these blank to have them written for you.'));
       if (r.did !== 'ok') return false;
       name(r);
     }
@@ -462,20 +474,22 @@ const App = (() => {
       lab.doc?.name ||
       (i?.prob && `${TOOLS[i.tool].name}, ${i.prob}`) ||
       (m &&
-        (m.name !== 'Blank' ? m.name : `${m.view === '3d' ? '3D' : '2D'} model of ${(first && Tex.plain?.(first)) || 'expressions'}`)) ||
+        (m.name !== 'Blank'
+          ? m.name
+          : tr(m.view === '3d' ? '3D model' : '2D model') + (first && Tex.plain?.(first) ? `: ${Tex.plain(first)}` : ''))) ||
       (i && TOOLS[i.tool].name) ||
-      'Untitled lab'
+      tr('Untitled lab')
     ).slice(0, 60);
     const probs = [...new Set(lab.items.map((x) => x.prob).filter(Boolean))],
       things = [...new Set(lab.items.filter((x) => TOOLS[x.tool]).map((x) => TOOLS[x.tool].name))].join(', '),
       n = lab.doc && Doc.list.length;
     lab.desc ||=
       [
-        things && `${things}${probs.length ? ` for ${probs.slice(0, 3).join(' and ')}` : ''}.`,
-        n ? `A document with ${n} ${n === 1 ? 'problem' : 'problems'}.` : lab.doc ? 'A document.' : '',
+        things && `${things}${probs.length ? ` (${probs.slice(0, 3).join(', ')})` : ''}.`,
+        n ? tr.n('A document with {n} problem.', 'A document with {n} problems.', n) : lab.doc ? 'A document.' : '',
       ]
         .filter(Boolean)
-        .join(' ') || 'An empty lab.';
+        .join(' ') || tr('An empty lab.');
     filled = { id: lab.id, title: !was.title && lab.title, desc: !was.desc && lab.desc };
   }
   async function better(id) {
@@ -501,13 +515,13 @@ const App = (() => {
     if (empty()) await drop(lab);
     else if (!lab.title) {
       const r = await ask$({
-        title: 'Keep this lab?',
+        title: tr('Keep this lab?'),
         focus: 'lt0',
-        body: fields(lab, 'Leave these blank to have them written for you.'),
+        body: fields(lab, tr('Leave these blank to have them written for you.')),
         buttons: [
-          ['no', 'Keep working'],
+          ['no', tr('Keep working')],
           ['drop', 'Don’t keep'],
-          ['save', 'Keep', 'pri'],
+          ['save', tr('Keep'), 'pri'],
         ],
       });
       if (r.did === 'no') return;
@@ -515,11 +529,11 @@ const App = (() => {
       else if ((name(r), !keep())) return;
     } else if ((dirty || lab.saved) && !(dirty ? keep() : writeLab())) {
       const r = await ask$({
-        title: 'This lab could not be saved',
-        body: '<p>Check that your computer has free space. If you leave now, your last changes are lost.</p>',
+        title: tr('This lab could not be saved'),
+        body: `<p>${tr('Check that your computer has free space. If you leave now, your last changes are lost.')}</p>`,
         buttons: [
-          ['drop', 'Leave anyway'],
-          ['no', 'Keep working', 'pri'],
+          ['drop', tr('Leave anyway')],
+          ['no', tr('Keep working'), 'pri'],
         ],
       });
       if (r.did !== 'drop') return;
@@ -542,8 +556,11 @@ const App = (() => {
     const f = m.from,
       l = {
         id: uid(),
-        title: (m.caption || f.section || f.book).slice(0, 80),
-        desc: `${m.caption ? 'From' : 'A passage from'} ${f.book}, page ${f.label}.`.slice(0, 300),
+        title: ((m.caption && tr(m.caption)) || f.section || f.book).slice(0, 80),
+        desc: (m.caption
+          ? tr('From {book}, page {n}.', { book: f.book, n: f.label })
+          : tr('A passage from {book}, page {n}.', { book: f.book, n: f.label })
+        ).slice(0, 300),
         saved: true,
         savedAt: Date.now(),
         created: Date.now(),
@@ -577,8 +594,8 @@ const App = (() => {
     }
     l.doc = {
       kind: 'text',
-      name: `${f.book}, page ${f.label}`.slice(0, 120),
-      text: text || 'No text could be read here.',
+      name: tr('{book}, page {n}', { book: f.book, n: f.label }).slice(0, 120),
+      text: text || tr('No text could be read here.'),
       hl: [],
       thumb,
       from: { book: f.book, id: f.id, page: f.page, label: f.label, note: f.note, section: f.section },
@@ -614,7 +631,7 @@ const App = (() => {
       head();
     };
     if (lab?.id === id) return (at(), back());
-    if (!Labs.find(id)) return toast('That lab was deleted.');
+    if (!Labs.find(id)) return toast(tr('That lab was deleted.'));
     if (await settle()) (await enter(Labs.find(id)), at());
   }
 
@@ -624,41 +641,41 @@ const App = (() => {
         [...new Set(tools)]
           .map((t) => {
             const n = tools.filter((x) => x === t).length,
-              name = Object.hasOwn(TOOLS, t) ? TOOLS[t].name : 'Other tab';
-            return n > 1 ? `${name} (${n} tabs)` : name;
+              name = Object.hasOwn(TOOLS, t) ? TOOLS[t].name : tr('Other tab');
+            return n > 1 ? `${name} (${tr.n('{n} tab', '{n} tabs', n)})` : name;
           })
           .join(', '),
       l = [
-        v.doc && `Document ${v.doc}`,
-        v.added.length && `Added: ${some(v.added)}`,
-        v.changed.length && `Changed: ${some(v.changed)}`,
-        v.removed.length && `Closed: ${some(v.removed)}`,
-        v.messages > 0 && `${v.messages} new ${v.messages === 1 ? 'message' : 'messages'}`,
-        v.messages < 0 && 'Messages removed',
-        v.renamed && !isFirst && `Renamed to ${v.title || 'Untitled lab'}`,
+        v.doc && tr('Document {name}', { name: v.doc }),
+        v.added.length && tr('Added: {tabs}', { tabs: some(v.added) }),
+        v.changed.length && tr('Changed: {tabs}', { tabs: some(v.changed) }),
+        v.removed.length && tr('Closed: {tabs}', { tabs: some(v.removed) }),
+        v.messages > 0 && tr.n('{n} new message', '{n} new messages', v.messages),
+        v.messages < 0 && tr('Messages removed'),
+        v.renamed && !isFirst && tr('Renamed to {title}', { title: v.title || tr('Untitled lab') }),
       ].filter(Boolean);
-    return l.join('. ') || (isFirst ? 'The oldest version kept' : 'Small changes');
+    return l.join('. ') || (isFirst ? tr('The oldest version kept') : tr('Small changes'));
   }
   async function versions() {
     const L = lab;
     if (dirty && !empty() && !keep()) return;
     const all = L.saved ? await Fermat.labs.versions(L.id).catch(() => null) : [];
     if (L !== lab) return;
-    if (!all) return toast('The earlier versions could not be read.');
+    if (!all) return toast(tr('The earlier versions could not be read.'));
     const old = all.length > 1,
       r = await ask$({
-        title: 'Version history',
-        body: `<p class="tip">${old ? 'Going back to a version keeps the lab as it is now in this list. The versions are part of the lab’s file, so people you send it to can open them too, and see the names.' : 'There are no earlier versions yet. Fermat keeps one about every 10 minutes while you work.'}</p>${
+        title: tr('Version history'),
+        body: `<p class="tip">${old ? tr('Going back to a version keeps the lab as it is now in this list. The versions are part of the lab’s file, so people you send it to can open them too, and see the names.') : tr('There are no earlier versions yet. Fermat keeps one about every 10 minutes while you work.')}</p>${
           old
-            ? `<ul id="vers" tabindex="0" aria-label="Versions">${all
+            ? `<ul id="vers" tabindex="0" aria-label="${tr('Versions')}">${all
                 .map((v, i) => {
                   const t = clock(v.at);
-                  return `<li><span><b>${i ? esc(t) : 'Now'}</b>${v.name ? `<small class="who">By ${esc(v.name)}</small>` : ''}<small>${esc(changes(v, i === all.length - 1))}</small></span>${i ? `<button value="v:${esc(v.id)}" class="gh" aria-label="Restore the version from ${esc(t)}">Restore</button>` : ''}</li>`;
+                  return `<li><span><b>${i ? esc(t) : tr('Now')}</b>${v.name ? `<small class="who">${tr('By {name}', { name: esc(v.name) })}</small>` : ''}<small>${esc(changes(v, i === all.length - 1))}</small></span>${i ? `<button value="v:${esc(v.id)}" class="gh" aria-label="${tr('Restore the version from {t}', { t: esc(t) })}">${tr('Restore')}</button>` : ''}</li>`;
                 })
                 .join('')}</ul>`
             : ''
         }`,
-        buttons: [['no', 'Close', 'pri']],
+        buttons: [['no', tr('Close'), 'pri']],
       });
     if (r.did.startsWith('v:') && L === lab) await restore(r.did.slice(2));
     else $('hist').focus({ focusVisible: false });
@@ -672,13 +689,13 @@ const App = (() => {
       l = Flab.check(await Fermat.labs.version(L.id, version));
     } catch (e) {
       console.warn(e);
-      return toast('That version could not be opened.');
+      return toast(tr('That version could not be opened.'));
     }
     if (L !== lab || (dirty && !keep())) return;
     const now = Date.now();
     for (const k of ['place', 'folder', 'view']) L[k] === undefined ? delete l[k] : (l[k] = L[k]);
     Object.assign(l, { id: L.id, created: L.created, saved: true, savedAt: now, updated: now });
-    if (!Labs.put(l, true)) return toast('The version could not be restored. Check that your computer has free space.');
+    if (!Labs.put(l, true)) return toast(tr('The version could not be restored. Check that your computer has free space.'));
     Fermat.share.count('restore_version');
     for (const f of L.trash || []) if (f !== l.doc?.file) Files.del('doc:' + f);
     Figs.tidy(L, l);
@@ -689,13 +706,13 @@ const App = (() => {
     Proof.hide();
     await enter(l);
     const [, was] = await Fermat.labs.versions(l.id).catch(() => []);
-    if (lab?.id === l.id) toast('Restored the earlier version.', was && (() => lab?.id === l.id && restore(was.id)));
+    if (lab?.id === l.id) toast(tr('Restored the earlier version.'), was && (() => lab?.id === l.id && restore(was.id)));
   }
   $('hist').onclick = versions;
   $('back').onclick = leave;
   $('save').onclick = () => save();
   $('det').onclick = async () => {
-    const r = await details(lab, 'Edit lab', 'Done');
+    const r = await details(lab, tr('Edit lab'), tr('Done'));
     if (r.did !== 'ok' || (r.title === lab.title && r.desc === lab.desc)) return;
     Object.assign(lab, { title: r.title, desc: r.desc });
     touch();
@@ -755,9 +772,9 @@ const App = (() => {
 
   /* ---- the page of a new tab ---- */
   const EGS = {
-    '2d': 'Such as: the region between a parabola and a line, with a slider for the slope',
-    '3d': 'Such as: a cylinder cut by a tilted plane, with a slider for the angle',
-    concept: 'Such as: why the harmonic series diverges',
+    '2d': tr('Such as: the region between a parabola and a line, with a slider for the slope'),
+    '3d': tr('Such as: a cylinder cut by a tilted plane, with a slider for the angle'),
+    concept: tr('Such as: why the harmonic series diverges'),
   };
   function page(i) {
     const el = $('m-new'),
@@ -765,17 +782,17 @@ const App = (() => {
       g = t && TOOLS[t];
     el.className = 'pane ' + (t ? 'step' : '');
     if (!t)
-      return void (el.innerHTML = `<section><h2>Open something new</h2><div class="tiles">${Object.entries(TOOLS)
+      return void (el.innerHTML = `<section><h2>${tr('Open something new')}</h2><div class="tiles">${Object.entries(TOOLS)
         .map(
           ([k, x]) =>
             `<button data-t="${k}"><svg viewBox="0 0 72 54" aria-hidden="true">${x.pic}</svg><span><b>${x.act}</b>${x.tip}</span></button>`,
         )
         .join('')}</div></section>`);
     const has = Doc.list.length;
-    el.innerHTML = `<section><button class="lk" data-back>${I('<path d="M15 5l-7 7 7 7"/>')}All options</button><h2>${g.act}</h2><div class="two ${t === 'concept' ? 'one' : ''}">
-      <form id="ds0"><h3>${t === 'concept' ? 'Describe a concept' : 'Describe a model or pick a problem'}</h3><label class="sr" for="dt0">Description</label><textarea id="dt0" rows="4" maxlength="1200" placeholder="${esc(EGS[t])}">${esc(i.say || '')}</textarea>
-        ${has ? `<span class="lb" id="dpl">Problem</span><button type="button" id="dp0" aria-haspopup="dialog" aria-labelledby="dpl dp0"></button>` : ''}<p class="tip" id="dh0"></p><button class="pri">${t === 'concept' ? 'Visualize it' : 'Build the model'}</button></form>
-      ${t === 'concept' ? '' : `<button data-graph class="opt"><canvas aria-hidden="true"></canvas><h3>Open a graph</h3><span>${t === '3d' ? 'Type equations and see them in space.' : 'Type equations and see them on the Cartesian plane.'}</span></button>`}</div></section>`;
+    el.innerHTML = `<section><button class="lk" data-back>${tr('{x}All options', { x: I('<path d="M15 5l-7 7 7 7"/>') })}</button><h2>${g.act}</h2><div class="two ${t === 'concept' ? 'one' : ''}">
+      <form id="ds0"><h3>${t === 'concept' ? tr('Describe a concept') : tr('Describe a model or pick a problem')}</h3><label class="sr" for="dt0">${tr('Description')}</label><textarea id="dt0" rows="4" maxlength="1200" placeholder="${esc(EGS[t])}">${esc(i.say || '')}</textarea>
+        ${has ? `<span class="lb" id="dpl">${tr('Problem')}</span><button type="button" id="dp0" aria-haspopup="dialog" aria-labelledby="dpl dp0"></button>` : ''}<p class="tip" id="dh0"></p><button class="pri">${t === 'concept' ? tr('Visualize it') : tr('Build the model')}</button></form>
+      ${t === 'concept' ? '' : `<button data-graph class="opt"><canvas aria-hidden="true"></canvas><h3>${tr('Open a graph')}</h3><span>${t === '3d' ? tr('Type equations and see them in space.') : tr('Type equations and see them on the Cartesian plane.')}</span></button>`}</div></section>`;
     startP = problem(i);
     hint();
     if (t !== 'concept') {
@@ -805,10 +822,11 @@ const App = (() => {
   function hint() {
     const p = chosen(),
       h = $('dh0');
-    if ($('dp0')) $('dp0').textContent = p ? Doc.label(p) : 'No problem';
+    if ($('dp0')) $('dp0').textContent = p ? Doc.label(p) : tr('No problem');
     if (h)
       h.textContent = p
-        ? `The tab is assigned to ${Doc.label(p)}.${$('dt0').value.trim() ? '' : ' Without a description, the model shows its main idea.'}`
+        ? tr('The tab is assigned to {problem}.', { problem: Doc.label(p) }) +
+          ($('dt0').value.trim() ? '' : ` ${tr('Without a description, the model shows its main idea.')}`)
         : '';
   }
   $('m-new').addEventListener('input', (e) => {
@@ -824,15 +842,10 @@ const App = (() => {
       i = item();
     if (!b) return;
     if (b.id === 'dp0')
-      return Pick.open(
-        b,
-        startP,
-        (p) => {
-          startP = p;
-          hint();
-        },
-        'Choose',
-      );
+      return Pick.open(b, startP, (p) => {
+        startP = p;
+        hint();
+      });
     if ('back' in b.dataset) return ((i.tool = 'new'), delete i.start, go(i));
     if ('graph' in b.dataset) return (become(i, i.tool), touch(), go(i), Model.start());
     const t = b.dataset.t;
@@ -851,10 +864,10 @@ const App = (() => {
       p = chosen();
     if (!say && !p)
       return (
-        toast(Doc.list.length && t !== 'concept' ? 'Describe the model, or pick a problem.' : 'Describe what you want to see.'),
+        toast(Doc.list.length && t !== 'concept' ? tr('Describe the model, or pick a problem.') : tr('Describe what you want to see.')),
         $('dt0').focus()
       );
-    if (Chat.busy) return toast('Fermat is still answering. Try again in a moment.');
+    if (Chat.busy) return toast(tr('Fermat is still answering. Try again in a moment.'));
     if (p) ((i.p = { ...p, doc: lab.doc.name }), (i.prob = Doc.label(p)));
     /* the problems of the sample homework have pictures that are ready */
     const s = !say && sampleOf(i),
@@ -880,7 +893,7 @@ const App = (() => {
         ' Then say in one or two sentences what to look at. Do not solve any problem.';
     build(
       i,
-      say || `Show the idea of ${i.prob}.`,
+      say || tr('Show the idea of {problem}.', { problem: i.prob }),
       say
         ? `Draw this with show_model, ${end}\n${say}`
         : `Draw the main idea of the problem that this tab is assigned to with show_model, ${end}`,
@@ -889,25 +902,25 @@ const App = (() => {
   /* asks for a picture. If that fails, the empty graph stays usable */
   async function build(i, text, say, quote = '') {
     const L = lab;
-    if (Chat.busy) return toast('Fermat is still answering. Try again in a moment.');
-    note('Building…', '', true);
+    if (Chat.busy) return toast(tr('Fermat is still answering. Try again in a moment.'));
+    note(tr('Building…'), '', true);
     const count = i.models?.filter((m) => m.name !== 'Blank').length || 0,
       ok = await Chat.ask(text, { say, quote });
     if (L !== lab || item() !== i) return;
     note('');
     if (i.models.filter((m) => m.name !== 'Blank').length <= count)
       note(
-        'No model was built',
+        tr('No model was built'),
         ok
-          ? 'Fermat answered instead. Press Ask to read it, or type an equation in the list.'
-          : `${lab.chat.at(-1)?.err || 'Fermat could not answer.'} You can also type equations in the list.`,
+          ? tr('Fermat answered instead. Press Ask to read it, or type an equation in the list.')
+          : `${lab.chat.at(-1)?.err || tr('Fermat could not answer.')} ${tr('You can also type equations in the list.')}`,
       );
   }
   function note(head, text = '', busy) {
     $('wait').hidden = !head;
     $('wait').className = busy ? 'busy' : '';
     $('wait').innerHTML = head
-      ? `<b>${esc(head)}</b>${text ? `<p>${esc(text)}</p>` : ''}${busy ? '<button class="gh">Stop</button>' : '<button class="gh">OK</button>'}`
+      ? `<b>${esc(head)}</b>${text ? `<p>${esc(text)}</p>` : ''}${busy ? `<button class="gh">${tr('Stop')}</button>` : `<button class="gh">${tr('OK')}</button>`}`
       : '';
   }
   $('wait').onclick = (e) => {
@@ -915,14 +928,14 @@ const App = (() => {
   };
   /* a passage or an idea, drawn in a tab of its own */
   function visualize(q) {
-    if (Chat.busy) return toast('Fermat is still answering. Try again in a moment.');
+    if (Chat.busy) return toast(tr('Fermat is still answering. Try again in a moment.'));
     const i = become(spare(), 'concept');
     touch();
     go(i);
     reveal('work');
     build(
       i,
-      'Visualize this.',
+      tr('Visualize this.'),
       'Draw the passage I selected with show_model, as an interactive picture with sliders where they help. Then say in one or two sentences what to look at.',
       q,
     );
@@ -971,19 +984,19 @@ const App = (() => {
     Chat.draw();
     draftLab();
   }
-  const called = (i) => i.name || TOOLS[i.tool]?.name || 'New tab';
+  const called = (i) => i.name || TOOLS[i.tool]?.name || tr('New tab');
   function tabs() {
     const i = item(),
       can = Doc.list.length > 0 || i.prob;
     $('tl').innerHTML = lab.items
       .map(
         (x, k) =>
-          `<div class="tab ${k === lab.cur ? 'on' : ''}"><div class="in"><button data-k="${k}" aria-current="${k === lab.cur}" title="${esc(x.prob ? `${called(x)}, ${x.prob}` : called(x))}. Double-click to rename">${TOOLS[x.tool] && !x.start ? `<svg viewBox="0 0 72 54" aria-hidden="true">${TOOLS[x.tool].pic}</svg>` : ''}<span>${esc(called(x))}</span>${x.prob ? `<small>${esc(label(x))}</small>` : ''}</button><button class="cx" data-x="${k}" aria-label="Close ${esc(called(x))} ${esc(x.prob || '')}" title="Close (${keyName('close-tab')})">${CROSS}</button></div></div>`,
+          `<div class="tab ${k === lab.cur ? 'on' : ''}"><div class="in"><button data-k="${k}" aria-current="${k === lab.cur}" title="${tr('{name}. Double-click to rename', { name: esc(x.prob ? `${called(x)}, ${x.prob}` : called(x)) })}">${TOOLS[x.tool] && !x.start ? `<svg viewBox="0 0 72 54" aria-hidden="true">${TOOLS[x.tool].pic}</svg>` : ''}<span>${esc(called(x))}</span>${x.prob ? `<small>${esc(label(x))}</small>` : ''}</button><button class="cx" data-x="${k}" aria-label="${tr('Close {name}', { name: esc([called(x), x.prob].filter(Boolean).join(' ')) })}" title="${tr('Close ({key})', { key: keyName('close-tab') })}">${CROSS}</button></div></div>`,
       )
       .join('');
     $('asg').hidden = !can || i.tool === 'new' || !!i.start;
-    $('asg').firstElementChild.textContent = i.prob || 'Assign a problem';
-    $('asg').title = i.prob ? 'This tab belongs to this problem. Press to change it' : 'Assign this tab to a problem';
+    $('asg').firstElementChild.textContent = i.prob || tr('Assign a problem');
+    $('asg').title = i.prob ? tr('This tab belongs to this problem. Press to change it') : tr('Assign this tab to a problem');
     $('asg').classList.toggle('set', !!i.prob);
     $('tl').querySelector('.on')?.scrollIntoView({ block: 'nearest', inline: 'nearest' });
   }
@@ -1021,11 +1034,11 @@ const App = (() => {
     if (!was) return;
     touch();
     closed.push([gone, k]);
-    toast(`Closed ${called(gone)}`, () => lab === L && reopen(gone));
+    toast(tr('Closed {x}', { x: called(gone) }), () => lab === L && reopen(gone));
   }
   function reopen(it = closed.at(-1)?.[0]) {
     const at = closed.findIndex(([x]) => x === it);
-    if (at < 0) return toast('There is no closed tab to open again.');
+    if (at < 0) return toast(tr('There is no closed tab to open again.'));
     const [[gone, k]] = closed.splice(at, 1);
     if (lab.items.length === 1 && lab.items[0].tool === 'new') lab.items = [];
     const to = Math.min(k, lab.items.length);
@@ -1068,7 +1081,7 @@ const App = (() => {
         value: called(i),
         maxLength: 40,
         className: 'ren',
-        ariaLabel: 'Name of this tab',
+        ariaLabel: tr('Name of this tab'),
       }),
       end = (ok) => {
         if (!f.isConnected) return;
@@ -1096,7 +1109,7 @@ const App = (() => {
   /* ---- assigning a problem ---- */
   $('asg').onclick = () => {
     const i = item();
-    Pick.open($('asg'), i.p, (p) => assign(i, p), 'Assign');
+    Pick.open($('asg'), i.p, (p) => assign(i, p), true);
   };
   Doc.onselect = () => {
     if (!lab) return;
@@ -1117,7 +1130,7 @@ const App = (() => {
     const p = Cases.plot(i),
       m = {
         ...Model.blank('2d'),
-        name: 'Small cases',
+        name: tr('Small cases'),
         axes: {},
         range: p.range,
         vars: p.vars,
@@ -1133,7 +1146,7 @@ const App = (() => {
     const old = lab.items.find((x) => x.tool === 'proof' && i.p && same(x.p, i.p)),
       p = old || open('proof', i.p, lab.cur + 1);
     go(p);
-    Proof.set(`${p.proof.trim() ? p.proof.trimEnd() + '\n\n' : ''}${TexDoc.fromMd(text)}`, old ? 'Added the lists to your proof' : '');
+    Proof.set(`${p.proof.trim() ? p.proof.trimEnd() + '\n\n' : ''}${TexDoc.fromMd(text)}`, old ? tr('Added the lists to your proof') : '');
     touch();
   }
 
@@ -1214,8 +1227,8 @@ const App = (() => {
     };
   /* what the buttons say about their keys, which the reader can change */
   const names = () => {
-    $('add').title = `New tab (${keyName('new-tab')})`;
-    $('ask').title = `Ask Fermat (${keyName('ask')})`;
+    $('add').title = tr('New tab ({key})', { key: keyName('new-tab') });
+    $('ask').title = tr('Ask Fermat ({key})', { key: keyName('ask') });
     if (lab) (head(), tabs());
   };
   Prefs.onChange(names);
@@ -1240,18 +1253,18 @@ const App = (() => {
   addEventListener('focus', () => Labs.refresh() && !lab && !reading && $('start').hidden && Shelf.draw());
 
   /* the two folders, in the settings */
-  const EMPTIED = 'Fermat itself is installed in that folder, and it is emptied when Fermat is updated or removed. Choose another one.';
+  const EMPTIED = tr('Fermat itself is installed in that folder, and it is emptied when Fermat is updated or removed. Choose another one.');
   const drawRoot = (why = '') => {
     $('kept').querySelector('span').textContent = Labs.root;
     $('keptn').textContent = why || Labs.problem;
   };
-  $('plo').onclick = async () => (await Fermat.labs.openRoot()) && drawRoot('That folder could not be opened.');
+  $('plo').onclick = async () => (await Fermat.labs.openRoot()) && drawRoot(tr('That folder could not be opened.'));
   $('plc').onclick = async () => {
     if (lab && dirty && !empty()) keep();
     const now = await Fermat.labs.pickRoot();
     if (!now) return;
     if (now.problem === 'program') return drawRoot(EMPTIED);
-    if (now.problem === 'books') return drawRoot('Your textbooks are kept in that folder. Choose another one for your labs.');
+    if (now.problem === 'books') return drawRoot(tr('Your textbooks are kept in that folder. Choose another one for your labs.'));
     Labs.refresh();
     drawRoot();
     /* a lab that was open stays in the folder it is in */
@@ -1263,13 +1276,13 @@ const App = (() => {
     $('bkeptn').textContent = why;
   };
   $('bplo').onclick = async () => {
-    if (await Fermat.library.openFolder('')) drawBooks('That folder could not be opened.');
+    if (await Fermat.library.openFolder('')) drawBooks(tr('That folder could not be opened.'));
   };
   $('bplc').onclick = async () => {
     const now = await Fermat.library.pickRoot();
     if (!now) return;
     if (now.unsafe) return drawBooks(EMPTIED);
-    if (now.taken) return drawBooks('Your labs are kept in that folder. Choose another one for your books.');
+    if (now.taken) return drawBooks(tr('Your labs are kept in that folder. Choose another one for your books.'));
     await Fermat.library.start();
     Link.say('books');
     drawBooks();
@@ -1284,7 +1297,7 @@ const App = (() => {
       if (good.length === 1) await openLab(good[0].id);
       else if (await settle()) home('labs');
     }
-    if (bad) toast(`${bad.name} could not be opened. ${bad.why}`);
+    if (bad) toast(tr('{name} could not be opened. {why}', bad));
   }
   const pick = async () => opened(await Fermat.labs.pick(Shelf.only));
   $('openf').onclick = pick;
@@ -1298,14 +1311,14 @@ const App = (() => {
     drawBooks();
     names();
     const opens = { reader: 'books', lab: 'labs' }[store.get('opens')] || Keep.get('menu');
-    /* the window was replaced, which the display setting does. Everything goes back to where it was */
+    /* the window was replaced or the page opened again, which the display and the language settings do. Everything goes back to where it was */
     const was = await Fermat.resume();
     if (was) {
       home(was.menu);
       const l = was.lab && Labs.find(was.lab);
       if (was.menu === 'labs' && l) await enter(l);
       if (was.menu === 'books' && was.book) Link.say('reopen');
-      if (was.settings) (await Settings.open('looks'), $('s-display').focus());
+      if (was.settings) (await Settings.open('looks'), $(was.settings).focus());
     } else if (opens) home(opens);
     else {
       $('start').hidden = false;
@@ -1340,10 +1353,17 @@ const App = (() => {
     begin,
     clearChats,
     swap,
-    /* for the window that takes the place of this one */
+    /* for the window or page that takes the place of this one. settings: the choice that was made there */
     resume() {
       if (lab && !empty()) keep();
-      return $('app').hidden ? null : { menu: menuNow, lab: lab?.id, book: reading && Link.full(), settings: $('settings').open };
+      return $('app').hidden
+        ? null
+        : {
+            menu: menuNow,
+            lab: lab?.id,
+            book: reading && Link.full(),
+            settings: $('settings').open && (document.activeElement.id || 'look'),
+          };
     },
     /* saves the open lab, before a backup is made or restored */
     keep: () => lab && dirty && !empty() && keep(),

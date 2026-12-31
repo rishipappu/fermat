@@ -5,6 +5,7 @@ const { Store, writeSafely } = require('./store');
 const { Labs } = require('./labs');
 const backup = require('./backup');
 const { KEYS, keysNow } = require('./keys');
+const { speak, spoken, tr } = require('./i18n');
 const { Practice } = require('./practice');
 const { Unreadable } = require('./zip');
 const { Library } = require('./library');
@@ -97,7 +98,9 @@ app.on('activate', () => {
 });
 /* the choices in the settings that the window and its menu follow */
 let keys = keysNow();
+const namedKeys = () => KEYS.map((k) => ({ ...k, name: tr(k.name) }));
 const textSize = () => Math.min(1.5, Math.max(0.8, Number(store.load().prefs?.text) || 1));
+const inLanguage = () => speak(store.load().prefs?.language);
 function prefer() {
   keys = keysNow(store.load().prefs?.keys);
   win?.webContents.setZoomFactor(textSize());
@@ -138,6 +141,7 @@ async function start() {
   const data = app.getPath('userData');
   store = new Store(path.join(data, 'library'));
   matchTheme();
+  inLanguage();
   const places = ['home', 'documents', 'desktop', 'downloads'].map((name) => app.getPath(name));
   library = new Library(path.join(data, 'textbooks.json'), {
     suggested: path.join(!app.isPackaged && process.env.FERMAT_DATA ? data : places[1], 'Fermat'),
@@ -246,6 +250,10 @@ function connect() {
     });
   const on = (channel, run) => ipcMain.on(channel, (event, ...args) => own(event) && run(...args));
 
+  /* the words of the chosen language, which every page asks for before anything else */
+  ipcMain.on('words', (event) => {
+    event.returnValue = own(event) ? spoken() : null;
+  });
   ipcMain.on('store:load', (event) => {
     event.returnValue = own(event) ? store.load() : {};
   });
@@ -254,11 +262,13 @@ function connect() {
     store.set(key, json);
     if (key === 'theme') matchTheme();
     if (key !== 'prefs') return;
+    const other = inLanguage();
     prefer();
+    if (other) return void reopen();
     tell('store:changed', { key, value: JSON.parse(json) }, event.senderFrame);
   });
   ipcMain.on('keys', (event) => {
-    event.returnValue = own(event) ? KEYS : [];
+    event.returnValue = own(event) ? namedKeys() : [];
   });
   handle('backup', () =>
     counted(
@@ -268,20 +278,21 @@ function connect() {
   );
   handle('restore', async () => {
     const [file] = await ask({
-      title: 'Choose a Fermat backup',
+      title: tr('Choose a Fermat backup'),
       defaultPath: app.getPath('documents'),
       properties: ['openFile'],
-      filters: [{ name: 'Fermat backup', extensions: ['fermat'] }],
+      filters: [{ name: tr('Fermat backup'), extensions: ['fermat'] }],
     });
     if (!file) return null;
     try {
       const done = backup.restore(file, { store, labs });
       matchTheme();
+      inLanguage();
       prefer();
       return done;
     } catch (error) {
       console.error(`Could not restore a backup: ${error.message}`);
-      return { why: error instanceof Unreadable ? error.message : 'The file could not be read.' };
+      return { why: error instanceof Unreadable ? error.message : tr('The file could not be read.') };
     }
   });
 
@@ -310,7 +321,7 @@ function connect() {
   });
   handle('labs:pick-root', async () => {
     const [folder] = await ask({
-      title: 'Choose where Fermat keeps your labs',
+      title: tr('Choose where Fermat keeps your labs'),
       defaultPath: labs.root || app.getPath('documents'),
       properties: ['openDirectory', 'createDirectory'],
     });
@@ -319,10 +330,10 @@ function connect() {
   handle('labs:pick', async (folder) =>
     bring(
       await ask({
-        title: 'Open a lab',
+        title: tr('Open a lab'),
         defaultPath: app.getPath('downloads'),
         properties: ['openFile', 'multiSelections'],
-        filters: [{ name: 'Fermat labs', extensions: ['flab'] }],
+        filters: [{ name: tr('Fermat labs'), extensions: ['flab'] }],
       }),
       folder,
     ),
@@ -380,7 +391,7 @@ function connect() {
   handle('library:setup', () => library.setup());
   handle('library:pick-root', async () => {
     const [folder] = await ask({
-      title: 'Choose where Fermat keeps your books',
+      title: tr('Choose where Fermat keeps your books'),
       defaultPath: library.root || app.getPath('documents'),
       properties: ['openDirectory', 'createDirectory'],
     });
@@ -388,14 +399,14 @@ function connect() {
   });
   handle('library:start', (options) => library.start(options));
   handle('library:pick-folder', async () =>
-    library.offer(await ask({ title: 'Add a folder of textbooks', properties: ['openDirectory'] })),
+    library.offer(await ask({ title: tr('Add a folder of textbooks'), properties: ['openDirectory'] })),
   );
   handle('library:pick-books', async () =>
     library.offer(
       await ask({
-        title: 'Add textbooks',
+        title: tr('Add textbooks'),
         properties: ['openFile', 'multiSelections'],
-        filters: [{ name: 'PDF textbooks', extensions: ['pdf'] }],
+        filters: [{ name: tr('PDF textbooks'), extensions: ['pdf'] }],
       }),
     ),
   );
@@ -464,7 +475,7 @@ async function saveAs(name, make) {
   if (!TYPE_NAMES[type]) throw new Error('Not allowed');
   const { canceled, filePath } = await dialog.showSaveDialog(win, {
     defaultPath: path.join(app.getPath('documents'), safe),
-    filters: [{ name: TYPE_NAMES[type], extensions: [type] }],
+    filters: [{ name: tr(TYPE_NAMES[type]), extensions: [type] }],
   });
   if (canceled || !filePath) return '';
   await fs.writeFile(filePath, await make());
@@ -499,7 +510,7 @@ async function learn(tour = false) {
   const { calm, dim, text } = prefs || {};
   const { role, subject } = reports.status();
   const you = { name: String(prefs?.name || ''), role, subject };
-  await practice.open(win, { look: { theme, colors, font, prefs: { calm, dim, text } }, keys: KEYS, gpu: await hasGPU, you, tour });
+  await practice.open(win, { look: { theme, colors, font, prefs: { calm, dim, text } }, keys: namedKeys(), gpu: await hasGPU, you, tour });
 }
 
 /* the buttons at the top right, for a window without a title bar */
@@ -520,11 +531,21 @@ function tellState() {
 
 let resume = null;
 let replacing = false;
+const remember = async () => {
+  resume = await win.webContents.executeJavaScript('App.resume()').catch(() => null);
+};
+/* the page reads its words when it loads, so for another language it loads again, with what was on the screen */
+async function reopen() {
+  const page = win;
+  if (!page || replacing) return;
+  await remember();
+  if (!page.isDestroyed()) page.webContents.reload();
+}
 async function replaceWindow() {
   if (replacing) return;
   replacing = true;
   const old = win;
-  resume = await old.webContents.executeJavaScript('App.resume()').catch(() => null);
+  await remember();
   practice.close();
   /* the page saves as it closes, and only then the next one reads */
   old.once('closed', () => createWindow());
@@ -598,82 +619,101 @@ function menu(place) {
   /* the page listens for these keys itself, so the menu only shows them */
   const shown = (label, name) => ({ ...command(label, name), registerAccelerator: false });
   const line = { type: 'separator' };
-  const settings = command('Settings…', 'settings');
+  const settings = command(tr('Settings…'), 'settings');
   const [start, books, book, menuOfLabs, lab] = PLACES.map((name) => name === place);
-  const document = lab ? ' the document' : '';
   return Menu.buildFromTemplate([
     ...(mac
       ? [
           {
             label: 'Fermat',
             submenu: [
-              { role: 'about' },
+              { role: 'about', label: tr('About Fermat') },
               line,
               ...(start ? [] : [settings, line]),
-              { role: 'hide' },
-              { role: 'unhide' },
+              { role: 'hide', label: tr('Hide Fermat') },
+              { role: 'unhide', label: tr('Show all') },
               line,
-              { role: 'quit' },
+              { role: 'quit', label: tr('Quit Fermat') },
             ],
           },
         ]
       : []),
     {
-      label: '&File',
+      label: tr('&File'),
       submenu: [
-        ...(books || book ? [command('Add a folder or textbook…', 'add')] : []),
-        ...(book ? [command('Back to the library', 'library')] : []),
-        ...(menuOfLabs || lab ? [command('New lab…', 'new-lab'), command('Open a .flab file…', 'open-lab')] : []),
-        ...(lab ? [shown('Save the lab', 'save'), command('Back to your labs', 'library')] : []),
+        ...(books || book ? [command(tr('Add a folder or textbook…'), 'add')] : []),
+        ...(book ? [command(tr('Back to the library'), 'library')] : []),
+        ...(menuOfLabs || lab ? [command(tr('New lab…'), 'new-lab'), command(tr('Open a .flab file…'), 'open-lab')] : []),
+        ...(lab ? [shown(tr('Save the lab'), 'save'), command(tr('Back to your labs'), 'library')] : []),
         ...(start ? [] : [line]),
-        ...(menuOfLabs || lab || start ? [command('Open the Reader', 'reader', start ? '' : 'swap')] : []),
-        ...(books || book || start ? [command('Open the Lab', 'lab', start ? '' : 'swap')] : []),
+        ...(menuOfLabs || lab || start ? [command(tr('Open the Reader'), 'reader', start ? '' : 'swap')] : []),
+        ...(books || book || start ? [command(tr('Open the Lab'), 'lab', start ? '' : 'swap')] : []),
         ...(mac || start ? [] : [line, settings]),
         line,
         /* Ctrl+W and Cmd+W close a tab in the Lab, so they never close all of Fermat */
-        mac ? { role: 'close', accelerator: 'Cmd+Shift+W' } : { role: 'quit' },
+        mac ? { role: 'close', label: tr('Close the window'), accelerator: 'Cmd+Shift+W' } : { role: 'quit', label: tr('Quit Fermat') },
       ],
     },
-    { role: 'editMenu' },
+    {
+      label: tr('&Edit'),
+      submenu: [
+        { role: 'undo', label: tr('Undo') },
+        { role: 'redo', label: tr('Redo') },
+        line,
+        { role: 'cut', label: tr('Cut') },
+        { role: 'copy', label: tr('Copy') },
+        { role: 'paste', label: tr('Paste') },
+        { role: 'delete', label: tr('Delete') },
+        { role: 'selectAll', label: tr('Select all') },
+      ],
+    },
     ...(lab
       ? [
           {
-            label: '&Tab',
+            label: tr('&Tab'),
             submenu: [
-              shown('New tab', 'new-tab'),
-              shown('Close the tab', 'close-tab'),
-              shown('Open a closed tab again', 'reopen-tab'),
+              shown(tr('New tab'), 'new-tab'),
+              shown(tr('Close the tab'), 'close-tab'),
+              shown(tr('Open a closed tab again'), 'reopen-tab'),
               line,
-              shown('Next tab', 'next-tab'),
-              shown('Previous tab', 'previous-tab'),
+              shown(tr('Next tab'), 'next-tab'),
+              shown(tr('Previous tab'), 'previous-tab'),
             ],
           },
         ]
       : []),
     {
-      label: '&View',
+      label: tr('&View'),
       submenu: [
-        ...(book ? [command('Find in this book', 'find'), line] : []),
-        ...(lab ? [shown('Find in the document', 'find'), line] : []),
+        ...(book ? [command(tr('Find in this book'), 'find'), line] : []),
+        ...(lab ? [shown(tr('Find in the document'), 'find'), line] : []),
         ...(book || lab
           ? [
-              command(`Zoom in${lab ? ` on${document}` : ''}`, 'zoom-in'),
-              command(`Zoom out${lab ? ` of${document}` : ''}`, 'zoom-out'),
-              command('Actual size', 'zoom-reset'),
+              command(lab ? tr('Zoom in on the document') : tr('Zoom in'), 'zoom-in'),
+              command(lab ? tr('Zoom out of the document') : tr('Zoom out'), 'zoom-out'),
+              command(tr('Actual size'), 'zoom-reset'),
               line,
             ]
           : []),
-        { role: 'togglefullscreen' },
+        { role: 'togglefullscreen', label: tr('Fullscreen') },
         ...(app.isPackaged ? [] : [{ role: 'reload' }, { role: 'toggleDevTools' }]),
       ],
     },
-    { label: '&Window', role: 'window', submenu: [{ role: 'minimize' }, ...(mac ? [{ role: 'zoom' }, line, { role: 'front' }] : [])] },
+    {
+      label: tr('&Window'),
+      role: 'window',
+      submenu: [
+        { role: 'minimize', label: tr('Minimize') },
+        ...(mac ? [{ role: 'zoom', label: tr('Zoom') }, line, { role: 'front', label: tr('Bring all to front') }] : []),
+      ],
+    },
     {
       role: 'help',
+      label: tr('Help'),
       submenu: [
-        { label: 'Learn Fermat', click: learn },
-        ...(reports.offered && !practice?.isOpen ? [command('Send feedback…', 'feedback')] : []),
-        ...(mac ? [] : [{ role: 'about' }]),
+        { label: tr('Learn Fermat'), click: learn },
+        ...(reports.offered && !practice?.isOpen ? [command(tr('Send feedback…'), 'feedback')] : []),
+        ...(mac ? [] : [{ role: 'about', label: tr('About Fermat') }]),
       ],
     },
   ]);

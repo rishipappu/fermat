@@ -393,19 +393,33 @@ test('draws the same model with a graphics card', async (t) => {
       g.drawImage(c, 0, 0, 60, 60);
       return [...g.getImageData(0, 0, 60, 60).data];
     });
+  /* what a picture depends on, for when they differ */
+  const how = () =>
+    run.page.evaluate(() => {
+      const { c, win, view } = Model.scene;
+      return JSON.stringify({ window: [innerWidth, innerHeight], canvas: [c.width, c.height], win, turned: [view.yaw, view.pitch] });
+    });
+  const size = () => run.page.evaluate(() => [innerWidth, innerHeight]);
   await model('3d', EXPRS);
-  const without = await picture();
+  const without = await picture(),
+    before = await how(),
+    [width, height] = await size();
   await run.app.close();
   run = await launch({ data, url: server.url, place: 'lab', gpu: true });
   await openLab(MINE);
   await run.page.waitForTimeout(500);
   if (!(await run.page.evaluate(() => Gpu.ready.then(() => !!Painter.get()))))
     return t.skip('nothing here can stand in for a graphics card');
+  /* a system can give the second window another size, or change it a moment later */
+  for (let i = 0; i < 20 && String(await size()) !== String([width, height]); i++) {
+    await run.app.evaluate(({ BrowserWindow }, [w, h]) => BrowserWindow.getAllWindows()[0].setContentSize(w, h), [width, height]);
+    await run.page.waitForTimeout(250);
+  }
   await model('3d', EXPRS);
   const withCard = await picture();
   const apart = without.reduce((sum, v, i) => sum + Math.abs(v - withCard[i]), 0) / without.length;
   assert.ok(without.some((v) => v < 100));
-  assert.ok(apart < 6, `the pictures differ by ${apart}`);
+  assert.ok(apart < 6, `the pictures differ by ${apart}: ${before} and ${await how()}`);
 });
 
 test('adds a matrix of any size to a 2D or 3D graph, and calculates with it', async () => {

@@ -4,30 +4,31 @@ const Share = (() => {
   const $ = (id) => document.getElementById(id);
   const esc = (s) => String(s).replace(/[&<>"']/g, (c) => `&#${c.charCodeAt(0)};`);
   const ROLES = {
-    '': 'I would rather not say',
-    school: 'School student, before college',
-    undergraduate: 'Undergraduate student',
-    graduate: 'Graduate student',
-    faculty: 'Teacher or faculty',
-    researcher: 'Researcher',
-    professional: 'Professional',
-    independent: 'Hobbyist, learning on my own',
+    '': tr('I would rather not say'),
+    school: tr('School student, before college'),
+    undergraduate: tr('Undergraduate student'),
+    graduate: tr('Graduate student'),
+    faculty: tr('Teacher or faculty'),
+    researcher: tr('Researcher'),
+    professional: tr('Professional'),
+    independent: tr('Hobbyist, learning on my own'),
   };
   const SUBJECTS = {
-    '': 'I would rather not say',
-    math: 'Math',
-    statistics: 'Statistics or data science',
-    physics: 'Physics',
-    engineering: 'Engineering',
-    computing: 'Computer science',
-    economics: 'Economics or finance',
-    other: 'Something else',
+    '': tr('I would rather not say'),
+    math: tr('Math'),
+    statistics: tr('Statistics or data science'),
+    physics: tr('Physics'),
+    engineering: tr('Engineering'),
+    computing: tr('Computer science'),
+    economics: tr('Economics or finance'),
+    other: tr('Something else'),
   };
   const options = (list) =>
     Object.entries(list)
       .map(([id, name]) => `<option value="${id}">${name}</option>`)
       .join('');
-  const places = () => Object.fromEntries(['', ...Object.keys(Policy.PLACES)].map((id) => [id, id ? Policy.PLACES[id].name : ROLES['']]));
+  const places = () =>
+    Object.fromEntries(['', ...Object.keys(Policy.PLACES)].map((id) => [id, id ? tr(Policy.PLACES[id].name) : ROLES['']]));
   const field = (id, label, list) => `<label for="${id}">${label}</label><select id="${id}">${options(list)}</select>`;
   /* The same choices are in the first questions and in the settings. k: what their ids start with */
   const about = (k) =>
@@ -38,54 +39,56 @@ const Share = (() => {
       >
       <p class="tip" id="${k}-note"></p>`;
   const WHAT = /* HTML */ `<ul>
-      <li>Which features you used on a day, and how often.</li>
-      <li>What you do, your subject and the part of the world you live in, if you said so. Countries in Europe are sent as “Europe”.</li>
-      <li>Your version of Fermat, whether you use Windows, Mac or Linux, and about how many weeks you have had Fermat.</li>
+      <li>${tr('Which features you used on a day, and how often.')}</li>
+      <li>
+        ${tr('What you do, your subject and the part of the world you live in, if you said so. Countries in Europe are sent as “Europe”.')}
+      </li>
+      <li>${tr('Your version of Fermat, whether you use Windows, Mac or Linux, and about how many weeks you have had Fermat.')}</li>
     </ul>
     <p>
-      What Fermat calls you, your books, notes, labs and questions are never in it. Neither is a number that stays the same, so one day
-      cannot be linked to the next. Reports are deleted after 14 months.
+      ${tr('What Fermat calls you, your books, notes, labs and questions are never in it. Neither is a number that stays the same, so one day cannot be linked to the next. Reports are deleted after 14 months.')}
     </p>`;
-  const NOTE = 'You can change this at any time in Settings, under Privacy.';
+  const NOTE = tr('You can change this at any time in Settings, under Privacy.');
   const ASK = tr('Fermat only shares this if you turn it on. You can change it at any time in Settings, under Privacy.');
-  const SCHOOL = 'Fermat does not collect usage data from school students, so this stays off.';
+  const SCHOOL = tr('Fermat does not collect usage data from school students, so this stays off.');
 
   document.body.insertAdjacentHTML(
     'beforeend',
     /* HTML */ `<dialog id="fb" class="asks" aria-labelledby="fbh">
       <form method="dialog">
-        <h2 id="fbh">Send feedback</h2>
-        <label for="fb-kind">What is it about?</label
+        <h2 id="fbh">${tr('Send feedback')}</h2>
+        <label for="fb-kind">${tr('What is it about?')}</label
         ><select id="fb-kind">
-          <option value="bug">Something does not work</option>
-          <option value="idea">An idea or a request</option>
-          <option value="other">Something else</option>
+          <option value="bug">${tr('Something does not work')}</option>
+          <option value="idea">${tr('An idea or a request')}</option>
+          <option value="other">${tr('Something else')}</option>
         </select>
         <label for="fb-text" id="fb-ask"></label><textarea id="fb-text" rows="5" maxlength="5000"></textarea>
         <div id="fb-mail">
-          <label for="fb-email">Your email address, if you would like an answer (optional)</label
+          <label for="fb-email">${tr('Your email address, if you would like an answer (optional)')}</label
           ><input id="fb-email" type="email" maxlength="200" autocomplete="email" />
         </div>
         <div id="fb-more">
-          <label class="ck"><input type="checkbox" id="fb-with" checked /> Include technical details</label>
+          <label class="ck"><input type="checkbox" id="fb-with" checked /> ${tr('Include technical details')}</label>
           <details>
-            <summary>See the details</summary>
+            <summary>${tr('See the details')}</summary>
             <pre id="fb-what" tabindex="0"></pre>
           </details>
         </div>
         <p class="tip">
-          Your feedback goes to the people who make Fermat and is deleted after two years. Please leave out anything private.
+          ${tr('Your feedback goes to the people who make Fermat and is deleted after two years. Please leave out anything private.')}
         </p>
         <p class="note" id="fb-note" role="status"></p>
         <div class="end">
-          <button type="button" class="ghost" id="fb-no">Cancel</button><button type="submit" class="pri" id="fb-yes">Send</button>
+          <button type="button" class="ghost" id="fb-no">${tr('Cancel')}</button
+          ><button type="submit" class="pri" id="fb-yes">${tr('Send')}</button>
         </div>
       </form>
     </dialog>`,
   );
   $('sharing').insertAdjacentHTML(
     'beforeend',
-    `<h3 class="lab">Usage data</h3>${sharing('shs')}<details><summary>What is shared</summary>${WHAT}<div id="shs-last"></div></details>`,
+    `<h3 class="lab">${tr('Usage data')}</h3>${sharing('shs')}<details><summary>${tr('What is shared')}</summary>${WHAT}<div id="shs-last"></div></details>`,
   );
   $('aboutyou').innerHTML = about('shs');
 
@@ -113,7 +116,7 @@ const Share = (() => {
   /* ---- the settings ---- */
   const last = () => {
     $('shs-last').innerHTML = now.last
-      ? `<p>Today’s report, as it is sent:</p><pre tabindex="0">${esc(JSON.stringify(now.last, null, 2))}</pre>`
+      ? `<p>${tr('Today’s report, as it is sent:')}</p><pre tabindex="0">${esc(JSON.stringify(now.last, null, 2))}</pre>`
       : '';
   };
   async function draw() {
@@ -131,9 +134,9 @@ const Share = (() => {
 
   /* ---- feedback ---- */
   const QUESTIONS = {
-    bug: 'What happened, and what did you expect?',
-    idea: 'What would you like Fermat to do?',
-    other: 'What would you like to say?',
+    bug: tr('What happened, and what did you expect?'),
+    idea: tr('What would you like Fermat to do?'),
+    other: tr('What would you like to say?'),
   };
   const kind = () => {
     $('fb-ask').textContent = QUESTIONS[$('fb-kind').value];
@@ -160,9 +163,9 @@ const Share = (() => {
     .querySelector('form')
     .addEventListener('submit', async (e) => {
       e.preventDefault();
-      if (!$('fb-text').value.trim()) return (say('Write something first.', true), $('fb-text').focus());
+      if (!$('fb-text').value.trim()) return (say(tr('Write something first.'), true), $('fb-text').focus());
       $('fb-yes').disabled = true;
-      say('Sending…');
+      say(tr('Sending…'));
       const bug = $('fb-kind').value === 'bug';
       const result = await Fermat.share.feedback({
         kind: $('fb-kind').value,
@@ -174,13 +177,13 @@ const Share = (() => {
       if (result !== 'ok')
         return say(
           result === 'offline'
-            ? 'This could not be sent. Check your connection, then try again. What you wrote stays here.'
-            : 'This could not be sent right now. Try again later. What you wrote stays here until you close Fermat.',
+            ? tr('This could not be sent. Check your connection, then try again. What you wrote stays here.')
+            : tr('This could not be sent right now. Try again later. What you wrote stays here until you close Fermat.'),
           true,
         );
       $('fb-text').value = '';
       $('fb').close();
-      toast('Thank you. Your feedback was sent.');
+      toast(tr('Thank you. Your feedback was sent.'));
     });
   $('fbb').onclick = $('fbab').onclick = feedback;
 

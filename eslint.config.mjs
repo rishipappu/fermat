@@ -24,6 +24,8 @@ const page = {
   Highlight: 'writable',
   Colors: 'writable',
   store: 'writable',
+  I18n: 'writable',
+  LANGUAGE: 'writable',
   tr: 'writable',
   Policy: 'writable',
   Share: 'writable',
@@ -47,7 +49,7 @@ export default [
         {
           caughtErrors: 'none',
           varsIgnorePattern:
-            '^(AI|Colors|Equations|Figures|Gpu|Highlight|Lib|Local|Outline|Prompt|Settings|Theme|Look|Prefs|Keys|Win|markSettings|LabLink|Share|Hello|Policy|tr|fade|store)$',
+            '^(AI|Colors|Equations|Figures|Gpu|Highlight|I18n|LANGUAGE|Lib|Local|Outline|Prompt|Settings|Theme|Look|Prefs|Keys|Win|markSettings|LabLink|Share|Hello|Policy|fade|store|tr)$',
         },
       ],
     },

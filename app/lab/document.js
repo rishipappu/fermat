@@ -8,12 +8,13 @@ const Doc = (() => {
 
   /* ---- finding problems ----
      lines: [{ s, gap }], where gap marks extra space above. Numbered schemes are tried first, and the one that counts up best wins. */
-  const WORD = /^(?:problem|question|exercise|task|q)\s*#?\s*(\d{1,3}(?:\.\d+)*)\s*[.:)–-]?\s*(.*)$/i,
+  const WORD =
+      /^(?:problem|question|exercise|task|q|aufgabe|übung|ejercicio|problema|exercice|problème|exercício|questão|题目?|第)\s*#?\s*(\d{1,3}(?:\.\d+)*)\s*[.:)–-]?\s*(.*)$/i,
     DOT = /^(\d{1,3}(?:\.\d+)?)\s*[.)]\s+(.*)$/,
     PAREN = /^\((\d{1,3})\)\s*(.*)$/;
   const PART = /^\(([a-z])\)\s*(.*)$|^([a-z])[.)]\s+(.*)$/;
   const TASK =
-    /\b(show|prove|find|compute|calculate|evaluate|determine|give|how many|what is|what are|explain|draw|sketch|solve|count|describe|state|verify|is it|does|write|suppose|let)\b/i;
+    /\b(show|prove|find|compute|calculate|evaluate|determine|give|how many|what is|what are|explain|draw|sketch|solve|count|describe|state|verify|is it|does|write|suppose|let)\b|(?<!\p{L})(zeige|beweise|finde|berechne|bestimme|wie viele|erkläre|gib|demuestr[ae]|muestr[ae]|calcul[ae]r?|determin[ae]r?|encuentr[ae]|cuántos|explic[ae]|expliquer?|montr(?:er|ez)|démontr(?:er|ez)|calculez|détermin(?:er|ez)|trouve[rz]|combien|mostre|prove|encontre|quantos)(?!\p{L})|证明|求|计算|解释|多少/iu;
   function climb(lines, re) {
     let best = [];
     for (let s = 0; s < Math.min(lines.length, 80); s++) {
@@ -69,7 +70,7 @@ const Doc = (() => {
         .replace(/[.:?!]+$/, '');
     const w = t.split(' '),
       out = w.slice(0, 7).join(' ');
-    return (out[0] || '').toUpperCase() + out.slice(1) + (w.length > 7 ? '…' : '') || 'Untitled problem';
+    return (out[0] || '').toUpperCase() + out.slice(1) + (w.length > 7 ? '…' : '') || tr('Untitled problem');
   }
   function heading(rest) {
     const m = /^\(([^()]{3,70}?)(?:,\s*\d+\s*(?:points?|pts?\.?))?\)/.exec(rest),
@@ -213,7 +214,7 @@ const Doc = (() => {
     $('page').scrollTop = 0;
     look();
     if (!d) {
-      pin.innerHTML = `<div id="nodoc"><svg viewBox="0 0 24 24"><path d="M6 3h8l4 4v14H6zM14 3v4h4M9 12h6M9 16h6"/></svg><b>No document in this lab</b><p>Add your homework to highlight it, jump between its problems and ask about them.</p><button class="pri" data-open>Add a file</button><p class="tip">PDF, Markdown, LaTeX or text</p></div>`;
+      pin.innerHTML = `<div id="nodoc"><svg viewBox="0 0 24 24"><path d="M6 3h8l4 4v14H6zM14 3v4h4M9 12h6M9 16h6"/></svg><b>${tr('No document in this lab')}</b><p>${tr('Add your homework to highlight it, jump between its problems and ask about them.')}</p><button class="pri" data-open>${tr('Add a file')}</button><p class="tip">${tr('PDF, Markdown, LaTeX or text')}</p></div>`;
       return bar();
     }
     if (d.kind === 'text') {
@@ -224,7 +225,7 @@ const Doc = (() => {
         .filter(Boolean);
       const lines = blocks.map((b) => ({ s: b.replace(/^#+\s*/, '').replace(/\n/g, ' '), raw: b, gap: true }));
       const got = detect(lines);
-      pin.innerHTML = `<div class="sheet">${d.from ? `<button class="src" data-src><svg viewBox="0 0 24 24"><path d="M12 6.500C10 5 7 4.500 3.500 4.500v13.500c3.500 0 6.500.5 8.500 2 2-1.500 5-2 8.500-2V4.500C17 4.500 14 5 12 6.500zM12 6.500V20"/></svg><span>${esc(d.from.book)}, page ${esc(d.from.label)}</span></button>` : ''}${blocks
+      pin.innerHTML = `<div class="sheet">${d.from ? `<button class="src" data-src><svg viewBox="0 0 24 24"><path d="M12 6.500C10 5 7 4.500 3.500 4.500v13.500c3.500 0 6.500.5 8.500 2 2-1.500 5-2 8.500-2V4.500C17 4.500 14 5 12 6.500zM12 6.500V20"/></svg><span>${tr('{book}, page {n}', { book: esc(d.from.book), n: esc(d.from.label) })}</span></button>` : ''}${blocks
         .map((b, i) => {
           const p = got.numbered && got.list.find((x) => x.line === i),
             h = /^(#+)\s*(.*)/.exec(b);
@@ -238,11 +239,11 @@ const Doc = (() => {
       return done(got, mine);
     }
     /* a PDF */
-    pin.innerHTML = '<p class="tip" style="padding:20px">Opening the document…</p>';
+    pin.innerHTML = `<p class="tip" style="padding:20px">${tr('Opening the document…')}</p>`;
     bar();
     try {
       const f = await Files.get('doc:' + d.file);
-      if (!f) throw Error('The file is no longer on this computer. Add it again.');
+      if (!f) throw Error(tr('The file is no longer on this computer. Add it again.'));
       const doc = await openPDF(f);
       if (mine !== token) return void doc.destroy();
       shownDoc?.destroy();
@@ -270,7 +271,7 @@ const Doc = (() => {
         pageText[i - 1] = rows.map((r) => r.s).join('\n');
       }
       anchors = all;
-      done(detect(all), mine, all.length ? '' : 'This PDF has no text in it, so its problems can’t be found. It may be a scan.');
+      done(detect(all), mine, all.length ? '' : tr('This PDF has no text in it, so its problems can’t be found. It may be a scan.'));
       /* each page is drawn when it is about to be seen */
       const page = new Map(jobs.map(([pg, vp, , b]) => [b, [pg, vp, b]]));
       for (const [, vp, tc, b] of jobs) b.append(layer(vp, tc));
@@ -288,7 +289,7 @@ const Doc = (() => {
       Marks.later();
     } catch (e) {
       if (mine !== token) return;
-      pin.innerHTML = `<div id="nodoc"><b>This document could not be opened</b><p>${esc(e.name === 'PasswordException' ? 'It needs a password, which Fermat can’t ask for yet.' : e.message)}</p><button class="pri" data-open>Choose another file</button></div>`;
+      pin.innerHTML = `<div id="nodoc"><b>${tr('This document could not be opened')}</b><p>${esc(e.name === 'PasswordException' ? tr('It needs a password, which Fermat can’t ask for yet.') : e.message)}</p><button class="pri" data-open>${tr('Choose another file')}</button></div>`;
       bar();
     }
   }
@@ -330,7 +331,7 @@ const Doc = (() => {
     if (lab.doc.from && !got.numbered) got.list = []; // a passage from a textbook is not a list of problems
     api.found = got;
     api.list = got.list;
-    api.note = note || (got.list.length || lab.doc.from ? '' : 'No problems were found in this document');
+    api.note = note || (got.list.length || lab.doc.from ? '' : tr('No problems were found in this document'));
     /* one problem is always chosen, and one part when it has parts */
     const was = lab.sel,
       p = api.list.find((x) => x.n === was?.n) || api.list[0];
@@ -367,16 +368,16 @@ const Doc = (() => {
     $('dh').hidden = !lab.doc;
     const nav = !n
       ? `<span class="nt">${esc(api.found ? api.note : '')}</span>`
-      : `<button class="ib" id="pp" aria-label="Previous problem" title="Previous problem" ${i <= 0 ? 'disabled' : ''}>${ARROW('M15 5l-7 7 7 7')}</button>
+      : `<button class="ib" id="pp" aria-label="${tr('Previous problem')}" title="${tr('Previous problem')}" ${i <= 0 ? 'disabled' : ''}>${ARROW('M15 5l-7 7 7 7')}</button>
         ${
           api.found.numbered
-            ? `<span class="pn"><input id="pn" aria-label="Problem, out of ${esc(api.list.at(-1).n)}" autocomplete="off" value="${p ? esc(s.n) : ''}" placeholder="–" title="Type a number to go to that problem"><span>/${esc(api.list.at(-1).n)}</span></span>`
-            : `<button id="pd" aria-haspopup="menu" title="${p ? esc(p.title) : 'Choose a problem'}"><span>${p ? esc(p.title) : 'Choose a problem'}</span>${ARROW('M7 10l5 5 5-5')}</button>`
+            ? `<span class="pn"><input id="pn" aria-label="${tr('Problem, out of {n}', { n: esc(api.list.at(-1).n) })}" autocomplete="off" value="${p ? esc(s.n) : ''}" placeholder="–" title="${tr('Type a number to go to that problem')}"><span>/${esc(api.list.at(-1).n)}</span></span>`
+            : `<button id="pd" aria-haspopup="menu" title="${p ? esc(p.title) : tr('Choose a problem')}"><span>${p ? esc(p.title) : tr('Choose a problem')}</span>${ARROW('M7 10l5 5 5-5')}</button>`
         }
-        <button class="ib" id="nx" aria-label="Next problem" title="Next problem" ${i === n - 1 ? 'disabled' : ''}>${ARROW('M9 5l7 7-7 7')}</button>${p?.parts.length ? `<label class="pn"><span>Part</span><select id="pq" title="Choose a part">${p.parts.map((q) => `<option ${q.n === s.part ? 'selected' : ''}>${esc(q.n)}</option>`).join('')}</select></label>` : ''}`;
+        <button class="ib" id="nx" aria-label="${tr('Next problem')}" title="${tr('Next problem')}" ${i === n - 1 ? 'disabled' : ''}>${ARROW('M9 5l7 7-7 7')}</button>${p?.parts.length ? `<label class="pn"><span>${tr('Part')}</span><select id="pq" title="${tr('Choose a part')}">${p.parts.map((q) => `<option ${q.n === s.part ? 'selected' : ''}>${esc(q.n)}</option>`).join('')}</select></label>` : ''}`;
     drawing = true; // replacing a focused field fires its change event
     $('dh').innerHTML =
-      `${nav}<span class="gap"></span><button class="ib" id="df" aria-label="Find in the document" title="Find (${keyName('find')})" aria-expanded="${Marks.finding}"><svg viewBox="0 0 24 24"><circle cx="10.500" cy="10.500" r="6"/><path d="M15 15l5 5"/></svg></button><button class="ib" id="ds" aria-label="Document settings" title="Document settings"><svg viewBox="0 0 24 24"><path d="M4 7h9M19 7h1M4 17h1M11 17h9"/><circle cx="16" cy="7" r="2.600"/><circle cx="8" cy="17" r="2.600"/></svg></button>`;
+      `${nav}<span class="gap"></span><button class="ib" id="df" aria-label="${tr('Find in the document')}" title="${tr('Find ({key})', { key: keyName('find') })}" aria-expanded="${Marks.finding}"><svg viewBox="0 0 24 24"><circle cx="10.500" cy="10.500" r="6"/><path d="M15 15l5 5"/></svg></button><button class="ib" id="ds" aria-label="${tr('Document settings')}" title="${tr('Document settings')}"><svg viewBox="0 0 24 24"><path d="M4 7h9M19 7h1M4 17h1M11 17h9"/><circle cx="16" cy="7" r="2.600"/><circle cx="8" cy="17" r="2.600"/></svg></button>`;
     drawing = false;
   }
   /* the problems of a document that does not number them */
@@ -472,8 +473,8 @@ const Doc = (() => {
     if (!m || !select(m[1], (m[2] || '').toLowerCase()))
       (toast(
         m && m[2] && api.list.some((p) => p.n === m[1])
-          ? `Problem ${m[1]} has no part ${m[2]}.`
-          : `There is no problem ${text.trim()} in this document.`,
+          ? tr('Problem {n} has no part {part}.', { n: m[1], part: m[2] })
+          : tr('There is no problem {n} in this document.', { n: text.trim() }),
       ),
         bar());
   }
@@ -547,20 +548,20 @@ const Doc = (() => {
       typed = lab.doc?.kind === 'text',
       d = $('dset');
     d.innerHTML = lab.doc
-      ? `<h2>${esc(lab.doc.name)}</h2>${api.pages ? `<div class="f"><label for="dp">Page</label><span><input type="number" id="dp" min="1" max="${api.pages}" value="${pageNow() + 1}"> of ${api.pages}</span></div>` : ''}
-      <div class="f"><label for="dzr">Zoom <output id="dz">${Math.round(s.zoom * 100)}%</output></label><input type="range" id="dzr" min="0.5" max="3" step="0.1" value="${s.zoom}"></div><button class="gh" data-fit>Fit to column</button>
-      ${typed ? `<div class="f"><label for="dfs">Font size</label><input type="range" id="dfs" min="12" max="28" value="${s.size}"></div><div class="f"><label for="dff">Font</label><select id="dff"><option value="serif">Serif</option><option value="sans" ${s.font === 'sans' ? 'selected' : ''}>Sans</option></select></div><div class="f"><label for="dfg">Line spacing</label><input type="range" id="dfg" min="1.2" max="2.2" step="0.1" value="${s.gap}"></div>` : '<p class="tip">A PDF keeps its own font. Use zoom to make it larger.</p>'}
+      ? `<h2>${esc(lab.doc.name)}</h2>${api.pages ? `<div class="f"><label for="dp">${tr('Page')}</label><span><input type="number" id="dp" min="1" max="${api.pages}" value="${pageNow() + 1}"> ${tr('of {n}', { n: api.pages })}</span></div>` : ''}
+      <div class="f"><label for="dzr">${tr('Zoom')} <output id="dz">${Math.round(s.zoom * 100)}%</output></label><input type="range" id="dzr" min="0.5" max="3" step="0.1" value="${s.zoom}"></div><button class="gh" data-fit>${tr('Fit to column')}</button>
+      ${typed ? `<div class="f"><label for="dfs">${tr('Font size')}</label><input type="range" id="dfs" min="12" max="28" value="${s.size}"></div><div class="f"><label for="dff">${tr('Font')}</label><select id="dff"><option value="serif">${tr('Serif')}</option><option value="sans" ${s.font === 'sans' ? 'selected' : ''}>${tr('Sans')}</option></select></div><div class="f"><label for="dfg">${tr('Line spacing')}</label><input type="range" id="dfg" min="1.2" max="2.2" step="0.1" value="${s.gap}"></div>` : `<p class="tip">${tr('A PDF keeps its own font. Use zoom to make it larger.')}</p>`}
       ${
         Marks.list().length
-          ? `<h3>Highlights</h3><div id="dhl">${Marks.list()
+          ? `<h3>${tr('Highlights')}</h3><div id="dhl">${Marks.list()
               .map(
                 (h, i) =>
                   `<button data-h="${i}"><i style="background:rgb(${(HL[h.c] || HL.yellow)[1]} / 0.7)"></i><span>${esc(h.text)}</span></button>`,
               )
               .join('')}</div>`
           : ''
-      }<div class="btns"><button class="gh" data-open>Open another file</button><button class="gh" data-rm>Remove</button></div>`
-      : '<p class="tip">Add a file to change how it looks.</p><button class="gh" data-open>Add a file</button>';
+      }<div class="btns"><button class="gh" data-open>${tr('Open another file')}</button><button class="gh" data-rm>${tr('Remove')}</button></div>`
+      : `<p class="tip">${tr('Add a file to change how it looks.')}</p><button class="gh" data-open>${tr('Add a file')}</button>`;
     d.showPopover();
     under(d, at);
   }
@@ -594,7 +595,7 @@ const Doc = (() => {
       open();
       api.onselect?.();
       api.onfound?.();
-      toast('Removed the document', () => {
+      toast(tr('Removed the document'), () => {
         if (lab === l) ((lab.doc = old), (lab.sel = sel), touch(), open());
       });
     }
@@ -641,12 +642,12 @@ const Doc = (() => {
     const was = lab.doc?.file,
       pdf = /\.pdf$/i.test(f.name) || f.type === 'application/pdf',
       name = f.name.replace(/\.\w+$/, '');
-    if (!pdf && !/\.(txt|md|tex)$/i.test(f.name)) return toast('Choose a PDF, Markdown, LaTeX or text file.');
+    if (!pdf && !/\.(txt|md|tex)$/i.test(f.name)) return toast(tr('Choose a PDF, Markdown, LaTeX or text file.'));
     if (pdf) {
       const file = uid();
       (lab.trash ??= []).push(file);
       if (!(await Files.set('doc:' + file, new Uint8Array(await f.arrayBuffer()))))
-        toast('The file is open, but it could not be saved on this computer.');
+        toast(tr('The file is open, but it could not be saved on this computer.'));
       lab.doc = { kind: 'pdf', name, file };
     } else lab.doc = { kind: 'text', name, text: untex(await f.text(), /\.tex$/i.test(f.name)).slice(0, 200000) };
     if (was) (lab.trash ??= []).push(was);
@@ -791,7 +792,11 @@ const Doc = (() => {
     },
     label: (sel = lab.sel) => {
       const p = api.list.find((x) => x.n === sel?.n);
-      return p ? (api.found.numbered ? `Problem ${p.n}${sel.part || ''}` : `${p.title}${sel.part ? ` (${sel.part})` : ''}`) : '';
+      return p
+        ? api.found.numbered
+          ? tr('Problem {n}', { n: p.n + (sel.part || '') })
+          : `${p.title}${sel.part ? ` (${sel.part})` : ''}`
+        : '';
     },
     text(sel = lab.sel) {
       const p = api.list.find((x) => x.n === sel?.n),

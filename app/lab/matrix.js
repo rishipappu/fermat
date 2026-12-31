@@ -100,7 +100,7 @@ const Matrix = (() => {
         if (begin ? T[j].startsWith('\\begin') : T[j] === o) deep++;
         else if ((begin ? T[j].startsWith('\\end') : T[j] === c) && !--deep) return j;
       }
-      throw Error('A closing bracket is missing');
+      throw Error(tr('A closing bracket is missing'));
     }
     const skip = (T, i) => (/^[([{]$/.test(T[i]) || T[i].startsWith('\\begin') ? close(T, i) : i);
 
@@ -109,7 +109,7 @@ const Matrix = (() => {
       let sign = 1,
         now = [];
       const end = () => {
-        if (!now.length) throw Error('Something is missing beside + or −');
+        if (!now.length) throw Error(tr('Something is missing beside + or −'));
         terms.push([sign, product(now)]);
         now = [];
       };
@@ -126,9 +126,11 @@ const Matrix = (() => {
       const [first] = terms,
         shape = first[1];
       for (const [, p] of terms)
-        if (isMatrix(p) !== isMatrix(shape)) throw Error('A matrix and a number can’t be added');
+        if (isMatrix(p) !== isMatrix(shape)) throw Error(tr('A matrix and a number can’t be added'));
         else if (isMatrix(p) && (p.r !== shape.r || p.c !== shape.c))
-          throw Error(`Only matrices of the same size can be added, and these are ${size(shape)} and ${size(p)}`);
+          throw Error(
+            tr('Only matrices of the same size can be added, and these are {size} and {other}', { size: size(shape), other: size(p) }),
+          );
       if (terms.length === 1 && first[0] === 1) return shape;
       if (!isMatrix(shape)) return { at: (e) => terms.reduce((s, [k, p]) => s + k * p.at(e), 0) };
       return {
@@ -145,7 +147,14 @@ const Matrix = (() => {
       if (!isMatrix(a) && !isMatrix(b)) return { at: (e) => a.at(e) * b.at(e) };
       if (isMatrix(a) && isMatrix(b)) {
         if (a.c !== b.r)
-          throw Error(`A ${size(a)} matrix can’t be multiplied by a ${size(b)} one, because ${a.c} columns don’t match ${b.r} rows`);
+          throw Error(
+            tr('A {size} matrix can’t be multiplied by a {other} one, because {columns} columns don’t match {rows} rows', {
+              size: size(a),
+              other: size(b),
+              columns: a.c,
+              rows: b.r,
+            }),
+          );
         return { r: a.r, c: b.c, at: (e) => times(a.at(e), b.at(e)) };
       }
       const [m, k] = isMatrix(a) ? [a, b] : [b, a];
@@ -159,8 +168,8 @@ const Matrix = (() => {
       };
     }
     const det = (p) => {
-      if (!isMatrix(p)) throw Error('Only a matrix has a determinant');
-      if (p.r !== p.c) throw Error(`Only a square matrix has a determinant, and this one is ${size(p)}`);
+      if (!isMatrix(p)) throw Error(tr('Only a matrix has a determinant'));
+      if (p.r !== p.c) throw Error(tr('Only a square matrix has a determinant, and this one is {size}', { size: size(p) }));
       return { at: (e) => reduce(p.at(e)).det };
     };
     /* what stands above a matrix, after ^ */
@@ -171,8 +180,14 @@ const Matrix = (() => {
         return { at: (e) => p.at(e) ** n.at(e) };
       }
       if (/^(T|\\top|\\intercal)$/.test(s)) return { r: p.c, c: p.r, at: (e) => ((a) => each(p.c, p.r, (i, j) => a[j][i]))(p.at(e)) };
-      if (!/^-?\d{1,3}$/.test(s)) throw Error('A matrix can be raised to a whole number, to −1 for its inverse, or to T for its transpose');
-      if (p.r !== p.c) throw Error(`Only a square matrix has ${s[0] === '-' ? 'an inverse' : 'powers'}, and this one is ${size(p)}`);
+      if (!/^-?\d{1,3}$/.test(s))
+        throw Error(tr('A matrix can be raised to a whole number, to −1 for its inverse, or to T for its transpose'));
+      if (p.r !== p.c)
+        throw Error(
+          s[0] === '-'
+            ? tr('Only a square matrix has an inverse, and this one is {size}', { size: size(p) })
+            : tr('Only a square matrix has powers, and this one is {size}', { size: size(p) }),
+        );
       const n = +s;
       return { r: p.r, c: p.c, at: (e) => power(n < 0 ? inverse(p.at(e)) : p.at(e), Math.abs(n)) };
     }
@@ -203,7 +218,7 @@ const Matrix = (() => {
           if (/array/.test(t) && T[from] === '{') from = close(T, from) + 1;
           const e = cells(T.slice(from, j).join(' ')),
             c = Math.max(...e.map((r) => r.length));
-          if (e.flat().some((x) => !x.trim()) || e.some((r) => r.length !== c)) throw Error('Fill in the empty boxes');
+          if (e.flat().some((x) => !x.trim()) || e.some((r) => r.length !== c)) throw Error(tr('Fill in the empty boxes'));
           const n = e.map((r) => r.map((x) => number(x).at));
           p = { r: e.length, c, at: (v) => n.map((r) => r.map((f) => f(v))) };
           if (/vmatrix/i.test(t)) p = det(p);
@@ -217,7 +232,7 @@ const Matrix = (() => {
           if (j < 0) return -1;
           if (word.is === 'det') p = det(inner);
           else {
-            if (!isMatrix(inner) || inner.r !== inner.c) throw Error('Only a square matrix has a trace');
+            if (!isMatrix(inner) || inner.r !== inner.c) throw Error(tr('Only a square matrix has a trace'));
             p = { at: (e) => inner.at(e).reduce((s, r, k) => s + r[k], 0) };
           }
           return (put(p), j);
@@ -245,7 +260,7 @@ const Matrix = (() => {
         for (const m of p.need || []) need.add(m);
         while (T[j + 1] === '^') {
           const end = skip(T, j + 2);
-          if (T[j + 2] === undefined) throw Error('Something is missing after ^');
+          if (T[j + 2] === undefined) throw Error(tr('Something is missing after ^'));
           p = raise(p, T.slice(j + 2, end + 1));
           j = end;
         }
@@ -272,22 +287,22 @@ const Matrix = (() => {
         }
       }
       flush();
-      if (!out) throw Error('Something is missing');
+      if (!out) throw Error(tr('Something is missing'));
       return out;
     }
 
     const T = tokens(latex).filter((t) => !SPACE.test(t));
     if (T.some((t) => /^([=<>,]|\\(lt|gt|leq?|geq?))$/.test(t)))
-      throw Error('For a matrix, write one letter before the equals sign, as in A = …');
+      throw Error(tr('For a matrix, write one letter before the equals sign, as in A = …'));
     let p = sum(T);
     const bad = [...need].find((c) => 'xyzrθ'.includes(c));
-    if (bad) throw Error(`A matrix can’t use ${bad}. Only a single column can, as a vector field`);
+    if (bad) throw Error(tr('A matrix can’t use {bad}. Only a single column can, as a vector field', { bad }));
     /* a row times a column is a number */
     if (p.r === 1 && p.c === 1) {
       const q = p;
       p = { at: (e) => q.at(e)[0][0] };
     }
-    if (p.r > 40 || p.c > 40) throw Error('This matrix is too large');
+    if (p.r > 40 || p.c > 40) throw Error(tr('This matrix is too large'));
     /* everything that is drawn from one matrix asks for the same numbers */
     const kept = new WeakMap(),
       at = p.at;

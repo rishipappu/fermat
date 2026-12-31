@@ -3,6 +3,9 @@ const { contextBridge, ipcRenderer, webUtils } = require('electron');
 
 const listen = (channel) => (handler) => ipcRenderer.on(channel, (_event, value) => handler(value));
 
+/* { language, words, languages } for app/i18n.js */
+contextBridge.exposeInMainWorld('Words', ipcRenderer.sendSync('words'));
+
 contextBridge.exposeInMainWorld('Fermat', {
   store: {
     load: () => ipcRenderer.sendSync('store:load'),

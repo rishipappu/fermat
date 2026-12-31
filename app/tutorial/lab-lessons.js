@@ -155,32 +155,34 @@
 
   LESSONS.push(
     {
-      title: 'Work on homework',
+      title: tr('Work on homework'),
       place: 'lab',
       ready: (step) => (step < 3 ? menu() : work()),
       steps: [
         {
           at: () => $('hbl'),
-          title: 'This is the Lab',
+          title: tr('This is the Lab'),
           text: [
-            'A lab keeps everything for one piece of work together: the document, your graphs, your plan and your proofs.',
-            'Labs are kept in folders, like your books. The Reader is one click away, at the top left.',
+            tr('A lab keeps everything for one piece of work together: the document, your graphs, your plan and your proofs.'),
+            tr('Labs are kept in folders, like your books. The Reader is one click away, at the top left.'),
           ],
           side: 'below',
         },
         {
           at: () => [$('openf'), $('new')],
-          title: 'Start a lab of your own',
+          title: tr('Start a lab of your own'),
           text: [
-            'Add your homework as a PDF, Markdown, LaTeX or text file, or start with an empty lab. <b>Open a lab file</b> opens a lab that was saved as a .flab file.',
+            tr(
+              'Add your homework as a PDF, Markdown, LaTeX or text file, or start with an empty lab. <b>Open a lab file</b> opens a lab that was saved as a .flab file.',
+            ),
           ],
           side: 'below',
         },
         {
           at: card,
-          title: 'Open the sample homework',
-          text: ['It has four problems on topics from the sample book: graphs, sums and solids.'],
-          turn: 'choose Homework 1.',
+          title: tr('Open the sample homework'),
+          text: [tr('It has four problems on topics from the sample book: graphs, sums and solids.')],
+          turn: tr('choose Homework 1.'),
           side: 'right',
           wait: () => lab?.id === 'homework' && Doc.list.length > 0,
           help: () => card().click(),
@@ -188,9 +190,9 @@
         },
         {
           at: () => [q('#pp'), q('#nx')],
-          title: 'Go from problem to problem',
-          text: ['Fermat finds the problems in your document. Use the arrows, type a number, or click a problem in the text.'],
-          turn: 'go to problem 3.',
+          title: tr('Go from problem to problem'),
+          text: [tr('Fermat finds the problems in your document. Use the arrows, type a number, or click a problem in the text.')],
+          turn: tr('go to problem 3.'),
           side: 'below',
           wait: () => lab?.sel?.n === '3',
           help: async () => {
@@ -203,9 +205,9 @@
         },
         {
           at: () => $('pq')?.closest('label'),
-          title: 'Pick a part',
-          text: ['A problem with parts starts at part a. When a problem has no parts, this menu goes away.'],
-          turn: 'choose part b.',
+          title: tr('Pick a part'),
+          text: [tr('A problem with parts starts at part a. When a problem has no parts, this menu goes away.')],
+          turn: tr('choose part b.'),
           side: 'below',
           before: () => lab.sel?.n === '3' || Doc.select('3'),
           wait: () => lab?.sel?.part === 'b',
@@ -217,9 +219,9 @@
         },
         {
           at: () => ($('near').hidden ? problem3() : [problem3(), $('near')]),
-          title: 'Highlight what matters',
-          text: ['Drag across the text, then choose a color. The same bar can explain the passage, draw it, or find it in a textbook.'],
-          turn: 'highlight part b.',
+          title: tr('Highlight what matters'),
+          text: [tr('Drag across the text, then choose a color. The same bar can explain the passage, draw it, or find it in a textbook.')],
+          turn: tr('highlight part b.'),
           side: 'right',
           before: async () => {
             Doc.select('3', 'b');
@@ -236,17 +238,20 @@
       ],
     },
     {
-      title: 'Draw a graph',
+      title: tr('Draw a graph'),
       place: 'lab',
       ready: work,
       steps: [
         {
           at: () => $('m-new'),
-          title: 'Choose a tool',
+          title: tr('Choose a tool'),
           text: [
-            `Every tool opens in a tab. The + beside the tabs opens another one, and so does ${keys('new-tab')}. A tab only belongs to a problem if you say so.`,
+            tr(
+              'Every tool opens in a tab. The + beside the tabs opens another one, and so does {x}. A tab only belongs to a problem if you say so.',
+              { x: keys('new-tab') },
+            ),
           ],
-          turn: 'choose Build a 2D model.',
+          turn: tr('choose Build a 2D model.'),
           side: 'left',
           before: blank,
           wait: () => App.item()?.tool === '2d',
@@ -254,9 +259,11 @@
         },
         {
           at: () => $('m-new'),
-          title: 'Describe it, or draw it yourself',
-          text: ['Say what you want to see and Fermat builds it. Or open a graph and type equations, the way you may know from Desmos.'],
-          turn: 'choose Open a graph.',
+          title: tr('Describe it, or draw it yourself'),
+          text: [
+            tr('Say what you want to see and Fermat builds it. Or open a graph and type equations, the way you may know from Desmos.'),
+          ],
+          turn: tr('choose Open a graph.'),
           side: 'left',
           before: () => start('2d'),
           wait: () => is('2d'),
@@ -264,11 +271,13 @@
         },
         {
           at: () => [$('xp'), $('stage')],
-          title: 'Type an equation',
+          title: tr('Type an equation'),
           text: [
-            'Each row holds one equation, and the graph follows as you type. Type <kbd>/</kbd> for a fraction, or <kbd>^</kbd> for a power.',
+            tr(
+              'Each row holds one equation, and the graph follows as you type. Type <kbd>/</kbd> for a fraction, or <kbd>^</kbd> for a power.',
+            ),
           ],
-          turn: 'type <kbd>y=6x/(4+x)</kbd> in the first row.',
+          turn: tr('type <kbd>y=6x/(4+x)</kbd> in the first row.'),
           side: 'left',
           before: () => is('2d') || drawn(0),
           wait: settled(() => typed(CURVE), 500),
@@ -277,11 +286,11 @@
         },
         {
           at: () => [$('xp'), $('stage')],
-          title: 'Letters become sliders',
+          title: tr('Letters become sliders'),
           /* the person is still typing, so the next row is one key away */
           stay: true,
-          text: ['Any other letter in an equation can get a slider.'],
-          turn: 'press <kbd>Enter</kbd>, type <kbd>y=c</kbd>, then choose the button that adds a slider for c.',
+          text: [tr('Any other letter in an equation can get a slider.')],
+          turn: tr('press <kbd>Enter</kbd>, type <kbd>y=c</kbd>, then choose the button that adds a slider for c.'),
           side: 'left',
           before: () => drawn(1),
           wait: () => typed(LINE) && c() !== undefined,
@@ -295,11 +304,13 @@
         },
         {
           at: () => [$('r-c')?.closest('.x'), $('stage')],
-          title: 'Move the slider',
+          title: tr('Move the slider'),
           text: [
-            'Problem 3 asks how many faces a solid has when 5 triangles meet at each corner. That is where the line crosses the curve, so this shows <i>x</i> up to 26.',
+            tr(
+              'Problem 3 asks how many faces a solid has when 5 triangles meet at each corner. That is where the line crosses the curve, so this shows <i>x</i> up to 26.',
+            ),
           ],
-          turn: 'move c to 5, and read off x where they cross.',
+          turn: tr('move c to 5, and read off x where they cross.'),
           side: 'left',
           before: zoomed,
           wait: settled(() => Math.abs(c() - 5) < 0.051, 700),
@@ -313,9 +324,9 @@
         },
         {
           at: () => [$('asg'), seen($('alist')) && $('alist')],
-          title: 'Say which problem it is for',
-          text: ['Then hints and explanations fit what you are working on. You can change it or take it off at any time.'],
-          turn: 'choose Assign a problem, go to problem 3, choose (b), then Assign.',
+          title: tr('Say which problem it is for'),
+          text: [tr('Then hints and explanations fit what you are working on. You can change it or take it off at any time.')],
+          turn: tr('choose Assign a problem, go to problem 3, choose (b), then Assign.'),
           side: 'left',
           before: () => drawn(2),
           wait: () => tab('2d')?.p?.n === '3',
@@ -330,9 +341,9 @@
         },
         {
           at: () => [q('#ds0'), seen($('alist')) && $('alist')],
-          title: 'Let Fermat build one in 3D',
-          text: ['Describe a model in your own words, or pick a problem. The tab is then assigned to that problem.'],
-          turn: 'choose problem 4 under the description, then Build the model.',
+          title: tr('Let Fermat build one in 3D'),
+          text: [tr('Describe a model in your own words, or pick a problem. The tab is then assigned to that problem.')],
+          turn: tr('choose problem 4 under the description, then Build the model.'),
           side: 'left',
           before: () => tab('3d') || start('3d'),
           wait: () => !!tab('3d'),
@@ -349,10 +360,10 @@
         },
         {
           at: () => [$('xp'), $('stage')],
-          title: 'Turn it around',
+          title: tr('Turn it around'),
           text: [
-            'Drag the solid to turn it, and scroll to zoom. The slider k moves the plane that cuts the octahedron.',
-            'The wrench has the settings for the axes and the grid.',
+            tr('Drag the solid to turn it, and scroll to zoom. The slider k moves the plane that cuts the octahedron.'),
+            tr('The wrench has the settings for the axes and the grid.'),
           ],
           side: 'left',
           free: true,
@@ -364,7 +375,7 @@
       ],
     },
     {
-      title: 'Plan a solution',
+      title: tr('Plan a solution'),
       place: 'lab',
       ready: async () => {
         await work();
@@ -373,17 +384,19 @@
       steps: [
         {
           at: () => $('m-plan'),
-          title: 'A whiteboard for your ideas',
-          text: ['Draw, type, or add shapes, arrows and equations with the tools at the bottom. This board is assigned to problem 2.'],
+          title: tr('A whiteboard for your ideas'),
+          text: [tr('Draw, type, or add shapes, arrows and equations with the tools at the bottom. This board is assigned to problem 2.')],
           side: 'left',
         },
         {
           at: () => $('m-plan'),
-          title: 'Lists format themselves',
+          title: tr('Lists format themselves'),
           text: [
-            'Start a line with <kbd>[]</kbd> for a checklist, <kbd>-</kbd> for bullets, or <kbd>1.</kbd> for numbers, and then a space.',
+            tr(
+              'Start a line with <kbd>[]</kbd> for a checklist, <kbd>-</kbd> for bullets, or <kbd>1.</kbd> for numbers, and then a space.',
+            ),
           ],
-          turn: 'choose the text tool, click the board, and write “[] Check n = 0”.',
+          turn: tr('choose the text tool, click the board, and write “[] Check n = 0”.'),
           side: 'left',
           wait: settled(
             () =>
@@ -392,16 +405,18 @@
                 .join('|'),
             1500,
           ),
-          help: () => Board.put(['Check the case $n = 0$.']),
+          help: () => Board.put([tr('Check the case $n = 0$.')]),
           rest: 900,
         },
         {
           at: () => $('m-plan'),
-          title: 'Draw what you see',
+          title: tr('Draw what you see'),
           text: [
-            'Use the pen for a sketch, or the shape menu for boxes, axes and a number line. An arrow stays attached when you move what it points to.',
+            tr(
+              'Use the pen for a sketch, or the shape menu for boxes, axes and a number line. An arrow stays attached when you move what it points to.',
+            ),
           ],
-          turn: 'draw something with the pen.',
+          turn: tr('draw something with the pen.'),
           side: 'left',
           wait: settled(() => els().filter((e) => e.t === 'pen').length, 1000),
           help: () => {
@@ -438,21 +453,21 @@
         },
         {
           at: () => q('#m-plan [data-a=ideas]'),
-          title: 'Stuck? Ask for a next step',
-          text: ['Suggestions never land in your plan by themselves. You choose what to add.'],
-          turn: 'choose Suggest steps.',
+          title: tr('Stuck? Ask for a next step'),
+          text: [tr('Suggestions never land in your plan by themselves. You choose what to add.')],
+          turn: tr('choose Suggest steps.'),
           side: 'left',
           wait: () => !$('bsug').hidden && !!q('#bsug [data-i]'),
           help: () => q('#m-plan [data-a=ideas]').click(),
         },
         {
           at: () => $('bsug'),
-          title: 'Add the ones you like',
-          text: ['They suit the problem this board is assigned to, and they go to the end of your checklist.'],
-          turn: 'add a step.',
+          title: tr('Add the ones you like'),
+          text: [tr('They suit the problem this board is assigned to, and they go to the end of your checklist.')],
+          turn: tr('add a step.'),
           side: 'left',
           before: async () => {
-            if (!checks().length) Board.put(['Check the case $n = 0$.']);
+            if (!checks().length) Board.put([tr('Check the case $n = 0$.')]);
             if ($('bsug').hidden) q('#m-plan [data-a=ideas]').click();
             await until(() => q('#bsug [data-i]'), 3000);
           },
@@ -462,26 +477,26 @@
         },
         {
           at: () => [q('#m-plan [data-a=more]'), seen($('menu')) && $('menu')],
-          title: 'Turn the plan into a proof',
-          text: ['Your lists become the outline of a proof, in a tab of its own. The board stays as it is.'],
-          turn: 'choose the three dots, then Start a proof from the lists.',
+          title: tr('Turn the plan into a proof'),
+          text: [tr('Your lists become the outline of a proof, in a tab of its own. The board stays as it is.')],
+          turn: tr('choose the three dots, then Start a proof from the lists.'),
           side: 'left',
           before: () => {
-            if (!checks().length) Board.put(['Check the case $n = 0$.']);
+            if (!checks().length) Board.put([tr('Check the case $n = 0$.')]);
             if (!$('bsug').hidden) q('#m-plan [data-a=ideas]').click();
           },
           wait: () => is('proof'),
           help: async () => {
             q('#m-plan [data-a=more]').click();
             await pause(900);
-            [...document.querySelectorAll('#menu button')].find((b) => /^Start a proof/.test(b.textContent))?.click();
+            [...document.querySelectorAll('#menu button')].find((b) => b.textContent.includes(tr('Start a proof from the lists')))?.click();
           },
           rest: 1400,
         },
       ],
     },
     {
-      title: 'Write a proof',
+      title: tr('Write a proof'),
       place: 'lab',
       ready: async () => {
         await work();
@@ -490,10 +505,10 @@
       steps: [
         {
           at: () => $('te'),
-          title: 'Write in LaTeX',
+          title: tr('Write in LaTeX'),
           text: [
-            'For this lesson, the editor holds a first attempt at problem 2, as you might have written it.',
-            'Type <kbd>\\</kbd> and Fermat offers commands. Insert adds equations, tables, theorems and pictures of your graphs.',
+            tr('For this lesson, the editor holds a first attempt at problem 2, as you might have written it.'),
+            tr('Type <kbd>\\</kbd> and Fermat offers commands. Insert adds equations, tables, theorems and pictures of your graphs.'),
           ],
           side: 'left',
           free: true,
@@ -501,9 +516,9 @@
         },
         {
           at: () => $('pvb'),
-          title: 'See it as a page',
-          text: ['The preview opens beside the editor when there is room, and in its place when there is not.'],
-          turn: 'switch Preview on.',
+          title: tr('See it as a page'),
+          text: [tr('The preview opens beside the editor when there is room, and in its place when there is not.')],
+          turn: tr('switch Preview on.'),
           side: 'left',
           before: () => preview(false),
           wait: () => $('pvb').getAttribute('aria-checked') === 'true',
@@ -512,9 +527,9 @@
         },
         {
           at: () => $('pa'),
-          title: 'Have it checked',
-          text: ['A hint helps with the next step only. A check goes through what you have written.'],
-          turn: 'choose Check my proof.',
+          title: tr('Have it checked'),
+          text: [tr('A hint helps with the next step only. A check goes through what you have written.')],
+          turn: tr('choose Check my proof.'),
           side: 'left',
           before: () => preview(false),
           wait: () => !!App.item()?.check?.steps?.length,
@@ -522,10 +537,12 @@
         },
         {
           at: () => [$('te'), $('pa')],
-          title: 'Go to the gap',
+          title: tr('Go to the gap'),
           text: [
-            'Choose a remark to jump to that place in your proof. This one left out the first case, and the check says what is missing without writing it for you.',
-            'The assistant can be wrong too, so think about each remark.',
+            tr(
+              'Choose a remark to jump to that place in your proof. This one left out the first case, and the check says what is missing without writing it for you.',
+            ),
+            tr('The assistant can be wrong too, so think about each remark.'),
           ],
           side: 'left',
           free: true,
@@ -538,14 +555,14 @@
         },
         {
           at: () => $('exb'),
-          title: 'Hand it in',
-          text: ['Export saves your proof as a PDF, or as LaTeX with its figures.'],
+          title: tr('Hand it in'),
+          text: [tr('Export saves your proof as a PDF, or as LaTeX with its figures.')],
           side: 'left',
         },
       ],
     },
     {
-      title: 'Ask in the Lab',
+      title: tr('Ask in the Lab'),
       place: 'lab',
       ready: async (step) => {
         await open();
@@ -556,60 +573,64 @@
       steps: [
         {
           at: () => $('ask'),
-          title: 'Help is always at the top',
-          text: [`The assistant opens in a small window that you can move out of the way. ${keys('ask')} opens it too.`],
-          turn: 'choose Ask.',
+          title: tr('Help is always at the top'),
+          text: [tr('The assistant opens in a small window that you can move out of the way. {x} opens it too.', { x: keys('ask') })],
+          turn: tr('choose Ask.'),
           side: 'below',
           wait: () => !$('talk').hidden,
           help: () => $('ask').click(),
         },
         {
           at: () => $('talk'),
-          title: 'It sees what you are working on',
+          title: tr('It sees what you are working on'),
           text: [
-            'It knows the open tab, the problem and your work, so you can ask in a few words. It gives hints, explanations and pictures. It never writes the full solution, because that part is yours.',
+            tr(
+              'It knows the open tab, the problem and your work, so you can ask in a few words. It gives hints, explanations and pictures. It never writes the full solution, because that part is yours.',
+            ),
           ],
-          turn: 'choose What does this picture show?',
+          turn: tr('choose What does this picture show?'),
           side: 'left',
           before: () => $('talk').hidden && Chat.open(false),
           wait: () => !Chat.busy && !!lab?.chat.some((m) => m.role === 'assistant' && !m.wait && m.text),
-          help: () => Chat.ask('What does this picture show?'),
+          help: () => Chat.ask(tr('What does this picture show?')),
           rest: 300,
         },
         {
           at: () => [$('talk'), $('stage')],
-          title: 'It can change things for you',
-          text: ['Ask it to add an equation, move a slider or open a tool, and you see the change at once.'],
-          turn: 'send “Set c to 3”.',
+          title: tr('It can change things for you'),
+          text: [tr('Ask it to add an equation, move a slider or open a tool, and you see the change at once.')],
+          turn: tr('send “Set c to 3”.'),
           side: 'left',
           before: () => {
             if ($('talk').hidden) Chat.open(false);
             if (!lab.chat.some((m) => m.did?.length)) Model.put('c', 5);
           },
           wait: () => c() === 3 && !Chat.busy,
-          help: () => Chat.ask('Set c to 3'),
+          help: () => Chat.ask(tr('Set c to 3')),
           rest: 1600,
         },
         {
           at: () => $('doc'),
-          title: 'Ask about a passage',
+          title: tr('Ask about a passage'),
           text: [
-            'Select text in your document, then choose <b>Ask about this</b> or <b>Visualize this</b>, which draws it in a tab of its own.',
+            tr(
+              'Select text in your document, then choose <b>Ask about this</b> or <b>Visualize this</b>, which draws it in a tab of its own.',
+            ),
           ],
           side: 'right',
           before: () => Chat.close(),
         },
         {
           at: () => $('bt'),
-          title: 'Your work saves itself',
-          text: ['Fermat saves a lab every few seconds while you work. The pencil changes its title and description.'],
+          title: tr('Your work saves itself'),
+          text: [tr('Fermat saves a lab every few seconds while you work. The pencil changes its title and description.')],
           side: 'below',
         },
         {
           at: () => $('back'),
-          title: 'Back to your labs',
-          text: ['Everything is there when you open the lab again: tabs, highlights and your conversation.'],
-          turn: 'choose Labs.',
+          title: tr('Back to your labs'),
+          text: [tr('Everything is there when you open the lab again: tabs, highlights and your conversation.')],
+          turn: tr('choose Labs.'),
           side: 'below',
           wait: () => !lab,
           help: () => $('back').click(),
@@ -618,15 +639,15 @@
       ],
     },
     {
-      title: 'Connect Reader and Lab',
+      title: tr('Connect Reader and Lab'),
       place: 'lab',
       ready: () => shut(),
       steps: [
         {
           at: () => [problem2(), !$('near').hidden && $('near')],
-          title: 'Look it up in a textbook',
-          text: ['Fermat works out which concept a passage is about, and looks for it in all of your textbooks.'],
-          turn: 'select the start of problem 2, then choose Find in a textbook.',
+          title: tr('Look it up in a textbook'),
+          text: [tr('Fermat works out which concept a passage is about, and looks for it in all of your textbooks.')],
+          turn: tr('select the start of problem 2, then choose Find in a textbook.'),
           side: 'right',
           before: async () => {
             await work();
@@ -644,9 +665,11 @@
         },
         {
           at: () => rd('seek'),
-          title: 'Go to the right page',
-          text: ['The book opens where the concept is explained. When Fermat finds more than one place, arrows go from one to the next.'],
-          turn: 'choose Back to the Lab.',
+          title: tr('Go to the right page'),
+          text: [
+            tr('The book opens where the concept is explained. When Fermat finds more than one place, arrows go from one to the next.'),
+          ],
+          turn: tr('choose Back to the Lab.'),
           side: 'above',
           before: async () => {
             if (App.reading && seen(rd('seek'))) return;
@@ -661,9 +684,9 @@
         },
         {
           at: () => [...Tutorial.reader.theorem(), seen(rd('near')) && rd('near')],
-          title: 'Start a lab from a passage',
-          text: ['It also works the other way. A passage or a figure in your book can become the document of a new lab.'],
-          turn: 'highlight Euler’s formula, then choose Open in a new Lab.',
+          title: tr('Start a lab from a passage'),
+          text: [tr('It also works the other way. A passage or a figure in your book can become the document of a new lab.')],
+          turn: tr('highlight Euler’s formula, then choose Open in a new Lab.'),
           side: 'below',
           before: passage,
           wait: () => !App.reading && !!lab?.doc?.from,
@@ -676,9 +699,9 @@
         },
         {
           at: () => q('#pin .sheet'),
-          title: 'It remembers where it came from',
-          text: ['Work on it with the same tools as your homework. It also keeps the way back to your book.'],
-          turn: 'choose the link above the passage.',
+          title: tr('It remembers where it came from'),
+          text: [tr('Work on it with the same tools as your homework. It also keeps the way back to your book.')],
+          turn: tr('choose the link above the passage.'),
           side: 'right',
           before: made,
           wait: () => App.reading,
@@ -687,12 +710,14 @@
         },
         {
           at: () => rd('nlabs'),
-          title: 'Labs stay with your notes',
+          title: tr('Labs stay with your notes'),
           text: [
-            'The note on that passage links to the lab, and <b>Add a lab</b> links one that you already have. Save the note to keep both.',
-            'With a lab open, <b>Reader</b> and <b>Lab</b> at the top take you back and forth.',
+            tr(
+              'The note on that passage links to the lab, and <b>Add a lab</b> links one that you already have. Save the note to keep both.',
+            ),
+            tr('With a lab open, <b>Reader</b> and <b>Lab</b> at the top take you back and forth.'),
           ],
-          turn: 'choose Planar Graphs in the note to open the lab.',
+          turn: tr('choose Planar Graphs in the note to open the lab.'),
           wait: () => !App.reading && !!lab?.doc?.from,
           help: () => rd('nlabs').querySelector('button').click(),
           rest: 1200,

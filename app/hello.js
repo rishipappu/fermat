@@ -9,6 +9,8 @@ const Hello = (() => {
         <form method="dialog" id="hi1">
           <h2 id="hih" tabindex="-1">${tr('Welcome to Fermat')}</h2>
           <p>${tr('Tell Fermat a little about yourself, so it can show you what you will use most. You can skip any question.')}</p>
+          <label for="hi-lang">${tr('Language')}</label
+          ><select id="hi-lang"></select>
           <label for="hi-name">${tr('What should Fermat call you? (optional)')}</label
           ><input id="hi-name" maxlength="40" autocomplete="off" aria-describedby="hi-namen" />
           <p class="tip" id="hi-namen">
@@ -54,7 +56,8 @@ const Hello = (() => {
           <h2 id="poh" tabindex="-1">${tr('Privacy policy')}</h2>
           <label for="po-place">${tr('Show the rules for')}</label
           ><select id="po-place"></select>
-          <div id="pob"></div>
+          ${LANGUAGE === 'en' ? '' : `<p class="tip">${tr('The privacy policy is only in English for now.')}</p>`}
+          <div id="pob" lang="en"></div>
           <div class="end"><button class="pri" value="ok">${tr('Close')}</button></div>
         </form>
       </dialog>`,
@@ -102,8 +105,13 @@ const Hello = (() => {
     wanted = null;
     $('hi-name').value = called();
     Share.fill('hi', usual());
+    /* another language opens the page again, and what was filled in before that comes back */
+    const kept = JSON.parse(sessionStorage.getItem('hello') || '{}');
+    sessionStorage.removeItem('hello');
+    for (const [id, value] of Object.entries(kept)) $(id).value = value;
     $('hi').showModal();
     page(1);
+    if (kept['hi-lang']) $('hi-lang').focus();
   }
   async function done() {
     const name = $('hi-name').value.trim();
@@ -119,6 +127,12 @@ const Hello = (() => {
   on('hi3', () => {
     $('hi').close();
     Fermat.learn('tour');
+  });
+  for (const [id, name] of Object.entries(globalThis.Words.languages)) $('hi-lang').add(new Option(name, id, false, id === LANGUAGE));
+  $('hi-lang').addEventListener('change', () => {
+    const filled = ['hi-lang', 'hi-name', 'hi-role', 'hi-subject'].map((id) => [id, $(id).value]);
+    sessionStorage.setItem('hello', JSON.stringify(Object.fromEntries(filled)));
+    Prefs.set('language', $('hi-lang').value);
   });
   $('hi-back').onclick = () => page(1);
   $('hi-skip').onclick = () => $('hi').close();

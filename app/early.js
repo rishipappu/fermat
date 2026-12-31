@@ -1,6 +1,4 @@
 /* Runs before the page is drawn, so the chosen font and colors do not flash. */
-/* the text of the app, with values in place of {names}. The values must be escaped where the text becomes HTML */
-const tr = (text, values = {}) => text.replace(/\{(\w+)\}/g, (all, name) => values[name] ?? all);
 /* store: settings and notes, kept as files by the main process */
 const store = {
   cache: Fermat.store.load(),
@@ -17,6 +15,7 @@ document.documentElement.dataset.font = store.get('font') === 'serif' ? 'serif' 
 /* the other choices in the settings, which the Reader and the Lab share */
 const Prefs = (() => {
   const USUAL = {
+    language: 'en', // of the app and of Fermat's answers. The main process reads it
     help: 'short', // or 'detailed'
     calm: false, // no animations
     text: 1, // the size of everything but the pages of a book
@@ -96,7 +95,7 @@ const Keys = (() => {
 /* the dot on the Settings buttons, once an update is ready */
 function markSettings(u) {
   const ready = ['ready', 'install-failed'].includes(u.state);
-  Topbar.news(ready ? `Version ${u.next} is ready` : '');
+  Topbar.news(ready ? tr('Version {next} is ready', { next: u.next }) : '');
 }
 
 /* light or dark: follows the device until the reader picks one */
@@ -162,14 +161,14 @@ Highlight.apply();
 /* the color theme */
 const Colors = {
   NAMES: {
-    burgundy: 'Burgundy',
-    copper: 'Copper',
-    olive: 'Olive',
-    forest: 'Forest',
-    teal: 'Teal',
-    blue: 'Blue',
-    violet: 'Violet',
-    graphite: 'Graphite',
+    burgundy: tr('Burgundy'),
+    copper: tr('Copper'),
+    olive: tr('Olive'),
+    forest: tr('Forest'),
+    teal: tr('Teal'),
+    blue: tr('Blue'),
+    violet: tr('Violet'),
+    graphite: tr('Graphite'),
   },
   choice: () => (Object.hasOwn(Colors.NAMES, store.get('colors')) ? store.get('colors') : 'burgundy'),
   apply: () => (document.documentElement.dataset.colors = Colors.choice()),

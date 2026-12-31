@@ -2,10 +2,11 @@
    are checked before anything is unpacked, and every part has to match its checksum. */
 const fs = require('node:fs');
 const zlib = require('node:zlib');
+const { tr } = require('./i18n');
 
 /* a message that is meant for the person who opened the file */
 class Unreadable extends Error {}
-const broken = () => new Unreadable('It is damaged, or it is not a Fermat file.');
+const broken = () => new Unreadable(tr('It is damaged, or it is not a Fermat file.'));
 
 function bytesAt(handle, from, length) {
   const buffer = Buffer.alloc(length);

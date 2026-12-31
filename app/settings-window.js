@@ -37,6 +37,11 @@ document.body.insertAdjacentHTML(
           </p>
         </section>
         <section id="looks" aria-label="Appearance">
+          <label for="s-lang">Language</label
+          ><select id="s-lang" data-pref="language" aria-describedby="s-langn"></select>
+          <p class="tip" id="s-langn">
+            For the app and for Fermat’s answers. Your books and documents stay in the language they are written in.
+          </p>
           <label for="look">Appearance</label
           ><select id="look">
             <option value="auto">Match this device</option>
@@ -305,3 +310,6 @@ document.body.insertAdjacentHTML(
     </form>
   </dialog>`,
 );
+I18n.page(document.getElementById('settings'));
+for (const [id, name] of Object.entries(globalThis.Words?.languages || { en: 'English' }))
+  document.getElementById('s-lang').add(new Option(name, id));

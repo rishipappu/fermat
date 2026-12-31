@@ -3,34 +3,40 @@
 {
   const { LESSONS } = Tutorial;
   const { you = {}, tour } = Practice.start;
-  /* a step of a lesson, by their titles. The name of a lesson that no longer exists is a mistake, and not a shorter tour */
+  /* a step of a lesson, by their English titles. The name of a lesson that no longer exists is a mistake, and not a shorter tour */
   function step(lesson, title, change = {}) {
-    const from = LESSONS.find((l) => l.title === lesson),
-      nth = from?.steps.findIndex((s) => s.title === title) ?? -1;
+    const from = LESSONS.find((l) => l.title === tr(lesson)),
+      nth = from?.steps.findIndex((s) => s.title === tr(title)) ?? -1;
     if (nth < 0) throw new Error(`The tutorial has no step "${title}" in "${lesson}"`);
     return { ...from.steps[nth], ...change, from, nth };
   }
   const read = [
     step('Add your textbooks', 'Fermat has two parts', {
       text: [
-        'The <b>Reader</b> is for reading a textbook and asking about it. The <b>Lab</b> is for working on problems. Switch between them here.',
-        'This tour uses a sample book, so nothing you do in it changes your own things.',
+        tr(
+          'The <b>Reader</b> is for reading a textbook and asking about it. The <b>Lab</b> is for working on problems. Switch between them here.',
+        ),
+        tr('This tour uses a sample book, so nothing you do in it changes your own things.'),
       ],
     }),
     step('Add your textbooks', 'Open the sample book', {
-      text: ['It is a real textbook, <b>Discrete Mathematics</b> by Oscar Levin. Your own PDFs will be listed here too.'],
+      text: [tr('It is a real textbook, <b>Discrete Mathematics</b> by Oscar Levin. Your own PDFs will be listed here too.')],
     }),
     step('Ask about a passage', 'Highlight what you want explained'),
     step('Ask about a passage', 'Ask with one click'),
     step('Ask about a passage', 'Read the answer'),
   ];
   const homework = step('Work on homework', 'Open the sample homework', {
-    text: ['This is the Lab. Add your homework as a PDF, Markdown, LaTeX or text file. This one has four problems from the sample book.'],
+    text: [
+      tr('This is the Lab. Add your homework as a PDF, Markdown, LaTeX or text file. This one has four problems from the sample book.'),
+    ],
   });
   const graph = [step('Draw a graph', 'Type an equation'), step('Draw a graph', 'Letters become sliders')];
   const check = [
     step('Write a proof', 'Have it checked', {
-      text: ['The editor holds a first attempt at problem 2. A hint helps with the next step only, and a check goes through all of it.'],
+      text: [
+        tr('The editor holds a first attempt at problem 2. A hint helps with the next step only, and a check goes through all of it.'),
+      ],
     }),
     step('Write a proof', 'Go to the gap'),
   ];
@@ -67,7 +73,7 @@
     };
   });
   Tutorial.addTour({
-    title: 'Tour',
+    title: tr('Tour'),
     place: 'tour',
     steps,
     /* a step that follows another one in its lesson gets this when it is reached backwards */
