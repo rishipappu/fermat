@@ -623,7 +623,7 @@ test('Escape closes what is open first, then Fermat', async () => {
 test('goes back to an earlier version of a lab, and forward again', async () => {
   await restart('lab');
   const { page } = run;
-  await settings('works');
+  await settings('you');
   await page.fill('#s-name', 'A. Student');
   await done();
   await page.click('#new');
@@ -639,7 +639,8 @@ test('goes back to an earlier version of a lab, and forward again', async () => 
   await page.click('#hist');
   assert.equal(await page.locator('#vers li').count(), 2);
   await page.waitForSelector('#vers >> text=Changed: Proof');
-  assert.ok(!(await page.textContent('#dlg')).includes('A. Student'));
+  assert.deepEqual(await page.locator('#vers .who').allTextContents(), ['By A. Student', 'By A. Student']);
+  if (process.env.FERMAT_SHOTS) await page.screenshot({ path: path.join(process.env.FERMAT_SHOTS, 'versions.png') });
   await page.click('#vers button');
   await page.waitForSelector('#toast >> text=Restored the earlier version.');
   assert.equal(await page.inputValue('#tsrc'), 'The first idea.');

@@ -648,12 +648,12 @@ const App = (() => {
     const old = all.length > 1,
       r = await ask$({
         title: 'Version history',
-        body: `<p class="tip">${old ? 'Going back to a version keeps the lab as it is now in this list. The versions are part of the lab’s file, so people you send it to can open them too.' : 'There are no earlier versions yet. Fermat keeps one about every 10 minutes while you work.'}</p>${
+        body: `<p class="tip">${old ? 'Going back to a version keeps the lab as it is now in this list. The versions are part of the lab’s file, so people you send it to can open them too, and see the names.' : 'There are no earlier versions yet. Fermat keeps one about every 10 minutes while you work.'}</p>${
           old
             ? `<ul id="vers" tabindex="0" aria-label="Versions">${all
                 .map((v, i) => {
                   const t = clock(v.at);
-                  return `<li><span><b>${i ? esc(t) : 'Now'}</b><small>${esc(changes(v, i === all.length - 1))}</small></span>${i ? `<button value="v:${esc(v.id)}" class="gh" aria-label="Restore the version from ${esc(t)}">Restore</button>` : ''}</li>`;
+                  return `<li><span><b>${i ? esc(t) : 'Now'}</b>${v.name ? `<small class="who">By ${esc(v.name)}</small>` : ''}<small>${esc(changes(v, i === all.length - 1))}</small></span>${i ? `<button value="v:${esc(v.id)}" class="gh" aria-label="Restore the version from ${esc(t)}">Restore</button>` : ''}</li>`;
                 })
                 .join('')}</ul>`
             : ''

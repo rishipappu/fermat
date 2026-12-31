@@ -205,6 +205,7 @@ test('a lab file says who made and changed it, and the page is not told', async 
   pass(1);
   save(labs, lab({ items: [tab('b')], updated: 2 }));
   assert.deepEqual(about(), { ...first, updated: '2026-12-30T09:01:00.000Z', updates: 1 });
+  assert.equal(labs.versions('abc123')[0].name, 'Rishi');
   /* the same computer keeps its number, and someone else's Fermat has another */
   assert.equal(make().me().id, first.createdBy.id);
   const other = await setup();
@@ -238,6 +239,7 @@ test('earlier versions are kept every ten minutes, with their documents, and can
   again.load();
   const [now, third, first] = again.versions('abc123');
   assert.equal(now.id, '');
+  assert.equal(now.name, '');
   assert.deepEqual([now.added, now.changed, now.messages], [['plan'], ['proof'], 0]);
   assert.deepEqual([third.doc, first.doc, first.messages], ['removed', 'added', 1]);
   assert.equal(again.version('abc123', first.id).items[0].proof, 'first');

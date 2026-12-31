@@ -25,9 +25,12 @@ document.body.insertAdjacentHTML(
       </nav>
       <div id="parts">
         <section id="you" aria-label="You">
-          <label for="s-called">What Fermat calls you (optional)</label
-          ><input id="s-called" data-pref="called" maxlength="40" autocomplete="off" aria-describedby="s-calledn" />
-          <p class="tip" id="s-calledn">This stays on this computer. It is not sent with questions, usage data or feedback.</p>
+          <label for="s-name">Your name (optional)</label
+          ><input id="s-name" data-pref="name" maxlength="40" autocomplete="off" aria-describedby="s-namen" />
+          <p class="tip" id="s-namen">
+            Fermat greets you with it, and saves it in the version history of labs you make or change. Anyone you send a lab to can see it
+            there. It is never part of usage data. If you change it, labs get the new name the next time you change them.
+          </p>
           <div id="aboutyou"></div>
           <p class="tip" id="aboutyoun">
             These choose the tour of Fermat that fits you. They are only sent if you share usage data, which is under Privacy.
@@ -185,12 +188,6 @@ document.body.insertAdjacentHTML(
             <option value="300">After 5 minutes</option>
           </select>
           <p class="tip">Fermat also saves when you leave a lab or close the window.</p>
-          <label for="s-name">Your name in labs (optional)</label
-          ><input id="s-name" data-pref="name" maxlength="80" autocomplete="off" aria-describedby="s-namen" />
-          <p class="tip" id="s-namen">
-            Fermat writes it in the files of labs you make or change. It is not shown in the app, but anyone you send a lab to can find it
-            in the file.
-          </p>
           <fieldset>
             <legend>New graphs</legend>
             <label class="ck"><input type="checkbox" data-pref="grid" /> Show the grid</label>

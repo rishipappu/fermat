@@ -28,8 +28,7 @@ const Prefs = (() => {
     labels: false,
     deg: false, // degrees instead of radians
     autosave: 15, // seconds
-    name: '', // written in the labs that are saved here
-    called: '', // what Fermat calls the reader. It is never sent
+    name: '', // what Fermat calls the reader. It is also saved in the labs that are made or changed here
     display: 'borderless', // or 'windowed' or 'fullscreen'
     keys: {}, // the keyboard shortcuts that were changed
   };
