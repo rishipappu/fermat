@@ -222,6 +222,9 @@ Now draw. Each new edge either leads to a new dot, or joins two old dots and cut
       move: async (id, folder) => void (at(id).folder = folder),
       show: closed,
       saveCopy: closed,
+      versions: none,
+      version: closed,
+      clearChats: async () => ({ labs: 0, bad: 0 }),
       createFolder: async (name) => (labFolders.add(name), name),
       renameFolder: async (from, name) => {
         labFolders.delete(from);

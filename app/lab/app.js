@@ -617,6 +617,81 @@ const App = (() => {
     if (!Labs.find(id)) return toast('That lab was deleted.');
     if (await settle()) (await enter(Labs.find(id)), at());
   }
+
+  /* ---- earlier versions, which are kept in the lab's own file ---- */
+  function changes(v, isFirst) {
+    const some = (tools) =>
+        [...new Set(tools)]
+          .map((t) => {
+            const n = tools.filter((x) => x === t).length,
+              name = Object.hasOwn(TOOLS, t) ? TOOLS[t].name : 'Other tab';
+            return n > 1 ? `${name} (${n} tabs)` : name;
+          })
+          .join(', '),
+      l = [
+        v.doc && `Document ${v.doc}`,
+        v.added.length && `Added: ${some(v.added)}`,
+        v.changed.length && `Changed: ${some(v.changed)}`,
+        v.removed.length && `Closed: ${some(v.removed)}`,
+        v.messages > 0 && `${v.messages} new ${v.messages === 1 ? 'message' : 'messages'}`,
+        v.messages < 0 && 'Messages removed',
+        v.renamed && !isFirst && `Renamed to ${v.title || 'Untitled lab'}`,
+      ].filter(Boolean);
+    return l.join('. ') || (isFirst ? 'The oldest version kept' : 'Small changes');
+  }
+  async function versions() {
+    const L = lab;
+    if (dirty && !empty() && !keep()) return;
+    const all = L.saved ? await Fermat.labs.versions(L.id).catch(() => null) : [];
+    if (L !== lab) return;
+    if (!all) return toast('The earlier versions could not be read.');
+    const old = all.length > 1,
+      r = await ask$({
+        title: 'Version history',
+        body: `<p class="tip">${old ? 'Going back to a version keeps the lab as it is now in this list. The versions are part of the lab’s file, so people you send it to can open them too.' : 'There are no earlier versions yet. Fermat keeps one about every 10 minutes while you work.'}</p>${
+          old
+            ? `<ul id="vers" tabindex="0" aria-label="Versions">${all
+                .map((v, i) => {
+                  const t = clock(v.at);
+                  return `<li><span><b>${i ? esc(t) : 'Now'}</b><small>${esc(changes(v, i === all.length - 1))}</small></span>${i ? `<button value="v:${esc(v.id)}" class="gh" aria-label="Restore the version from ${esc(t)}">Restore</button>` : ''}</li>`;
+                })
+                .join('')}</ul>`
+            : ''
+        }`,
+        buttons: [['no', 'Close', 'pri']],
+      });
+    if (r.did.startsWith('v:') && L === lab) await restore(r.did.slice(2));
+    else $('hist').focus({ focusVisible: false });
+  }
+  /* back to an earlier version. The lab as it was becomes the newest one, so this can be undone the same way */
+  async function restore(version) {
+    const L = lab;
+    if (dirty && !keep()) return;
+    let l;
+    try {
+      l = Flab.check(await Fermat.labs.version(L.id, version));
+    } catch (e) {
+      console.warn(e);
+      return toast('That version could not be opened.');
+    }
+    if (L !== lab || (dirty && !keep())) return;
+    const now = Date.now();
+    for (const k of ['place', 'folder', 'view']) L[k] === undefined ? delete l[k] : (l[k] = L[k]);
+    Object.assign(l, { id: L.id, created: L.created, saved: true, savedAt: now, updated: now });
+    if (!Labs.put(l, true)) return toast('The version could not be restored. Check that your computer has free space.');
+    Fermat.share.count('restore_version');
+    for (const f of L.trash || []) if (f !== l.doc?.file) Files.del('doc:' + f);
+    Figs.tidy(L, l);
+    Chat.stop();
+    Chat.close();
+    Model.hide();
+    Board.hide();
+    Proof.hide();
+    await enter(l);
+    const [, was] = await Fermat.labs.versions(l.id).catch(() => []);
+    if (lab?.id === l.id) toast('Restored the earlier version.', was && (() => lab?.id === l.id && restore(was.id)));
+  }
+  $('hist').onclick = versions;
   $('back').onclick = leave;
   $('save').onclick = () => save();
   $('det').onclick = async () => {
@@ -1255,14 +1330,8 @@ const App = (() => {
   async function clearChats() {
     Chat.stop();
     if (lab) keep();
+    const { labs, bad } = await Fermat.labs.clearChats();
     Labs.refresh();
-    let labs = 0,
-      bad = 0;
-    for (const l of Labs.list()) {
-      if (!l.chat?.length) continue;
-      if (Labs.put({ ...l, chat: [] })) labs++;
-      else bad++;
-    }
     if (lab) ((lab.chat = []), Chat.draw());
     return { notes: await Link.clearChats(), labs, bad };
   }

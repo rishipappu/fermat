@@ -31,7 +31,12 @@ contextBridge.exposeInMainWorld('Fermat', {
   labs: {
     /* these two wait for the answer, because the page may be about to close */
     load: () => ipcRenderer.sendSync('labs:load'),
-    save: (id, json) => ipcRenderer.sendSync('labs:save', id, json),
+    /* keep: the lab as it was becomes an earlier version */
+    save: (id, json, keep) => ipcRenderer.sendSync('labs:save', id, json, keep),
+    /* the earlier versions of a lab, and one of them */
+    versions: (id) => ipcRenderer.invoke('labs:versions', id),
+    version: (id, version) => ipcRenderer.invoke('labs:version', id, version),
+    clearChats: () => ipcRenderer.invoke('labs:clearChats'),
     remove: (id) => ipcRenderer.invoke('labs:remove', id),
     move: (id, folder) => ipcRenderer.invoke('labs:move', id, folder),
     show: (id) => ipcRenderer.invoke('labs:show', id),

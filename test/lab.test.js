@@ -620,4 +620,36 @@ test('Escape closes what is open first, then Fermat', async () => {
   await restart(null);
 });
 
+test('goes back to an earlier version of a lab, and forward again', async () => {
+  await restart('lab');
+  const { page } = run;
+  await settings('works');
+  await page.fill('#s-name', 'A. Student');
+  await done();
+  await page.click('#new');
+  await page.fill('#lt0', 'With versions');
+  await page.click('#dlg [value=ok]');
+  await page.click('[data-t=proof]');
+  await page.fill('#tsrc', 'The first idea.');
+  await page.click('#save');
+  await page.click('#hist');
+  await page.waitForSelector('#dlg >> text=There are no earlier versions yet');
+  await page.keyboard.press('Escape');
+  await page.fill('#tsrc', 'A better idea.');
+  await page.click('#hist');
+  assert.equal(await page.locator('#vers li').count(), 2);
+  await page.waitForSelector('#vers >> text=Changed: Proof');
+  assert.ok(!(await page.textContent('#dlg')).includes('A. Student'));
+  await page.click('#vers button');
+  await page.waitForSelector('#toast >> text=Restored the earlier version.');
+  assert.equal(await page.inputValue('#tsrc'), 'The first idea.');
+  await page.click('#tu');
+  await page.waitForFunction(() => document.getElementById('tsrc').value === 'A better idea.');
+  const id = await page.evaluate(() => App.lab.id);
+  assert.equal(await page.evaluate((id) => Fermat.labs.load().labs.find((l) => l.id === id).items[0].proof, id), 'A better idea.');
+  const name = await page.evaluate(() => Fermat.labs.load().root);
+  const { meta } = require('../src/flab').read(path.join(name, 'With versions.flab'));
+  assert.equal(meta.createdBy.name, 'A. Student');
+});
+
 test('nothing went wrong on the pages', () => assert.deepEqual(run.errors, []));

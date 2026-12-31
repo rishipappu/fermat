@@ -182,3 +182,147 @@ test('labs from before the labs folder are brought along', async () => {
   assert.deepEqual(names(), ['Homework - 3-4.flab']);
   assert.equal(make().load().labs.length, 1);
 });
+
+/* the clock, which only moves when it is told to */
+function clock(t) {
+  let now = Date.parse('2026-12-30T09:00:00Z');
+  t.mock.method(Date, 'now', () => now);
+  return (minutes) => (now += minutes * 60_000);
+}
+const tab = (proof) => ({ id: 't1', tool: 'proof', proof });
+
+test('a lab file says who made and changed it, and the page is not told', async (t) => {
+  const pass = clock(t);
+  const { labs, make } = await setup({ app: '0.7.0', name: () => ' Rishi ' });
+  labs.load();
+  save(labs, lab({ items: [tab('a')] }));
+  const about = () => flab.read(labs.find('abc123').file).meta;
+  const first = about();
+  assert.equal(first.created, '2026-12-30T09:00:00.000Z');
+  assert.equal(first.createdBy.name, 'Rishi');
+  assert.equal(first.createdWith, '0.7.0');
+  assert.equal(first.updates, 0);
+  pass(1);
+  save(labs, lab({ items: [tab('b')], updated: 2 }));
+  assert.deepEqual(about(), { ...first, updated: '2026-12-30T09:01:00.000Z', updates: 1 });
+  /* the same computer keeps its number, and someone else's Fermat has another */
+  assert.equal(make().me().id, first.createdBy.id);
+  const other = await setup();
+  other.labs.load();
+  assert.notEqual(other.labs.me().id, first.createdBy.id);
+  assert.equal(other.labs.me().name, undefined);
+  const [shown] = make().load().labs;
+  for (const key of ['meta', 'history', 'createdBy', 'versions']) assert.ok(!(key in shown), key);
+});
+
+test('earlier versions are kept every ten minutes, with their documents, and can be opened', async (t) => {
+  const pass = clock(t);
+  const { labs, make } = await setup();
+  labs.load();
+  labs.writeFile('doc:d1', PDF);
+  const chat = [{ role: 'user', text: 'Why? '.repeat(200) }];
+  save(labs, lab({ items: [{ id: 't1', tool: 'new' }] }));
+  save(labs, lab({ doc: { file: 'd1' }, items: [tab('first')], updated: 2, chat }));
+  assert.equal(labs.versions('abc123').length, 1); /* an empty lab is not worth keeping */
+  pass(1);
+  save(labs, lab({ items: [tab('second')], updated: 3, trash: ['d1'], chat }));
+  pass(5);
+  save(labs, lab({ items: [tab('third')], updated: 4, chat }));
+  /* a lab that is only tidied, or saved again, has no new version */
+  pass(60);
+  save(labs, lab({ items: [tab('third')], updated: 4, chat, aside: [] }));
+  assert.equal(labs.versions('abc123').length, 2);
+  save(labs, lab({ items: [tab('fourth'), { id: 't2', tool: 'plan' }], updated: 5, chat }));
+
+  const again = make();
+  again.load();
+  const [now, third, first] = again.versions('abc123');
+  assert.equal(now.id, '');
+  assert.deepEqual([now.added, now.changed, now.messages], [['plan'], ['proof'], 0]);
+  assert.deepEqual([third.doc, first.doc, first.messages], ['removed', 'added', 1]);
+  assert.equal(again.version('abc123', first.id).items[0].proof, 'first');
+  assert.deepEqual(again.version('abc123', third.id).chat, chat);
+  /* the document that was taken out is still there for the first version */
+  assert.deepEqual(Buffer.from(await again.readFile('doc:d1')), PDF);
+  assert.throws(() => again.version('abc123', 'nothere'));
+
+  /* going back keeps what was there, however soon */
+  again.save('abc123', JSON.stringify({ ...again.version('abc123', first.id), id: 'abc123', updated: 6 }), true);
+  assert.equal(again.version('abc123', again.versions('abc123')[1].id).items[0].proof, 'fourth');
+  assert.deepEqual(Buffer.from(await again.readFile('doc:d1')), PDF);
+});
+
+test('versions go along with a lab that is sent, and a long text is kept once', async (t) => {
+  const pass = clock(t);
+  const { labs, dir } = await setup();
+  labs.load();
+  const text = Array.from({ length: 4000 }, (_, i) => (i * 7919).toString(36)).join(' ');
+  for (let n = 1; n <= 30; n++) {
+    save(labs, lab({ doc: { kind: 'text', text }, items: [tab(`step ${n}`)], updated: n }));
+    pass(11);
+  }
+  const { file } = labs.find('abc123');
+  assert.ok(fs.statSync(file).size < 3 * text.length);
+  const sent = path.join(dir, 'sent.flab');
+  fs.copyFileSync(file, sent);
+  const friend = await setup();
+  friend.labs.load();
+  const { id } = friend.labs.bring(sent);
+  assert.equal(friend.labs.versions(id).length, 30);
+  assert.equal(friend.labs.version(id, friend.labs.versions(id).at(-1).id).items[0].proof, 'step 1');
+  /* a change by someone else never replaces the state before it */
+  const made = flab.read(friend.labs.find(id).file).meta.createdBy;
+  save(friend.labs, lab({ id, items: [tab('from a friend')], updated: 99 }));
+  save(friend.labs, lab({ id, items: [tab('and more')], updated: 100 }));
+  const { meta } = flab.read(friend.labs.find(id).file);
+  assert.deepEqual(meta.createdBy, made);
+  assert.notEqual(meta.updatedBy.id, made.id);
+  assert.equal(friend.labs.versions(id).length, 31);
+});
+
+test('old versions become fewer, and clearing the chats clears them there too', async (t) => {
+  const pass = clock(t);
+  const { labs, make } = await setup();
+  labs.load();
+  for (let n = 1; n <= 40; n++) {
+    save(labs, lab({ items: [tab(`step ${n}`)], updated: n, chat: [{ role: 'user', text: `secret ${n}` }] }));
+    pass(12);
+  }
+  assert.equal(labs.versions('abc123').length, 40);
+  pass(2 * 24 * 60);
+  save(labs, lab({ items: [tab('later')], updated: 50 }));
+  const left = labs.versions('abc123').length;
+  assert.ok(left > 8 && left < 12, `${left} versions`);
+  assert.deepEqual(labs.clearChats(), { labs: 1, bad: 0 });
+  assert.deepEqual(labs.clearChats(), { labs: 0, bad: 0 });
+  const again = make();
+  again.load();
+  const all = again.versions('abc123');
+  assert.equal(all.length, left);
+  for (const { id } of all.filter((v) => v.id)) assert.deepEqual(again.version('abc123', id).chat, []);
+  const it = again.find('abc123');
+  assert.ok(!flab.readHistory(it.file, it.history).toString().includes('secret'));
+});
+
+test('a history that was tampered with does not stop the lab', async (t) => {
+  t.mock.method(console, 'error', () => {});
+  const { labs } = await setup();
+  labs.load();
+  const { root } = labs;
+  const put = (history) =>
+    fs.writeFileSync(path.join(root, 'x.flab'), flab.pack(lab(), [], { meta: { createdBy: 5, updated: 'x' }, history }));
+  fs.mkdirSync(root, { recursive: true });
+  const at = '2026-12-30T09:00:00.000Z';
+  const wrong = {
+    versions: [{ id: 'v1', at, lab: { items: { $part: 'a'.repeat(24) } } }, { id: '<b>', at, lab: {} }, 4],
+    parts: { ['a'.repeat(24)]: [] },
+  };
+  for (const data of ['not json', '[]', 'null', JSON.stringify(wrong)]) {
+    put({ data: Buffer.from(data) });
+    labs.known.clear();
+    assert.equal(labs.load().labs.length, 1);
+    assert.equal(labs.versions('abc123').length, data.includes('v1') ? 2 : 1);
+  }
+  assert.throws(() => labs.version('abc123', 'v1'), /missing/);
+  assert.equal(save(labs, lab({ desc: 'still saves', updated: 9 })), true);
+});

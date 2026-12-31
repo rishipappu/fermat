@@ -175,6 +175,12 @@ document.body.insertAdjacentHTML(
             <option value="300">After 5 minutes</option>
           </select>
           <p class="tip">Fermat also saves when you leave a lab or close the window.</p>
+          <label for="s-name">Your name in labs (optional)</label
+          ><input id="s-name" data-pref="name" maxlength="80" autocomplete="off" aria-describedby="s-namen" />
+          <p class="tip" id="s-namen">
+            Fermat writes it in the files of labs you make or change. It is not shown in the app, but anyone you send a lab to can find it
+            in the file.
+          </p>
           <fieldset>
             <legend>New graphs</legend>
             <label class="ck"><input type="checkbox" data-pref="grid" /> Show the grid</label>

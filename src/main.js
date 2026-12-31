@@ -153,6 +153,8 @@ async function start() {
     crowded: places,
     program: programFolder(),
     trash: (file) => shell.trashItem(file),
+    app: app.getVersion(),
+    name: () => store.load().prefs?.name,
   });
   const local = localFiles
     ? new Local(localFolder(data), require(localFiles), {
@@ -292,8 +294,8 @@ function connect() {
       event.returnValue = own(event) ? run(...args) : null;
     });
   now('labs:load', () => labs.load());
-  now('labs:save', (id, json) => labs.save(id, json));
-  for (const name of ['remove', 'move', 'createFolder', 'renameFolder', 'contents', 'removeFolder'])
+  now('labs:save', (id, json, keep) => labs.save(id, json, keep === true));
+  for (const name of ['remove', 'move', 'createFolder', 'renameFolder', 'contents', 'removeFolder', 'versions', 'version', 'clearChats'])
     handle(`labs:${name}`, (...args) => labs[name](...args));
   handle('labs:show', (id) => shell.showItemInFolder(labs.find(id).file));
   handle('labs:save-copy', (id) => {

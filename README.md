@@ -41,6 +41,7 @@ See what it looks like and download it at [rishipappu.github.io/fermat](https://
 - Open an assignment as a PDF, Markdown, LaTeX or text file. Fermat finds its problems and their parts.
 - Everything else opens in tabs beside it. Assign a tab to a problem, and hints fit what you are working on.
 - Each lab is one `.flab` file in your labs folder, so you can copy it, send it, or open it with a double-click.
+- Go back to an earlier version of a lab. The versions are kept in its file, along with who made it and when.
 
 **See the problem**
 

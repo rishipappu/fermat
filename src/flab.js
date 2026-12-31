@@ -1,14 +1,16 @@
-/* A .flab file is one saved lab: a ZIP with lab.json and the lab's document and pictures beside it. It can
-   come from anyone, so everything in it is checked. */
+/* A .flab file is one saved lab: a ZIP with lab.json, history.json for its earlier versions, and the document and pictures that they
+   use beside it. lab.json also says who made the lab and when, in meta. It can come from anyone, so everything in it is checked. */
 const { Unreadable, broken, opened, parts, raw, unpack, stored, squeezed, zip } = require('./zip');
 
 const FORMAT = 'fermat-lab';
 const VERSION = 1;
 const MOST_JSON = 64 * 1024 * 1024;
 const MOST_FILE = 1024 * 1024 * 1024;
+const OWN = ['lab.json', 'history.json'];
 const KEY = /^(doc|img):[\w-]{1,80}$/;
 
-/* { lab, files }: the lab as it was saved, and a Map of the keys of its files to where they are */
+/* the lab as it was saved, what is known about it (meta), a Map of the keys of its files to where they are, the keys that its earlier
+   versions use (earlier), and where those versions are (history) */
 function read(file) {
   return opened(file, (handle, size) => {
     const all = parts(handle, size);
@@ -23,14 +25,20 @@ function read(file) {
     if (top.version > VERSION) throw new Unreadable('It was made by a newer version of Fermat. Update Fermat to open it.');
     if (!top.lab || typeof top.lab !== 'object' || Array.isArray(top.lab)) throw broken();
     const files = new Map();
+    const earlier = new Set();
     for (const f of Array.isArray(top.files) ? top.files : [])
-      if (KEY.test(f?.key) && typeof f.path === 'string' && f.path !== 'lab.json' && all.has(f.path)) files.set(f.key, all.get(f.path));
-    return { lab: top.lab, files };
+      if (KEY.test(f?.key) && typeof f.path === 'string' && !OWN.includes(f.path) && all.has(f.path)) {
+        files.set(f.key, all.get(f.path));
+        if (f.earlier) earlier.add(f.key);
+      }
+    return { lab: top.lab, meta: top.meta, files, earlier, history: all.get('history.json') || null };
   });
 }
 
 /* one of the files that read() found */
 const readPart = (file, part) => opened(file, (handle, size) => unpack(handle, size, part, MOST_FILE));
+
+const readHistory = (file, part) => opened(file, (handle, size) => unpack(handle, size, part, MOST_JSON));
 
 /* pictures are named after what they are */
 function kind(key, data) {
@@ -38,19 +46,30 @@ function kind(key, data) {
   return data[0] === 0xff && data[1] === 0xd8 ? 'jpg' : 'png';
 }
 
-/* files: [{ key, data }], or [{ key, from, part }] for one that is copied from another .flab without unpacking it */
-function pack(lab, files) {
-  const named = files.map(({ key, data, from, part }) => {
-    const made = data
-      ? stored(data)
-      : { method: part.method, crc: part.crc, size: part.size, body: opened(from, (handle, size) => raw(handle, size, part)) };
+/* a part of another .flab, without unpacking it */
+const copied = (from, part) => ({
+  method: part.method,
+  crc: part.crc,
+  size: part.size,
+  body: opened(from, (handle, size) => raw(handle, size, part)),
+});
+
+/* files: [{ key, data }], or [{ key, from, part }] for one that is copied. history: the versions, or { from, part } */
+function pack(lab, files, { meta, history } = {}) {
+  const named = files.map(({ key, data, from, part, earlier }) => {
+    const made = data ? stored(data) : copied(from, part);
     const first = data || (part.method ? null : made.body);
     const [type, id] = key.split(':');
     const ending = first ? kind(key, first) : type === 'doc' ? 'pdf' : 'png';
-    return { key, path: `files/${type === 'doc' ? 'document' : 'fig'}-${id}.${ending}`, made };
+    return { key, earlier, path: `files/${type === 'doc' ? 'document' : 'fig'}-${id}.${ending}`, made };
   });
-  const json = Buffer.from(JSON.stringify({ format: FORMAT, version: VERSION, lab, files: named.map(({ key, path }) => ({ key, path })) }));
-  return zip([{ name: 'lab.json', ...squeezed(json) }, ...named.map(({ path, made }) => ({ name: path, ...made }))]);
+  const list = named.map(({ key, path, earlier }) => ({ key, path, ...(earlier && { earlier }) }));
+  const json = Buffer.from(JSON.stringify({ format: FORMAT, version: VERSION, ...(meta && { meta }), lab, files: list }));
+  return zip([
+    { name: 'lab.json', ...squeezed(json) },
+    ...(history ? [{ name: 'history.json', ...(history.part ? copied(history.from, history.part) : squeezed(history.data)) }] : []),
+    ...named.map(({ path, made }) => ({ name: path, ...made })),
+  ]);
 }
 
-module.exports = { read, readPart, pack, Unreadable };
+module.exports = { read, readPart, readHistory, pack, Unreadable };

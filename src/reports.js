@@ -29,6 +29,7 @@ const FEATURES = [
   'check_proof',
   'hint',
   'find_in_books',
+  'restore_version',
   'export',
   'backup',
   'tutorial_lesson',
