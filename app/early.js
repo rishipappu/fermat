@@ -28,6 +28,7 @@ const Prefs = (() => {
     deg: false, // degrees instead of radians
     autosave: 15, // seconds
     name: '', // written in the labs that are saved here
+    called: '', // what Fermat calls the reader. It is never sent
     display: 'borderless', // or 'windowed' or 'fullscreen'
     keys: {}, // the keyboard shortcuts that were changed
   };
@@ -95,7 +96,7 @@ const Keys = (() => {
 /* the dot on the Settings buttons, once an update is ready */
 function markSettings(u) {
   const ready = ['ready', 'install-failed'].includes(u.state);
-  Topbar.news(ready ? `Version ${u.next} is ready` : '');
+  Topbar.news(ready ? tr('Version {next} is ready', { next: u.next }) : '');
 }
 
 /* light or dark: follows the device until the reader picks one */
@@ -161,14 +162,14 @@ Highlight.apply();
 /* the color theme */
 const Colors = {
   NAMES: {
-    burgundy: 'Burgundy',
-    copper: 'Copper',
-    olive: 'Olive',
-    forest: 'Forest',
-    teal: 'Teal',
-    blue: 'Blue',
-    violet: 'Violet',
-    graphite: 'Graphite',
+    burgundy: tr('Burgundy'),
+    copper: tr('Copper'),
+    olive: tr('Olive'),
+    forest: tr('Forest'),
+    teal: tr('Teal'),
+    blue: tr('Blue'),
+    violet: tr('Violet'),
+    graphite: tr('Graphite'),
   },
   choice: () => (Object.hasOwn(Colors.NAMES, store.get('colors')) ? store.get('colors') : 'burgundy'),
   apply: () => (document.documentElement.dataset.colors = Colors.choice()),

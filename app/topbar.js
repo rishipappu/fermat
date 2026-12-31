@@ -11,13 +11,13 @@ const Topbar = (() => {
   const own = (name, d, title) =>
     `<button class="wb ${name}" title="${title}" aria-label="${title}"><svg viewBox="0 0 12 12" aria-hidden="true">${d}</svg></button>`;
   const WINDOW =
-    own('min', '<path d="M1.500 6h9"/>', 'Minimize') +
+    own('min', '<path d="M1.500 6h9"/>', tr('Minimize')) +
     own(
       'max',
       '<rect class="big" x="1.500" y="1.500" width="9" height="9" rx="1"/><path class="small" d="M3.500 3.500V2.500a1 1 0 0 1 1-1h5a1 1 0 0 1 1 1v5a1 1 0 0 1-1 1h-1"/><rect class="small" x="1.500" y="3.500" width="7" height="7" rx="1"/>',
-      'Maximize',
+      tr('Maximize'),
     ) +
-    own('quit', '<path d="M1.800 1.800l8.400 8.400M10.200 1.800l-8.400 8.400"/>', 'Close Fermat');
+    own('quit', '<path d="M1.800 1.800l8.400 8.400M10.200 1.800l-8.400 8.400"/>', tr('Close Fermat'));
   const tools = [...document.querySelectorAll('.tools')];
   for (const t of tools)
     t.innerHTML =
@@ -28,17 +28,17 @@ const Topbar = (() => {
   more.id = 'more';
   more.popover = 'auto';
   more.setAttribute('role', 'menu');
-  more.setAttribute('aria-label', 'Settings and more');
+  more.setAttribute('aria-label', tr('Settings and more'));
   const row = (id, name, pic, words, role = 'menuitem', end = '') =>
     `<button id="${id}" class="${name}" role="${role}" tabindex="-1"><span class="pic">${pic}</span><span class="say">${words}</span>${end}</button>`;
   more.innerHTML =
-    row('aa', 'aa', 'Aa', 'Serif font', 'menuitemcheckbox', '<span class="sw"></span>') +
-    row('th', 'th', icon(MOON), 'Dark mode', 'menuitemcheckbox', '<span class="sw"></span>') +
-    row('net', 'net', '<i></i>', 'Online', 'menuitem', '<small></small>') +
+    row('aa', 'aa', 'Aa', tr('Serif font'), 'menuitemcheckbox', '<span class="sw"></span>') +
+    row('th', 'th', icon(MOON), tr('Dark mode'), 'menuitemcheckbox', '<span class="sw"></span>') +
+    row('net', 'net', '<i></i>', tr('Online'), 'menuitem', '<small></small>') +
     '<hr>' +
-    row('tutb', 'tut', icon(HELP), 'Learn Fermat') +
-    row('fbb', 'say0', icon(SAY), 'Send feedback') +
-    row('set', 'set', icon(SLIDERS), 'Settings', 'menuitem', '<small></small>');
+    row('tutb', 'tut', icon(HELP), tr('Learn Fermat')) +
+    row('fbb', 'say0', icon(SAY), tr('Send feedback')) +
+    row('set', 'set', icon(SLIDERS), tr('Settings'), 'menuitem', '<small></small>');
   document.body.append(more);
   const $ = (id) => more.querySelector('#' + id);
   /* a copy that cannot send any does not offer it */
@@ -78,12 +78,12 @@ const Topbar = (() => {
   });
   addEventListener('resize', () => more.hidePopover());
 
-  let line = 'Online',
+  let line = tr('Online'),
     fresh = '';
   const label = () => {
     for (const b of triggers) {
-      b.title = `Settings and more\n${[line, fresh].filter(Boolean).join('. ')}`;
-      b.setAttribute('aria-label', `Settings and more. ${[line, fresh].filter(Boolean).join('. ')}`);
+      b.title = tr('Settings and more\n{x}', { x: [line, fresh].filter(Boolean).join('. ') });
+      b.setAttribute('aria-label', tr('Settings and more. {x}', { x: [line, fresh].filter(Boolean).join('. ') }));
     }
   };
   const look = () => {
@@ -101,7 +101,7 @@ const Topbar = (() => {
   /* '' or 'maximized' or 'fullscreen' */
   function state(now) {
     document.documentElement.classList.toggle('filled', !!now);
-    const t = { maximized: 'Restore', fullscreen: 'Leave fullscreen' }[now] || 'Maximize';
+    const t = { maximized: tr('Restore'), fullscreen: tr('Leave fullscreen') }[now] || tr('Maximize');
     for (const b of document.querySelectorAll('.wb.max')) {
       b.title = t;
       b.setAttribute('aria-label', t);
@@ -129,7 +129,7 @@ const Topbar = (() => {
     news(words) {
       fresh = words;
       for (const b of [$('set'), ...triggers]) b.classList.toggle('new', !!words);
-      $('set').querySelector('.say').textContent = words ? 'Settings, new version' : 'Settings';
+      $('set').querySelector('.say').textContent = words ? tr('Settings, new version') : tr('Settings');
       label();
     },
   });

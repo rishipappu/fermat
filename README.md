@@ -95,7 +95,7 @@ Fermat looks for a new version once a week and downloads it in the background. T
 
 ## Use it
 
-The first time, Fermat opens with a tutorial. It uses a sample textbook and prepared answers, so you need no key and nothing of yours changes. You can skip it, and open it again from the menu at the top right, under **Learn Fermat**. Then Fermat asks whether to open the Reader or the Lab. A switch at the top changes between them.
+The first time, Fermat asks what to call you, what you do and what you study, and you can skip any question. Then it offers a tour of about 12 steps that fits your answers. The tour uses a sample textbook and prepared answers, so you need no key and nothing of yours changes. The tour and eleven longer lessons stay in the menu at the top right, under **Learn Fermat**. Then Fermat asks whether to open the Reader or the Lab. A switch at the top changes between them.
 
 To close Fermat, choose the **X** in the corner, or press Esc on the page with your textbooks or your labs.
 
@@ -142,7 +142,7 @@ You can change them in **Settings**, then **Shortcuts**.
 
 Your textbooks stay in the books folder you chose, even if you update or uninstall Fermat. Your labs are files in your labs folder. **Settings**, then **Folders**, shows both and lets you change them. Notes, settings and the list of textbooks stay in Fermat's data folder on your computer (`%APPDATA%\fermat` on Windows). API keys are encrypted with the system's own key store. When you ask a question, Fermat sends the service you chose (Google or Anthropic) the question, the selected passage, nearby page text, page images and any pages it looks up. **Settings**, then **Privacy**, shows what is sent. Fermat also looks for new versions on GitHub.
 
-**Usage data.** Fermat asks once if it may share which features you use, and **Settings**, then **Privacy**, turns that on or off at any time. A report covers one day: how often each feature was used, your version and system, about how many weeks you have had Fermat, and what you said you do and study, if you did. It has no name, no account, nothing about your books, notes, labs or questions, and no number that stays the same from day to day. Nothing is collected before you answer. In the EU, the EEA, the UK and Switzerland the switch starts turned off, and nothing is ever collected from school students. Reports are deleted after 14 months.
+**Usage data.** The first time you open Fermat, it asks if it may share which features you use, and **Settings**, then **Privacy**, turns that on or off at any time. A report covers one day: how often each feature was used, your version and system, about how many weeks you have had Fermat, and, if you said so, what you do, what you study and the part of the world you live in. It has no name, no account, nothing about your books, notes, labs or questions, and no number that stays the same from day to day. What Fermat calls you stays on your computer. Nothing is collected before you answer. The switch starts turned on in the United States, Australia, New Zealand and Japan. Everywhere else it starts turned off, and nothing is ever collected from school students. Reports are deleted after 14 months. The [privacy policy](https://rishipappu.github.io/fermat/privacy.html) has the rules for each place.
 
 **Feedback.** **Send feedback**, in the menu at the top right, sends what you write, your email address if you add it, and technical details that you can read first and leave out. Feedback is deleted after two years.
 

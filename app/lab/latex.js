@@ -383,7 +383,7 @@ const Tex = (() => {
         return {
           type: 'region',
           cond,
-          kind: cond.some((c) => c.strict) ? 'Inequality, edge not included' : 'Inequality',
+          kind: cond.some((c) => c.strict) ? tr('Inequality, edge not included') : tr('Inequality'),
           vars: f.filter((c) => !S.includes(c)),
         };
       }

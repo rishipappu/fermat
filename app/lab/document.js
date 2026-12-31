@@ -561,7 +561,7 @@ const Doc = (() => {
               .join('')}</div>`
           : ''
       }<div class="btns"><button class="gh" data-open>${tr('Open another file')}</button><button class="gh" data-rm>${tr('Remove')}</button></div>`
-      : '<p class="tip">Add a file to change how it looks.</p><button class="gh" data-open>Add a file</button>';
+      : `<p class="tip">${tr('Add a file to change how it looks.')}</p><button class="gh" data-open>${tr('Add a file')}</button>`;
     d.showPopover();
     under(d, at);
   }

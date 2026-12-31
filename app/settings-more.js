@@ -156,7 +156,7 @@
     const to = last.service === 'local' ? tr('the model on this computer') : `${AI.nameOf(last.service).company} (${last.model})`;
     $('sent').innerHTML =
       `<p class="tip">${tr('Sent to {service} at {time}.', { service: esc(to), time: new Date(last.at).toLocaleTimeString(LANGUAGE, { hour: 'numeric', minute: '2-digit' }) })}${last.images ? ` ${tr.n('It had {n} picture of the page with it.', 'It had {n} pictures of the page with it.', last.images)}` : ''} ${tr('Fermat forgets this when you close it.')}</p>` +
-      `<pre tabindex="0" role="region" aria-label="What was sent">${esc(last.messages.map((m) => `${m.role === 'user' ? tr('You') : 'Fermat'}:\n${m.content}`).join('\n\n'))}</pre>`;
+      `<pre tabindex="0" role="region" aria-label="${tr('What was sent')}">${esc(last.messages.map((m) => `${m.role === 'user' ? tr('You') : 'Fermat'}:\n${m.content}`).join('\n\n'))}</pre>`;
   };
   $('sentb').onclick = () => showSent($('sent').hidden);
   const sure = (yes) => {

@@ -3,6 +3,7 @@
 import fs from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
+import { createRequire } from 'node:module';
 import * as acorn from 'acorn';
 
 const ROOT = path.join(path.dirname(fileURLToPath(import.meta.url)), '..');
@@ -31,7 +32,7 @@ function inPage(html, add) {
       else if (wordy(k)) add(tidy(k));
   };
   for (const [part, end, name, rest] of html
-    .replace(/<!--[\s\S]*?-->|<!doctype[^>]*>|<(script|style|svg|pre)\b[\s\S]*?<\/\1>/gi, '')
+    .replace(/<!--[\s\S]*?-->|<!doctype[^>]*>|<(script|style|svg|pre)\b[\s\S]*?<\/\1\s*>/gi, '')
     .matchAll(/<(\/?)([\w-]+)((?:\s[^>]*)?)>|[^<]+/g)) {
     if (!name) {
       open.at(-1).kids.push(part);
@@ -103,6 +104,7 @@ export function everyWord() {
         });
     });
   MORE.forEach(add);
+  for (const place of Object.values(createRequire(import.meta.url)('../app/policy.js').PLACES)) add(place.name);
   for (const name of SAME) words.delete(name);
   for (const many of counted.keys()) words.delete(many);
   return { words, counted };

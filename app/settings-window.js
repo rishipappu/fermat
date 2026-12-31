@@ -10,6 +10,7 @@ document.body.insertAdjacentHTML(
         </button>
       </div>
       <nav aria-label="Settings">
+        <button type="button" data-part="you">You</button>
         <button type="button" data-part="looks">Appearance</button>
         <button type="button" data-part="answers">Answers</button>
         <button type="button" data-part="usage">Usage</button>
@@ -23,6 +24,15 @@ document.body.insertAdjacentHTML(
         <button type="button" data-part="about">About</button>
       </nav>
       <div id="parts">
+        <section id="you" aria-label="You">
+          <label for="s-called">What Fermat calls you (optional)</label
+          ><input id="s-called" data-pref="called" maxlength="40" autocomplete="off" aria-describedby="s-calledn" />
+          <p class="tip" id="s-calledn">This stays on this computer. It is not sent with questions, usage data or feedback.</p>
+          <div id="aboutyou"></div>
+          <p class="tip" id="aboutyoun">
+            These choose the tour of Fermat that fits you. They are only sent if you share usage data, which is under Privacy.
+          </p>
+        </section>
         <section id="looks" aria-label="Appearance">
           <label for="s-lang">Language</label
           ><select id="s-lang" data-pref="language" aria-describedby="s-langn"></select>
@@ -255,6 +265,7 @@ document.body.insertAdjacentHTML(
           </button>
           <div id="sent" hidden></div>
           <div id="sharing" data-share="yes" hidden></div>
+          <p><button type="button" class="ghost" id="policyb">Read the privacy policy</button></p>
           <h3 class="lab">Saved chats</h3>
           <p class="tip">Removes every question and answer from your notes and your labs. Highlights, notes, labs and your work stay.</p>
           <button type="button" class="ghost" id="wipe">Clear saved chats</button>

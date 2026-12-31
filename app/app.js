@@ -1366,7 +1366,7 @@
             (AI.ready()
               ? ''
               : AI.current().id === 'local'
-                ? '<div class="setup" data-local></div><p class="tip"><button class="pl" data-set>Use a Gemini or Claude key instead</button></p>'
+                ? `<div class="setup" data-local></div><p class="tip"><button class="pl" data-set>${tr('Use a Gemini or Claude key instead')}</button></p>`
                 : `<div class="setup"><p>${tr('To ask questions, add your {name} API key first.', { name: AI.current().name })}${AI.current().id === 'gemini' ? ` ${tr('It is free with a Google account.')}` : ''}</p><button class="pri" data-set>${tr('Add your API key')}</button></div>`)) +
         (l.length
           ? l
@@ -1392,7 +1392,7 @@
         .map((m, i) =>
           m.role === 'user'
             ? `<div class="me">${md(m.label || m.content)}</div>`
-            : `<div class="ans" data-m="${i}">${m.err ? `<div class="err">${esc(m.err)}${m.fix ? `<button class="pl" data-set="${m.fix === true ? '' : esc(m.fix)}">${tr('Open settings')}</button>` : '<button class="pl" data-again>Try again</button>'}</div>` : m.busy && !m.content ? waiting(m.status) : cite(md(m.content))}</div>${m.err ? '' : `<small class="took" aria-live="off" data-w="${i}">${took(m.ms || (m.busy ? performance.now() - m.from : 0))}</small>`}`,
+            : `<div class="ans" data-m="${i}">${m.err ? `<div class="err">${esc(m.err)}${m.fix ? `<button class="pl" data-set="${m.fix === true ? '' : esc(m.fix)}">${tr('Open settings')}</button>` : `<button class="pl" data-again>${tr('Try again')}</button>`}</div>` : m.busy && !m.content ? waiting(m.status) : cite(md(m.content))}</div>${m.err ? '' : `<small class="took" aria-live="off" data-w="${i}">${took(m.ms || (m.busy ? performance.now() - m.from : 0))}</small>`}`,
         )
         .join('') +
       (busy(n)

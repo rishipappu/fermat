@@ -1,7 +1,7 @@
 {
   "name": "fermat",
   "productName": "Fermat",
-  "version": "0.7.0",
+  "version": "0.8.0",
   "description": "A desktop app for reading and doing math",
   "homepage": "https://github.com/rishipappu/fermat",
   "desktopName": "fermat.desktop",
@@ -13,6 +13,7 @@
     "start": "npm run vendor && electron .",
     "test": "npm run vendor && install-electron && node --test \"test/*.test.js\"",
     "dist": "npm run vendor && electron-builder --publish never",
+    "policy": "node scripts/policy.mjs && prettier --write site/privacy.html",
     "prototype": "npm run vendor && node scripts/prototype.mjs",
     "format": "prettier --write .",
     "lint": "eslint . && prettier --check ."

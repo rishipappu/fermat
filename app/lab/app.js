@@ -1330,11 +1330,12 @@ const App = (() => {
     if (restored) (sessionStorage.removeItem('restored'), toast(restored));
     Fermat.labs.waiting().then((l) => l.length && opened(l));
     Link.early();
-    Share.ask();
+    Hello.ask();
   }
   Win.start(() => !$('start').hidden || (reading ? !Link.full() && !Link.isVeiled() : !lab && !$('home').hidden));
   $('add').onclick = fresh;
-  $('tutb').onclick = $('learn').onclick = () => Fermat.learn();
+  $('tutb').onclick = () => Fermat.learn();
+  $('learn').onclick = () => Fermat.learn('tour');
   $('learnb').onclick = () => {
     $('settings').close();
     Fermat.learn();
