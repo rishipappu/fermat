@@ -5,6 +5,7 @@ const { contextBridge, ipcRenderer } = require('electron');
 contextBridge.exposeInMainWorld('Practice', {
   start: ipcRenderer.sendSync('practice:start'),
   finished: (lessons) => ipcRenderer.send('practice:finished', lessons),
+  toured: () => ipcRenderer.send('practice:toured'),
   place: (name) => ipcRenderer.send('practice:place', name),
   onCommand: (handler) => ipcRenderer.on('command', (_event, name) => handler(name)),
   close: () => ipcRenderer.send('practice:close'),

@@ -15,6 +15,8 @@ create table if not exists usage_days (
   weeks_since_start int not null, -- in steps: 0, 1, 2, 4, 8, 13, 26, 52
   counts jsonb not null
 );
+-- since 0.8.0: a part of the world, such as 'europe', if the reader gave one
+alter table usage_days add column if not exists region text not null default '';
 create index if not exists usage_days_day on usage_days (day);
 create index if not exists usage_days_received on usage_days (received_on);
 
@@ -65,6 +67,11 @@ create or replace view features_by_role as
   select role, f.key as feature, count(*) as days_used, round(100.0 * count(*) / t.days) as percent_of_days, sum(f.value::int) as times
   from days join totals t using (role), jsonb_each_text(counts) as f
   group by role, f.key, t.days order by role, days_used desc;
+
+-- Where people use Fermat, over the last 90 days. Everyone is counted once a month, on their first day of it
+create or replace view people_by_region as
+  select date_trunc('month', day)::date as month, coalesce(nullif(region, ''), 'not said') as region, count(*) as people
+  from usage_days where first_this_month and day > current_date - 90 group by 1, 2 order by 1 desc, 3 desc;
 
 -- Downloads that say nothing about other people: automatic checks and Fermat's makers. GitHub gives totals only, so these are
 -- numbers of downloads, not particular ones. A file that is not in here gets the usual ones, see real_downloads

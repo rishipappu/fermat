@@ -341,7 +341,7 @@ math-field::part(placeholder) {
 #parts #themes .tip {
   margin-bottom: 9px;
 }
-/* a small window with a form: the question about usage data, and feedback */
+/* a small window with a form: the first questions, the privacy policy and feedback */
 .asks {
   width: min(500px, calc(100vw - 24px));
   max-height: calc(100dvh - 24px);
@@ -354,7 +354,8 @@ math-field::part(placeholder) {
   margin: 9px 0 0;
 }
 .asks label:not(.ck),
-#sharing label:not(.ck) {
+#sharing label:not(.ck),
+#aboutyou label {
   display: block;
   font-weight: 600;
   margin: 13px 0 5px;
@@ -365,6 +366,8 @@ math-field::part(placeholder) {
 .asks .tip {
   margin-top: 5px;
 }
+#aboutyou select,
+#sharing select,
 .asks select {
   width: 100%;
 }
@@ -396,6 +399,34 @@ math-field::part(placeholder) {
 }
 :is(.asks, #sharing) ul {
   padding-left: 20px;
+}
+/* the first questions: one page at a time, and no other way out than an answer or Escape */
+#hi h2:focus,
+#policy h2:focus {
+  outline: none;
+}
+#hi .end .pri {
+  margin-left: auto;
+}
+#policy {
+  width: min(680px, calc(100vw - 24px));
+}
+#policy h3 {
+  margin: 20px 0 0;
+  font-size: 16px;
+}
+#policy section {
+  margin-top: 16px;
+  padding: 2px 16px 14px;
+  border: 1px solid var(--line);
+  border-radius: 11px;
+}
+#policy .end {
+  position: sticky;
+  bottom: 0;
+  margin-bottom: -22px;
+  padding: 14px 0 18px;
+  background: var(--panel);
 }
 :is(.asks, #sharing) pre {
   max-height: 200px;

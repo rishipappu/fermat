@@ -4,6 +4,21 @@
 
 const ROLES = ['', 'school', 'undergraduate', 'graduate', 'faculty', 'researcher', 'professional', 'independent'];
 const SUBJECTS = ['', 'math', 'statistics', 'physics', 'engineering', 'computing', 'economics', 'other'];
+const REGIONS = [
+  '',
+  'us',
+  'canada',
+  'latin_america',
+  'europe',
+  'africa',
+  'middle_east',
+  'india',
+  'china',
+  'korea',
+  'japan',
+  'australia',
+  'asia',
+];
 const SYSTEMS = ['windows', 'mac', 'linux'];
 const KINDS = ['bug', 'idea', 'other'];
 const STARTS = ['', 'new', 'update'];
@@ -33,6 +48,8 @@ export function usage(r, now = Date.now()) {
     ROLES.includes(r.role) &&
     r.role !== 'school' &&
     SUBJECTS.includes(r.subject) &&
+    /* Fermat 0.7 does not send one */
+    REGIONS.includes(r.region ?? '') &&
     STARTS.includes(r.start) &&
     flag(r.week) &&
     flag(r.month) &&
@@ -53,6 +70,7 @@ export function usage(r, now = Date.now()) {
     r.month,
     r.weeks,
     JSON.stringify(Object.fromEntries(counts)),
+    r.region ?? '',
   ];
 }
 
@@ -82,11 +100,11 @@ async function neon(query, params = []) {
 }
 
 const ADD_USAGE = `
-  insert into usage_days (id, day, version, system, role, subject, start, first_this_week, first_this_month, weeks_since_start, counts)
-  select $1::uuid, $2::date, $3::text, $4::text, $5::text, $6::text, $7::text, $8::boolean, $9::boolean, $10::int, $11::jsonb
+  insert into usage_days (id, day, version, system, role, subject, start, first_this_week, first_this_month, weeks_since_start, counts, region)
+  select $1::uuid, $2::date, $3::text, $4::text, $5::text, $6::text, $7::text, $8::boolean, $9::boolean, $10::int, $11::jsonb, $12::text
   where (select count(*) from usage_days where received_on = current_date) < ${MOST_REPORTS}
      or exists (select 1 from usage_days where id = $1::uuid)
-  on conflict (id) do update set counts = excluded.counts, version = excluded.version, role = excluded.role, subject = excluded.subject
+  on conflict (id) do update set counts = excluded.counts, version = excluded.version, role = excluded.role, subject = excluded.subject, region = excluded.region
     where usage_days.day = excluded.day
   returning 1`;
 const ADD_FEEDBACK = `

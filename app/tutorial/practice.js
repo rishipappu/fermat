@@ -279,10 +279,9 @@ Now draw. Each new edge either leads to a new dot, or joins two old dots and cut
     onCommand: Practice.onCommand,
     /* Learn Fermat, in the menu at the top right */
     learn: () => (globalThis.Tutorial ?? parent.Tutorial).learn(),
-    onLearned: nothing,
     /* nothing in the tutorial is counted */
     share: {
-      status: async () => ({ offered: false, role: '', subject: '' }),
+      status: async () => ({ offered: false, answered: true, role: '', subject: '', place: '' }),
       answer: closed,
       count: nothing,
       details: closed,

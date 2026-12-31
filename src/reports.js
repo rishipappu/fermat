@@ -1,6 +1,6 @@
 /* What Fermat tells its makers, and only if the reader lets it: how often each feature was used on a day, and feedback that the
    reader writes. There is no name, account or number that stays the same from one day to the next, so two days of one person
-   cannot be put together. Nothing about books, notes, labs or questions is in it. Until the reader has answered the question
+   cannot be put together. Nothing about books, notes, labs or questions is in it. What Fermat calls the reader is not known here. Until the reader has answered the question
    that Fermat asks once, nothing is counted and nothing is sent. The other end is in the folder server. */
 const { randomUUID } = require('node:crypto');
 const fs = require('node:fs');
@@ -34,18 +34,66 @@ const FEATURES = [
   'backup',
   'tutorial_lesson',
   'answer_failed',
+  'finish_tour',
 ];
 const ROLES = ['', 'school', 'undergraduate', 'graduate', 'faculty', 'researcher', 'professional', 'independent'];
 const SUBJECTS = ['', 'math', 'statistics', 'physics', 'engineering', 'computing', 'economics', 'other'];
 const KINDS = ['bug', 'idea', 'other'];
 
-/* The EU, the EEA, the UK and Switzerland. There people have to say yes first, so the switch starts turned off */
-const ASK_FIRST = 'AT BE BG CH CY CZ DE DK EE ES FI FR GB GG GI GR HR HU IE IM IS IT JE LI LT LU LV MT NL NO PL PT RO SE SI SK'.split(' ');
-const ZONES =
-  /^(Europe\/|Atlantic\/(Azores|Canary|Faroe|Madeira|Reykjavik)|Asia\/Nicosia|Asia\/Famagusta|Arctic\/|GB$|Eire$|Portugal$|Poland$)/;
-/* when neither the country nor the time zone says where this is, it is treated as a place where people are asked first */
-const asksFirst = (country, zone) =>
-  ASK_FIRST.includes(country) || ZONES.test(zone) || (!country && (!zone || /^(Etc\/|UTC|GMT)/.test(zone)));
+/* Where someone lives, in parts of the world that each have their own rules on privacy. app/policy.js has their names and what
+   it says for each. The switch starts turned on only in the places in SWITCHED_ON, where telling people and letting them turn it
+   off is usual. Everywhere else, and where the place is not known, people have to say yes first */
+const COUNTRIES = {
+  us: 'US PR GU VI AS MP UM',
+  canada: 'CA',
+  latin_america:
+    'MX GT BZ SV HN NI CR PA CO VE EC PE BO BR PY UY AR CL GY SR CU DO HT JM TT BB BS AG AI AW BL BM BQ CW DM FK GD KN KY LC MS SX TC VC VG',
+  eu: 'AT BE BG CY CZ DE DK EE ES FI FR GR HR HU IE IS IT LI LT LU LV MT NL NO PL PT RO SE SI SK AX GF GP MQ RE YT MF',
+  uk: 'GB GG JE IM GI',
+  switzerland: 'CH',
+  europe: 'AL AD BA BY FO GL MC MD ME MK RS RU SM UA VA XK SJ',
+  africa:
+    'DZ AO BJ BW BF BI CV CM CF TD KM CG CD CI DJ EG GQ ER SZ ET GA GM GH GN GW KE LS LR LY MG MW ML MR MU MA MZ NA NE NG RW ST SN SC SL SO ZA SS SD TZ TG TN UG ZM ZW EH SH',
+  middle_east: 'AE BH IL IQ IR JO KW LB OM PS QA SA SY TR YE',
+  india: 'IN',
+  china: 'CN',
+  korea: 'KR',
+  japan: 'JP',
+  australia: 'AU NZ',
+  asia: 'AF AM AZ BD BN BT GE HK ID KG KH KP KZ LA LK MM MN MO MV MY NP PH PK SG TH TJ TL TM TW UZ VN FJ PG SB VU NC PF WS TO KI TV NR PW FM MH CK NU TK WF NF PN CX CC',
+};
+const PLACES = ['', ...Object.keys(COUNTRIES)];
+const SWITCHED_ON = ['us', 'australia', 'japan'];
+const PLACE_OF = new Map(Object.entries(COUNTRIES).flatMap(([place, list]) => list.split(' ').map((country) => [country, place])));
+/* A report names the part of the world only. The countries of Europe go together, because some of them are small enough to
+   point at a person */
+const REGION_OF = { eu: 'europe', uk: 'europe', switzerland: 'europe' };
+const regionOf = (place) => REGION_OF[place] || place;
+const REGIONS = [...new Set(PLACES.map(regionOf))];
+
+/* the places that use a time zone */
+function placesIn(zone) {
+  try {
+    /* the name that the lists use, which can be an older one */
+    const wanted = new Intl.DateTimeFormat('en', { timeZone: zone }).resolvedOptions().timeZone;
+    const zones = (country) => {
+      const locale = new Intl.Locale(`und-${country}`);
+      return locale.getTimeZones?.() ?? locale.timeZones ?? [];
+    };
+    return [...new Set([...PLACE_OF].filter(([country]) => zones(country).includes(wanted)).map(([, place]) => place))];
+  } catch {
+    return [];
+  }
+}
+/* What the computer says about where it is. Many people keep their system in American English, so the time zone counts more than
+   the country in its language. Where the two do not agree, people are asked first unless both places start turned on */
+function whereabouts(country, zone) {
+  const said = PLACE_OF.get(country) || '';
+  const found = zone ? placesIn(zone) : [];
+  const place = found.length === 1 ? found[0] : said;
+  return { place, asksFirst: ![place, ...found, ...(said ? [said] : [])].every((p) => SWITCHED_ON.includes(p)) };
+}
+const asksFirst = (country, zone) => whereabouts(country, zone).asksFirst;
 
 const MOST_DAYS = 14;
 const SOON = 10 * 60 * 1000;
@@ -68,12 +116,13 @@ class Reports {
   /* send: (address, body) => Promise of the HTTP status */
   constructor(file, { address = ADDRESS, version, system, send, country = '', zone = '', isNew = false, now = () => new Date() }) {
     Object.assign(this, { file, address, version, system, send, now, soon: null, sending: null, errors: [] });
-    this.asksFirst = asksFirst(country, zone);
+    this.found = whereabouts(country, zone);
     this.state = this.read() || {
       answered: false,
       on: false,
       role: '',
       subject: '',
+      place: null,
       how: isNew ? 'new' : 'update',
       since: '',
       last: '',
@@ -107,10 +156,14 @@ class Reports {
 
   /* what the page shows. last: the report of the last day, as it is sent */
   status() {
-    const { answered, on, role, subject } = this.state;
+    const { answered, on, role, subject, how } = this.state;
     return {
       offered: this.offered,
-      asksFirst: this.asksFirst,
+      asksFirst: this.found.asksFirst,
+      switchedOn: SWITCHED_ON,
+      /* someone who answered before Fermat asked for the place has not agreed to send it */
+      place: this.state.place ?? (answered ? '' : this.found.place),
+      isNew: how === 'new',
       answered,
       on,
       role,
@@ -120,12 +173,13 @@ class Reports {
   }
 
   /* School students can be children, so nothing is collected from them, whatever the switch says */
-  answer({ on, role, subject }) {
-    if (!this.offered) return this.status();
+  answer({ on, role, subject, place }) {
     const { state } = this;
     state.role = ROLES.includes(role) ? role : '';
     state.subject = SUBJECTS.includes(subject) ? subject : '';
-    state.on = !!on && state.role !== 'school';
+    /* '' is an answer too: that they would rather not say */
+    if (PLACES.includes(place)) state.place = place;
+    state.on = this.offered && !!on && state.role !== 'school';
     state.answered = true;
     if (state.on) {
       this.today();
@@ -165,9 +219,22 @@ class Reports {
   /* exactly what is sent for a day */
   body(d) {
     if (!d) return null;
-    const { role, subject } = this.state;
+    const { role, subject, place } = this.state;
     const { id, day, start, week, month, weeks, counts } = d;
-    return { id, day, version: this.version, system: this.system, role, subject, start, week, month, weeks, counts };
+    return {
+      id,
+      day,
+      version: this.version,
+      system: this.system,
+      role,
+      subject,
+      region: regionOf(place || ''),
+      start,
+      week,
+      month,
+      weeks,
+      counts,
+    };
   }
 
   count(name) {
@@ -252,4 +319,4 @@ class Reports {
 
 const systemName = { win32: 'windows', darwin: 'mac' }[process.platform] || 'linux';
 
-module.exports = { Reports, ADDRESS, FEATURES, ROLES, SUBJECTS, KINDS, asksFirst, systemName };
+module.exports = { Reports, ADDRESS, FEATURES, ROLES, SUBJECTS, KINDS, PLACES, REGIONS, SWITCHED_ON, asksFirst, whereabouts, systemName };

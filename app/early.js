@@ -1,4 +1,6 @@
 /* Runs before the page is drawn, so the chosen font and colors do not flash. */
+/* the text of the app, with values in place of {names}. The values must be escaped where the text becomes HTML */
+const tr = (text, values = {}) => text.replace(/\{(\w+)\}/g, (all, name) => values[name] ?? all);
 /* store: settings and notes, kept as files by the main process */
 const store = {
   cache: Fermat.store.load(),
@@ -27,6 +29,7 @@ const Prefs = (() => {
     deg: false, // degrees instead of radians
     autosave: 15, // seconds
     name: '', // written in the labs that are saved here
+    called: '', // what Fermat calls the reader. It is never sent
     display: 'borderless', // or 'windowed' or 'fullscreen'
     keys: {}, // the keyboard shortcuts that were changed
   };

@@ -100,10 +100,8 @@ contextBridge.exposeInMainWorld('Fermat', {
     onStatus: listen('updates:status'),
   },
   openKeyPage: (service) => ipcRenderer.send('open-key-page', service),
-  /* the tutorial, over the page */
-  learn: () => ipcRenderer.send('learn'),
-  /* the tutorial was closed */
-  onLearned: listen('learned'),
+  /* the tutorial, over the page. 'tour' starts the short one at once */
+  learn: (how) => ipcRenderer.send('learn', how === 'tour' ? 'tour' : ''),
   /* usage data, which is only collected if the reader agrees, and feedback */
   share: {
     status: () => ipcRenderer.invoke('share:status'),

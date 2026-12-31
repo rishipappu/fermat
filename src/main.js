@@ -170,8 +170,9 @@ async function start() {
   practice = new Practice(path.join(data, 'tutorial.json'), {
     serve: servePage,
     options: windowOptions,
-    onChange: () => (drawMenu(), tellState(), practice.isOpen || tell('learned')),
+    onChange: () => (drawMenu(), tellState()),
     onLesson: () => reports.count('tutorial_lesson'),
+    onTour: () => reports.count('finish_tour'),
     onQuit: () => app.quit(),
     onWindow: act,
   });
@@ -181,7 +182,7 @@ async function start() {
     version: app.getVersion(),
     system: systemName,
     country: (!app.isPackaged && process.env.FERMAT_COUNTRY) || app.getLocaleCountryCode(),
-    zone: (!app.isPackaged && process.env.FERMAT_COUNTRY && 'America/Phoenix') || Intl.DateTimeFormat().resolvedOptions().timeZone,
+    zone: !app.isPackaged && process.env.FERMAT_COUNTRY ? '' : Intl.DateTimeFormat().resolvedOptions().timeZone,
     isNew: practice.isNew && !Object.keys(store.load()).length,
     send: async (address, body) => {
       const options = {
@@ -345,9 +346,9 @@ function connect() {
     place = name;
     drawMenu();
   });
-  on('learn', learn);
+  on('learn', (how) => learn(how === 'tour'));
   /* what Fermat may tell its makers, and feedback for them */
-  handle('share:status', () => ({ ...reports.status(), learning: practice.isOpen }));
+  handle('share:status', () => reports.status());
   handle('share:answer', (answer) => reports.answer(answer || {}));
   on('share:count', (name) => reports.count(name));
   handle('share:details', async () => reports.details(await aboutThis()));
@@ -492,14 +493,15 @@ const windowOptions = () => ({
 });
 
 /* the tutorial, which looks the way the reader set up Fermat */
-async function learn() {
+async function learn(tour = false) {
   if (!win) return;
   const { theme, colors, font, prefs = {} } = store.load();
   const { calm, dim, text } = prefs || {};
-  await practice.open(win, { look: { theme, colors, font, prefs: { calm, dim, text } }, keys: KEYS, gpu: await hasGPU });
+  const { role, subject } = reports.status();
+  /* the name is only shown there */
+  const you = { name: String(prefs?.called || ''), role, subject };
+  await practice.open(win, { look: { theme, colors, font, prefs: { calm, dim, text } }, keys: KEYS, gpu: await hasGPU, you, tour });
 }
-/* Fermat has not been used on this computer: no lesson was opened, and nothing was ever saved */
-const isNew = () => practice.isNew && !Object.keys(store.load()).length && !waiting.length;
 
 /* the buttons at the top right, for a window without a title bar */
 function act(what) {
@@ -547,11 +549,7 @@ async function createWindow() {
   if (box.maximized ?? !windowed) win.maximize();
   const shown = win;
   const show = () => shown.isDestroyed() || shown.show();
-  if (isNew()) {
-    /* the tutorial is the first thing to be seen, so the window waits for it */
-    const late = setTimeout(show, 6000);
-    learn().finally(() => (clearTimeout(late), show()));
-  } else win.once('ready-to-show', show);
+  win.once('ready-to-show', show);
   win.webContents.on('console-message', ({ level, message, sourceId, lineNumber }) => {
     if (level === 'error') reports.failed(`${message} (${String(sourceId).split('/').pop()}:${lineNumber})`);
   });

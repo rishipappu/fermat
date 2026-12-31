@@ -240,18 +240,19 @@ function streamGemini(res, { text, tool, status, error, cut }) {
 }
 
 /* the tests start in a window of the usual size, and without the tutorial, which otherwise opens the first time */
-async function settle(data, tutorial) {
+async function settle(data, tutorial, questions) {
   const add = (name, value) => fs.writeFile(path.join(data, name), JSON.stringify(value), { flag: 'wx' }).catch(() => {});
   await fs.mkdir(data, { recursive: true });
   await add('window.json', { width: 1360, height: 880, maximized: false });
   if (!tutorial) await add('tutorial.json', { done: [] });
-  /* the question about usage data, which is answered with no. The tests of it take this file away */
-  await add('usage-data.json', { answered: true, on: false, role: '', subject: '', how: 'new', since: '', last: '', days: [] });
+  /* the first questions, which are answered with no. The tests of them go without this file */
+  if (!questions)
+    await add('usage-data.json', { answered: true, on: false, role: '', subject: '', how: 'new', since: '', last: '', days: [] });
 }
 
 /* the first window asks what to open, the first time. place is what the test wants from it: 'reader', 'lab', or null to stay there */
-async function launch({ data, url, files, place = 'reader', gpu, tutorial = false, reports = '', country = 'US' }) {
-  await settle(data, tutorial);
+async function launch({ data, url, files, place = 'reader', gpu, tutorial = false, questions = false, reports = '', country = 'US' }) {
+  await settle(data, tutorial, questions);
   const app = await _electron.launch({
     args: [path.join(__dirname, '..'), ...(process.platform === 'linux' ? ['--no-sandbox', '--password-store=basic'] : [])],
     env: {

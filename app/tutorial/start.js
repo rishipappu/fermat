@@ -16,6 +16,6 @@ document.title = 'Learn Fermat';
   });
   clear();
   App.home('books');
-  if (Fermat.learned.length) Tutorial.learn();
-  else Tutorial.welcome();
+  if (Tutorial.first) Tutorial.startTour();
+  else Tutorial.learn();
 }
