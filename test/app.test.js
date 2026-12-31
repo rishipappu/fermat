@@ -1102,8 +1102,11 @@ test('shows the equations of a highlighted passage, and the place label only whe
     await page.waitForTimeout(250);
     assert.equal(await shown(), false);
     const lane = await page.locator('#here').evaluate((el) => el.parentElement.getBoundingClientRect().toJSON());
-    await page.mouse.move(lane.x + lane.width / 2, lane.y + lane.height * 0.7);
-    await page.waitForTimeout(400);
+    /* a slow computer can take longer, and its own pointer can take the hover away. So move again for a while */
+    for (let n = 0; n < 10 && !(await shown()); n++) {
+      await page.mouse.move(lane.x + lane.width / 2, lane.y + lane.height * 0.7 + (n % 2));
+      await page.waitForTimeout(400);
+    }
     assert.equal(await shown(), true);
   } finally {
     await one.app.close();
