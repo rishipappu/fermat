@@ -18,7 +18,8 @@ const wordy = (text) => /[A-Za-z]{2,}/.test(text.replace(/<[^>]*>|&\w+;/g, ''));
 /* the words in a piece of HTML that is written in the page, taken apart the way I18n.page does it */
 const INLINE = /^(b|i|kbd|small|code|br)$/;
 function inPage(html, add) {
-  for (const [, , text] of html.matchAll(/\s(title|aria-label|placeholder|alt|data-t)="([^"]*)"/g)) if (wordy(text)) add(text);
+  for (const [, , text] of html.matchAll(/\s(title|aria-label|placeholder|alt|data-t)="([^"]*)"/g))
+    if (wordy(text)) add(text.replaceAll('&#10;', '\n').replaceAll('&amp;', '&'));
   const top = { name: '', html: '', kids: [] };
   let open = [top];
   const close = (el) => {
