@@ -62,6 +62,7 @@ See what it looks like and download it at [rishipappu.github.io/fermat](https://
 
 - Highlights are a see-through yellow. Settings has other colors, including colorblind-friendly and high-contrast ones, and themes for the whole app.
 - Light and dark mode follow your device until you choose one. The menu at the top right switches between them, and between a serif and a sans-serif font.
+- Use Fermat in English, German, Spanish, French, Brazilian Portuguese or Simplified Chinese. Answers come in the same language, and your books stay as they are.
 - Choose the size of text and buttons, less motion, short or detailed help, a monthly limit on use, and your own keyboard shortcuts.
 - Back up your notes, labs and settings to one file, and restore them on another computer.
 - Fermat fills the screen without a title bar. Settings can give it an ordinary window, or make it fullscreen.
