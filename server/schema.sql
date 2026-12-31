@@ -66,9 +66,25 @@ create or replace view features_by_role as
   from days join totals t using (role), jsonb_each_text(counts) as f
   group by role, f.key, t.days order by role, days_used desc;
 
+-- Downloads that say nothing about other people: automatic checks and Fermat's makers. GitHub gives totals only, so these are
+-- numbers of downloads, not particular ones. A file that is not in here gets the usual ones, see real_downloads
+create table if not exists downloads_left_out (
+  version text not null,
+  file text not null,
+  count int not null,
+  primary key (version, file)
+);
+
+-- What is left after that. Each file of each release so far was downloaded once by a machine right after it came out, and the
+-- makers' own Windows copy updates itself to every release
+create or replace view real_downloads as
+  select day, version, file,
+    greatest(0, total - coalesce(l.count, case when file like '%.exe' then 2 else 1 end)) as total
+  from downloads left join downloads_left_out l using (version, file);
+
 -- Downloads for each day. Fermat updates itself from the .exe, .zip and .AppImage files, so those also count updates
 create or replace view downloads_by_day as
   select day, version, file, total,
     -- on the first day of all, nobody knows how many of the total were new
-    case when day > (select min(day) from downloads) then total - lag(total, 1, 0) over (partition by version, file order by day) end as new
-  from downloads order by day desc, version desc, file;
+    case when day > (select min(day) from real_downloads) then total - lag(total, 1, 0) over (partition by version, file order by day) end as new
+  from real_downloads order by day desc, version desc, file;

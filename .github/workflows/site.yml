@@ -26,10 +26,14 @@ jobs:
           ref: ${{ github.event.workflow_run.head_sha || github.sha }}
       - name: Check that every download on the page exists
         run: |
+          # the list of files says it too, and following the links would count as downloads
+          files=$(gh api "repos/$GITHUB_REPOSITORY/releases/latest" --jq '.assets[].name')
           grep -o 'https://github.com/[^"]*/releases/latest/download/[^"]*' site/index.html | while read -r link; do
             echo "$link"
-            curl -fsSIL -o /dev/null "$link"
+            grep -qxF "${link##*/}" <<<"$files"
           done
+        env:
+          GH_TOKEN: ${{ github.token }}
       - uses: actions/configure-pages@v5
       - uses: actions/upload-pages-artifact@v4
         with:

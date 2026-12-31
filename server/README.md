@@ -20,6 +20,7 @@ Fermat sends its reports (`src/reports.js`) here. `index.mjs` is a [Neon Functio
 Open the SQL editor of the project in Neon, for example with `select * from features_by_role`. There are views for the usual questions: `installs_by_week`, `active_by_week`, `active_by_month`, `features_by_role`, `features_by_group` and `downloads_by_day`. Feedback is in the table `feedback`.
 
 - People who turn sharing off are not in any of these but the downloads.
+- `downloads` has GitHub's own totals. `real_downloads` and `downloads_by_day` leave out automatic checks and the makers' own downloads. What is left out of a file is in `downloads_left_out`, or 1 for each file and 2 for `Fermat-Setup.exe` when it is not there. Everything up to 30 December 2026 is left out, because GitHub cannot say whose downloads those were.
 - Fermat updates itself from the same files that people download, so `downloads_by_day` counts updates too, except for `Fermat-mac.dmg` and `Fermat-linux.deb`. Installs are in `installs_by_week`.
 
 ## When something new should be counted
