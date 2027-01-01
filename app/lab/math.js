@@ -61,7 +61,7 @@ const Formula = (() => {
     while (src.slice(at).trim()) {
       re.lastIndex = at;
       const m = re.exec(src);
-      if (!m) throw Error(`“${src.slice(at).trim()[0]}” isn't something a formula can use`);
+      if (!m) throw Error(tr('“{sign}” isn’t something a formula can use', { sign: src.slice(at).trim()[0] }));
       at = re.lastIndex;
       if (m[1]) toks.push({ n: +m[1] });
       else if (m[3]) toks.push({ op: m[3] });
@@ -73,7 +73,8 @@ const Formula = (() => {
     const free = new Set();
     const is = (op) => toks[i]?.op === op;
     const need = (op) => {
-      if (!is(op)) throw Error(toks[i] ? `Expected “${op}”` : `The formula ends too early, before a “${op}”`);
+      if (!is(op))
+        throw Error(toks[i] ? tr('Expected “{sign}”', { sign: op }) : tr('The formula ends too early, before a “{sign}”', { sign: op }));
       i++;
     };
     const add = () => {
@@ -126,20 +127,20 @@ const Formula = (() => {
     };
     const atom = () => {
       const t = toks[i++];
-      if (!t) throw Error('The formula ends too early');
+      if (!t) throw Error(tr('The formula ends too early'));
       if ('n' in t) return () => t.n;
       if (t.op === '(') {
         const a = add();
         need(')');
         return a;
       }
-      if (t.op) throw Error(`“${t.op}” is missing something before it`);
+      if (t.op) throw Error(tr('“{sign}” is missing something before it', { sign: t.op }));
       if (Object.hasOwn(CONST, t.id)) return () => CONST[t.id];
       if (Object.hasOwn(LOOP, t.id)) {
         const [start, join] = LOOP[t.id];
         need('(');
         const v = toks[i++]?.id;
-        if (!v) throw Error(`${t.id} needs a letter first, as in ${t.id}(i, 1, n, i^2)`);
+        if (!v) throw Error(tr('{name} needs a letter first, as in {name}(i, 1, n, i^2)', { name: t.id }));
         need(',');
         const a = add();
         need(',');
@@ -174,9 +175,9 @@ const Formula = (() => {
       free.add(t.id);
       return (v) => (v[t.id] === undefined ? NaN : v[t.id]);
     };
-    if (!toks.length) throw Error('Type a formula first');
+    if (!toks.length) throw Error(tr('Type a formula first'));
     const run = add();
-    if (i < toks.length) throw Error(`“${toks[i].op ?? toks[i].id ?? toks[i].n}” isn't expected there`);
+    if (i < toks.length) throw Error(tr('“{sign}” isn’t expected there', { sign: toks[i].op ?? toks[i].id ?? toks[i].n }));
     return { run, free: [...free] };
   }
   const cache = new Map();

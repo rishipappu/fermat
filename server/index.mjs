@@ -4,6 +4,21 @@
 
 const ROLES = ['', 'school', 'undergraduate', 'graduate', 'faculty', 'researcher', 'professional', 'independent'];
 const SUBJECTS = ['', 'math', 'statistics', 'physics', 'engineering', 'computing', 'economics', 'other'];
+const REGIONS = [
+  '',
+  'us',
+  'canada',
+  'latin_america',
+  'europe',
+  'africa',
+  'middle_east',
+  'india',
+  'china',
+  'korea',
+  'japan',
+  'australia',
+  'asia',
+];
 const SYSTEMS = ['windows', 'mac', 'linux'];
 const KINDS = ['bug', 'idea', 'other'];
 const STARTS = ['', 'new', 'update'];
@@ -16,6 +31,13 @@ const MOST_BYTES = 16 * 1024;
 const MOST_REPORTS = 50000;
 const MOST_FEEDBACK = 500;
 const RELEASES = 'https://api.github.com/repos/rishipappu/fermat/releases?per_page=100';
+
+/* Copies of feedback go out by mail when MAIL_KEY (of resend.com) and MAIL_TO are set as secrets of the function. The address is
+   in no file, answer or log, and what is sent asks nobody to reply to it */
+const MAIL = 'https://api.resend.com/emails';
+const MAIL_FROM = 'Fermat <onboarding@resend.dev>';
+/* the free plan takes 100 mails a day. Whatever is over this waits for the one mail of the daily run */
+const MOST_MAILS = 60;
 
 const text = (value, most) => typeof value === 'string' && value.length <= most;
 const flag = (value) => typeof value === 'boolean';
@@ -33,6 +55,8 @@ export function usage(r, now = Date.now()) {
     ROLES.includes(r.role) &&
     r.role !== 'school' &&
     SUBJECTS.includes(r.subject) &&
+    /* Fermat 0.7 does not send one */
+    REGIONS.includes(r.region ?? '') &&
     STARTS.includes(r.start) &&
     flag(r.week) &&
     flag(r.month) &&
@@ -53,6 +77,7 @@ export function usage(r, now = Date.now()) {
     r.month,
     r.weeks,
     JSON.stringify(Object.fromEntries(counts)),
+    r.region ?? '',
   ];
 }
 
@@ -82,11 +107,11 @@ async function neon(query, params = []) {
 }
 
 const ADD_USAGE = `
-  insert into usage_days (id, day, version, system, role, subject, start, first_this_week, first_this_month, weeks_since_start, counts)
-  select $1::uuid, $2::date, $3::text, $4::text, $5::text, $6::text, $7::text, $8::boolean, $9::boolean, $10::int, $11::jsonb
+  insert into usage_days (id, day, version, system, role, subject, start, first_this_week, first_this_month, weeks_since_start, counts, region)
+  select $1::uuid, $2::date, $3::text, $4::text, $5::text, $6::text, $7::text, $8::boolean, $9::boolean, $10::int, $11::jsonb, $12::text
   where (select count(*) from usage_days where received_on = current_date) < ${MOST_REPORTS}
      or exists (select 1 from usage_days where id = $1::uuid)
-  on conflict (id) do update set counts = excluded.counts, version = excluded.version, role = excluded.role, subject = excluded.subject
+  on conflict (id) do update set counts = excluded.counts, version = excluded.version, role = excluded.role, subject = excluded.subject, region = excluded.region
     where usage_days.day = excluded.day
   returning 1`;
 const ADD_FEEDBACK = `
@@ -100,6 +125,55 @@ const ADD_DOWNLOADS = `
   insert into downloads (day, version, file, total)
   select current_date, version, file, total from jsonb_to_recordset($1::jsonb) as x(version text, file text, total int)
   on conflict (day, version, file) do update set total = excluded.total`;
+
+/* takes feedback that was not mailed yet, so that nothing goes out twice. $1: one id, or null for all that is waiting */
+const TAKE_MAIL = `
+  update feedback set mailed_at = now()
+  where id in (select id from feedback where mailed_at is null and ($1::uuid is null or id = $1::uuid) order by received_at limit 50)
+    and ($1::uuid is null or (select count(*) from feedback where mailed_at > now() - interval '1 day') < ${MOST_MAILS})
+  returning id, kind, text, coalesce(email, ''), coalesce(jsonb_pretty(details), ''), to_char(received_at at time zone 'UTC', 'YYYY-MM-DD HH24:MI')`;
+const UNTAKE_MAIL = `update feedback set mailed_at = null where id in (select jsonb_array_elements_text($1::jsonb)::uuid)`;
+const TITLES = { bug: 'Bug report', idea: 'Idea', other: 'Feedback' };
+
+/* Never fails: the message is safe in the database, and the daily run tries again */
+async function mail(sql, get, env, id) {
+  if (!env.MAIL_KEY || !env.MAIL_TO) return;
+  let rows = [];
+  try {
+    rows = await sql(TAKE_MAIL, [id]);
+    if (!rows.length) return;
+    const one = rows.length === 1;
+    const answer = await get(MAIL, {
+      method: 'POST',
+      headers: { authorization: `Bearer ${env.MAIL_KEY}`, 'content-type': 'application/json' },
+      body: JSON.stringify({
+        from: MAIL_FROM,
+        to: [env.MAIL_TO],
+        subject: one ? `Fermat: ${TITLES[rows[0][1]]}` : `Fermat: ${rows.length} messages`,
+        text: rows
+          .map(([, kind, words, email, details, at]) =>
+            [
+              `${TITLES[kind]}, ${at} UTC`,
+              words,
+              email
+                ? `They left this address: ${email}\nIf you write to them, they see the address you write from.`
+                : 'They left no address.',
+              details,
+            ]
+              .filter(Boolean)
+              .join('\n\n'),
+          )
+          .join('\n\n----------\n\n'),
+      }),
+      signal: AbortSignal.timeout(8000),
+    });
+    /* only the number: what the service says can have the address in it */
+    if (!answer.ok) throw new Error(`The mail service answered ${answer.status}`);
+  } catch (error) {
+    console.error(`Could not mail feedback: ${error.message}`);
+    if (rows.length) await sql(UNTAKE_MAIL, [JSON.stringify(rows.map(([one]) => one))]).catch((e) => console.error(e.message));
+  }
+}
 
 /* once a day: the downloads that GitHub counted so far, and away with what is too old to keep */
 async function daily(sql, get) {
@@ -116,7 +190,7 @@ async function daily(sql, get) {
 }
 
 export const handler =
-  (sql, get = fetch) =>
+  (sql, get = fetch, env = process.env) =>
   async (request) => {
     const done = (status) => new Response(null, { status });
     const { pathname } = new URL(request.url);
@@ -126,6 +200,7 @@ export const handler =
       if (pathname === '/daily') {
         /* Neon takes this header off everything that does not come from its own clock */
         if (!request.headers.get('x-neon-trigger-invocation-id')) return done(401);
+        await mail(sql, get, env, null);
         await daily(sql, get);
         return done(204);
       }
@@ -138,7 +213,9 @@ export const handler =
         row = read(JSON.parse(body));
       } catch {}
       if (!row) return done(400);
-      return done((await sql(add, row)).length ? 204 : 429);
+      if (!(await sql(add, row)).length) return done(429);
+      if (pathname === '/feedback') await mail(sql, get, env, row[0]);
+      return done(204);
     } catch (error) {
       console.error(error.message);
       return done(503);

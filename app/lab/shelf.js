@@ -22,7 +22,7 @@ const Shelf = (() => {
     naming = null,
     closed = new Set(Keep.get('folded', []));
   const all = () => Labs.list(),
-    named = (l) => l.title || 'Untitled lab';
+    named = (l) => l.title || tr('Untitled lab');
   const order = (a, b) => a.localeCompare(b, undefined, { numeric: true });
   const folders = () => [...Labs.folders].sort(order);
   /* what the computer makes of a change, or a message when it could not be made */
@@ -39,26 +39,26 @@ const Shelf = (() => {
     }
   }
   const make = async (name) => (await attempt(() => Fermat.labs.createFolder(name)))?.done;
-  const change = (id, o) => Labs.put({ ...Labs.find(id), ...o }) || toast('That change could not be saved.');
-  const count = (n) => (n === 1 ? '1 lab' : `${n} labs`);
+  const change = (id, o) => Labs.put({ ...Labs.find(id), ...o }) || toast(tr('That change could not be saved.'));
+  const count = (n) => tr.n('{n} lab', '{n} labs', n);
 
   /* ---- drawing ---- */
   const when = (t) => {
     const d = new Date(t),
       n = new Date();
     return d.toDateString() === n.toDateString()
-      ? 'Today'
-      : d.toLocaleDateString([], { month: 'short', day: 'numeric', ...(d.getFullYear() !== n.getFullYear() && { year: 'numeric' }) });
+      ? tr('Today')
+      : d.toLocaleDateString(LANGUAGE, { month: 'short', day: 'numeric', ...(d.getFullYear() !== n.getFullYear() && { year: 'numeric' }) });
   };
   const time = (t) =>
     t
-      ? `<time datetime="${new Date(t).toISOString()}" title="${esc(new Date(t).toLocaleString())}">${esc(when(t))}</time>`
-      : '<span class="nf">Not yet</span>';
+      ? `<time datetime="${new Date(t).toISOString()}" title="${esc(new Date(t).toLocaleString(LANGUAGE))}">${esc(when(t))}</time>`
+      : `<span class="nf">${tr('Not yet')}</span>`;
   /* what kind of tab it is when there is one, else only how many there are */
   const kinds = (l) => l.items.filter((i) => App.TOOLS[i.tool] && !i.start);
   const tabs = (l) => {
     const t = kinds(l);
-    return t.length > 1 ? `${t.length} tabs` : t.length ? App.TOOLS[t[0].tool].name : '';
+    return t.length > 1 ? tr.n('{n} tab', '{n} tabs', t.length) : t.length ? App.TOOLS[t[0].tool].name : '';
   };
   /* for the search, every kind there is */
   const allTabs = (l) =>
@@ -100,22 +100,22 @@ const Shelf = (() => {
     },
     { root: el, rootMargin: '200px' },
   );
-  const cell = (k, html, none = 'None') => `<span data-k="${k}">${html || `<span class="nf">${none}</span>`}</span>`;
+  const cell = (k, html, none = tr('None')) => `<span data-k="${k}">${html || `<span class="nf">${none}</span>`}</span>`;
   function row(l) {
     if (editing === l.id)
-      return `<div class="bk ed" data-id="${esc(l.id)}"><form><div><label for="he-t">Title</label><input id="he-t" maxlength="80" autocomplete="off" value="${esc(l.title || '')}"></div><div class="wide"><label for="he-d">Description</label><input id="he-d" maxlength="300" autocomplete="off" value="${esc(l.desc || '')}"></div><div><button class="pri">Save details</button> <button type="button" class="gh" data-a="cancel">Cancel</button></div></form></div>`;
+      return `<div class="bk ed" data-id="${esc(l.id)}"><form><div><label for="he-t">${tr('Title')}</label><input id="he-t" maxlength="80" autocomplete="off" value="${esc(l.title || '')}"></div><div class="wide"><label for="he-d">${tr('Description')}</label><input id="he-d" maxlength="300" autocomplete="off" value="${esc(l.desc || '')}"></div><div><button class="pri">${tr('Save details')}</button> <button type="button" class="gh" data-a="cancel">${tr('Cancel')}</button></div></form></div>`;
     const t = tabs(l);
-    return `<div class="bk" data-id="${esc(l.id)}"><button class="cv pv" data-a="open" tabindex="-1" aria-hidden="true">${pic(l)}</button><div><a class="bt" href="#" data-a="open">${esc(named(l))}</a><small>${esc(l.desc || 'No description')}</small></div>${cell('Document', l.doc && esc(l.doc.name))}${cell('Tabs', esc(t))}${cell('Saved', time(l.savedAt || l.updated))}<button class="mo" data-a="menu" aria-haspopup="menu" aria-label="Options for ${esc(named(l))}" title="Options">${svg(D.dots)}</button></div>`;
+    return `<div class="bk" data-id="${esc(l.id)}"><button class="cv pv" data-a="open" tabindex="-1" aria-hidden="true">${pic(l)}</button><div><a class="bt" href="#" data-a="open">${esc(named(l))}</a><small>${esc(l.desc || tr('No description'))}</small></div>${cell('Document', l.doc && esc(l.doc.name))}${cell('Tabs', esc(t))}${cell('Saved', time(l.savedAt || l.updated))}<button class="mo" data-a="menu" aria-haspopup="menu" aria-label="${tr('Options for {x}', { x: esc(named(l)) })}" title="${tr('Options')}">${svg(D.dots)}</button></div>`;
   }
-  const HEAD = `<div class="bh" aria-hidden="true">${['Preview', 'Title', 'Document', 'Tabs', 'Last saved', ''].map((t) => `<span>${t}</span>`).join('')}</div>`;
+  const HEAD = `<div class="bh" aria-hidden="true">${[tr('Preview'), tr('Title'), tr('Document'), tr('Tabs'), tr('Last saved'), ''].map((t) => `<span>${t}</span>`).join('')}</div>`;
   function section(f, list, total, q, folds) {
     const open = !folds || !closed.has(f),
-      name = f || 'Not in a folder';
+      name = f || tr('Not in a folder');
     const head =
       naming === f && f
-        ? `<form class="fn"><label class="sr" for="hname">Folder name</label><input id="hname" maxlength="80" autocomplete="off" value="${esc(f)}"><button class="pri">Save</button><button type="button" class="gh" data-f="cancel">Cancel</button></form>`
-        : `<h3>${folds ? `<button class="fb" data-f="fold" aria-expanded="${open}">${svg(D.fold)}${esc(name)}</button>` : esc(name)}</h3>${f ? `<button class="mo" data-f="menu" aria-haspopup="menu" aria-label="Options for ${esc(f)}" title="Folder options">${svg(D.dots)}</button>` : ''}<small>${q ? `${list.length} of ${count(total)}` : count(total)}</small>`;
-    return `<section class="fo" data-id="${esc(f)}" aria-label="${esc(name)}"><div class="fh">${head}</div>${!open ? '' : list.length ? `<div class="bks">${list.map(row).join('')}</div>` : total ? '' : '<p class="nf">There are no labs in this folder.</p>'}</section>`;
+        ? `<form class="fn"><label class="sr" for="hname">${tr('Folder name')}</label><input id="hname" maxlength="80" autocomplete="off" value="${esc(f)}"><button class="pri">${tr('Save')}</button><button type="button" class="gh" data-f="cancel">${tr('Cancel')}</button></form>`
+        : `<h3>${folds ? `<button class="fb" data-f="fold" aria-expanded="${open}">${svg(D.fold)}${esc(name)}</button>` : esc(name)}</h3>${f ? `<button class="mo" data-f="menu" aria-haspopup="menu" aria-label="${tr('Options for {f}', { f: esc(f) })}" title="${tr('Folder options')}">${svg(D.dots)}</button>` : ''}<small>${q ? tr('{n} of {all}', { n: list.length, all: count(total) }) : count(total)}</small>`;
+    return `<section class="fo" data-id="${esc(f)}" aria-label="${esc(name)}"><div class="fh">${head}</div>${!open ? '' : list.length ? `<div class="bks">${list.map(row).join('')}</div>` : total ? '' : `<p class="nf">${tr('There are no labs in this folder.')}</p>`}</section>`;
   }
   function draw() {
     const q = $('hq').value.trim().toLowerCase(),
@@ -144,12 +144,12 @@ const Shelf = (() => {
       .map(([f, l, n]) =>
         f || names.length
           ? section(f, l, n, q, !q && only === null)
-          : `<section class="fo" data-id="" aria-label="Your labs"><div class="bks">${l.map(row).join('')}</div></section>`,
+          : `<section class="fo" data-id="" aria-label="${tr('Your labs')}"><div class="bks">${l.map(row).join('')}</div></section>`,
       )
       .join('');
     if (bl.querySelector('.bks')) bl.insertAdjacentHTML('afterbegin', HEAD);
     bl.querySelectorAll('canvas').forEach((c) => seen.observe(c));
-    const lost = Labs.bad.map((b) => `${b.name} could not be opened. ${b.why}`).join(' ');
+    const lost = Labs.bad.map((b) => tr('{name} could not be opened. {why}', b)).join(' ');
     $('hm').textContent = Labs.problem
       ? Labs.problem
       : bl.querySelector('.fo')
@@ -157,16 +157,16 @@ const Shelf = (() => {
         : lost && !q
           ? lost
           : q
-            ? `No labs or folders match “${$('hq').value.trim()}”.`
-            : 'You have no labs yet. Start one with New lab, or open a lab file.';
+            ? tr('No labs or folders match “{x}”.', { x: $('hq').value.trim() })
+            : tr('You have no labs yet. Start one with New lab, or open a lab file.');
     const entry = (id, name, n) =>
       `<button ${id === null ? '' : `data-id="${esc(id)}"`} aria-current="${!q && only === id}"><span>${esc(name)}</span><small>${n}</small></button>`;
     $('hfl').innerHTML =
-      entry(null, 'All labs', labs.length) +
+      entry(null, tr('All labs'), labs.length) +
       names.map((f) => entry(f, f, labs.filter((l) => l.folder === f).length)).join('') +
-      `<button data-new>${svg(D.plus)}<span>New folder</span></button>`;
+      `<button data-new>${svg(D.plus)}<span>${tr('New folder')}</span></button>`;
     $('hfold').hidden = !!q || only !== null || list.length < 2;
-    $('hfold').textContent = list.some((f) => !closed.has(f)) ? 'Collapse all' : 'Expand all';
+    $('hfold').textContent = list.some((f) => !closed.has(f)) ? tr('Collapse all') : tr('Expand all');
     const grid = Keep.get('labview') === 'grid';
     el.classList.toggle('grid', grid);
     for (const b of $('hvw').children) b.setAttribute('aria-pressed', (b.dataset.v === 'grid') === grid);
@@ -177,11 +177,11 @@ const Shelf = (() => {
 
   /* ---- choosing a folder in a window ---- */
   const picker = (now) =>
-    `<label for="lf0">Folder</label><select id="lf0" name="folder"><option value="${NEW}">+ New folder</option><option value="" ${now ? '' : 'selected'}>No folder</option>${folders()
+    `<label for="lf0">${tr('Folder')}</label><select id="lf0" name="folder"><option value="${NEW}">${tr('+ New folder')}</option><option value="" ${now ? '' : 'selected'}>${tr('No folder')}</option>${folders()
       .map((f) => `<option value="${esc(f)}" ${f === now ? 'selected' : ''}>${esc(f)}</option>`)
       .join(
         '',
-      )}</select><div id="lfn" hidden><label for="lfn0">New folder name</label><input id="lfn0" name="folderName" maxlength="80" autocomplete="off"></div>`;
+      )}</select><div id="lfn" hidden><label for="lfn0">${tr('New folder name')}</label><input id="lfn0" name="folderName" maxlength="80" autocomplete="off"></div>`;
   const wire = () => {
     $('lf0').onchange = () => {
       const on = $('lf0').value === NEW;
@@ -194,12 +194,12 @@ const Shelf = (() => {
   /* ---- what the menus do ---- */
   async function move(l) {
     const p = ask$({
-      title: 'Move to a folder',
+      title: tr('Move to a folder'),
       body: `<p>${esc(named(l))}</p>${picker(l.folder)}`,
       focus: 'lf0',
       buttons: [
-        ['no', 'Cancel'],
-        ['ok', 'Move lab', 'pri'],
+        ['no', tr('Cancel')],
+        ['ok', tr('Move lab'), 'pri'],
       ],
     });
     wire();
@@ -212,17 +212,20 @@ const Shelf = (() => {
     closed.delete(to);
     draw();
     focusRow(l.id);
-    toast(`Moved ${named(l)} to ${to || 'no folder'}.`, async () => {
-      if (await attempt(() => Fermat.labs.move(l.id, was))) draw();
-    });
+    toast(
+      to ? tr('Moved {title} to {name}.', { title: named(l), name: to }) : tr('Moved {title} out of its folder.', { title: named(l) }),
+      async () => {
+        if (await attempt(() => Fermat.labs.move(l.id, was))) draw();
+      },
+    );
   }
   async function remove(l) {
     const r = await ask$({
-      title: `Delete “${named(l)}”?`,
-      body: `<p>Its file moves to the ${BIN}, so you can still get it back from there.</p>`,
+      title: tr('Delete “{x}”?', { x: named(l) }),
+      body: `<p>${tr('Its file moves to the {BIN}, so you can still get it back from there.', { BIN })}</p>`,
       buttons: [
-        ['no', 'Cancel'],
-        ['ok', 'Delete', 'pri'],
+        ['no', tr('Cancel')],
+        ['ok', tr('Delete'), 'pri'],
       ],
     });
     if (r.did !== 'ok') return focusRow(l.id);
@@ -233,12 +236,12 @@ const Shelf = (() => {
   }
   async function newFolder() {
     const r = await ask$({
-      title: 'New folder',
-      body: '<label for="lfn0">Folder name</label><input id="lfn0" name="folderName" maxlength="80" autocomplete="off">',
+      title: tr('New folder'),
+      body: `<label for="lfn0">${tr('Folder name')}</label><input id="lfn0" name="folderName" maxlength="80" autocomplete="off">`,
       focus: 'lfn0',
       buttons: [
-        ['no', 'Cancel'],
-        ['ok', 'Make folder', 'pri'],
+        ['no', tr('Cancel')],
+        ['ok', tr('Make folder'), 'pri'],
       ],
     });
     if (r.did !== 'ok') return $('hfl').querySelector('[data-new]').focus();
@@ -266,15 +269,15 @@ const Shelf = (() => {
     if (!inside) return;
     const things = [
       ...(inside.labs ? [count(inside.labs)] : []),
-      ...(inside.others ? [inside.others === 1 ? '1 other file' : `${inside.others} other files`] : []),
-    ].join(' and ');
+      ...(inside.others ? [tr.n('{n} other file', '{n} other files', inside.others)] : []),
+    ].join(tr(' and '));
     const r = things
       ? await ask$({
-          title: `Delete “${f}”?`,
-          body: `<p>The folder moves to the ${BIN} with ${things} in it. You can still get it back from there.</p>`,
+          title: tr('Delete “{f}”?', { f }),
+          body: `<p>${tr('The folder moves to the {BIN} with {things} in it. You can still get it back from there.', { BIN, things })}</p>`,
           buttons: [
-            ['no', 'Cancel'],
-            ['ok', 'Delete', 'pri'],
+            ['no', tr('Cancel')],
+            ['ok', tr('Delete'), 'pri'],
           ],
         })
       : { did: 'ok' };
@@ -285,7 +288,7 @@ const Shelf = (() => {
     draw();
     $('new').focus();
     if (!things)
-      toast(`Deleted ${f}.`, async () => {
+      toast(tr('Deleted {f}.', { f }), async () => {
         await make(f);
         draw();
       });
@@ -300,9 +303,9 @@ const Shelf = (() => {
     }
     const c = Flab.renamed({ lab: l, files }),
       now = Date.now();
-    Object.assign(c.lab, { title: `${named(l)} (copy)`.slice(0, 80), created: now, updated: now, savedAt: now });
+    Object.assign(c.lab, { title: tr('{title} (copy)', { title: named(l) }).slice(0, 80), created: now, updated: now, savedAt: now });
     for (const [k, f] of Object.entries(c.files)) await Files.set(k, f);
-    if (!Labs.put(c.lab)) return toast('The copy could not be saved.');
+    if (!Labs.put(c.lab)) return toast(tr('The copy could not be saved.'));
     Labs.refresh();
     draw();
     focusRow(c.lab.id);
@@ -310,9 +313,9 @@ const Shelf = (() => {
   async function save(l) {
     try {
       const name = await Fermat.labs.saveCopy(l.id);
-      if (name) toast(`Saved ${name}.`);
+      if (name) toast(tr('Saved {name}.', { name }));
     } catch {
-      toast('The file could not be saved. Try again.');
+      toast(tr('The file could not be saved. Try again.'));
     }
   }
   const isLab = (f) => /\.flab$/i.test(f.name),
@@ -331,13 +334,13 @@ const Shelf = (() => {
       own = l.filter(isLab);
     if (own.length) App.opened(await Fermat.labs.drop(own, only || ''));
     else if (l[0] && isDoc(l[0])) App.make(l[0]);
-    else if (l.length) toast('Drop a lab file, or a homework file: PDF, Markdown, LaTeX or text.');
+    else if (l.length) toast(tr('Drop a lab file, or a homework file: PDF, Markdown, LaTeX or text.'));
   });
 
   /* ---- buttons ---- */
   const labMenu = (l) => [
     [
-      'Edit details',
+      tr('Edit details'),
       () => {
         editing = l.id;
         draw();
@@ -346,16 +349,22 @@ const Shelf = (() => {
       '',
       D.edit,
     ],
-    ['Move to another folder', () => move(l), '', D.move],
-    ['Duplicate', () => twin(l), '', D.copy],
+    [tr('Move to another folder'), () => move(l), '', D.move],
+    [tr('Duplicate'), () => twin(l), '', D.copy],
     [
-      `Show in ${/Mac/.test(navigator.userAgent) ? 'Finder' : /Win/.test(navigator.userAgent) ? 'File Explorer' : 'your files'}`,
+      tr('Show in {FILES}', {
+        FILES: /Mac/.test(navigator.userAgent)
+          ? tr('Finder')
+          : /Win/.test(navigator.userAgent)
+            ? tr('File Explorer')
+            : tr('your file manager'),
+      }),
       () => attempt(() => Fermat.labs.show(l.id)),
       '',
       D.show,
     ],
-    ['Save a copy (.flab)', () => save(l), '', D.save],
-    ['Delete', () => remove(l), '', D.trash],
+    [tr('Save a copy (.flab)'), () => save(l), '', D.save],
+    [tr('Delete'), () => remove(l), '', D.trash],
   ];
   bl.onclick = (e) => {
     const f = e.target.closest('[data-f]'),
@@ -366,7 +375,7 @@ const Shelf = (() => {
       if (a === 'menu')
         return menu(f, [
           [
-            'Rename folder',
+            tr('Rename folder'),
             () => {
               naming = id;
               draw();
@@ -375,7 +384,7 @@ const Shelf = (() => {
             '',
             D.edit,
           ],
-          ['Delete folder', () => removeFolder(id), '', D.trash],
+          [tr('Delete folder'), () => removeFolder(id), '', D.trash],
         ]);
       if (a === 'fold') {
         closed.has(id) ? closed.delete(id) : closed.add(id);

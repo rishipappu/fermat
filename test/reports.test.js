@@ -2,7 +2,7 @@ const { test } = require('node:test');
 const assert = require('node:assert/strict');
 const fs = require('node:fs/promises');
 const path = require('node:path');
-const { Reports, FEATURES, ROLES, SUBJECTS, asksFirst } = require('../src/reports');
+const { Reports, FEATURES, ROLES, SUBJECTS, PLACES, REGIONS, SWITCHED_ON, asksFirst, whereabouts } = require('../src/reports');
 const { tempDir } = require('./helpers');
 
 const server = import('../server/index.mjs');
@@ -66,6 +66,7 @@ test('sends an install at once, and a day again when more was counted', async ()
       system: 'windows',
       role: 'graduate',
       subject: 'math',
+      region: '',
       start: 'new',
       week: true,
       month: true,
@@ -165,10 +166,15 @@ test('without an address there is nothing to answer, count or send', async () =>
   assert.equal(sent.length, 0);
 });
 
-test('people in Europe are asked first, and where the place is not known', () => {
+test('people are asked first, but not where the switch may start turned on', () => {
   for (const [country, zone, first] of [
     ['US', 'America/New_York', false],
-    ['IN', 'Asia/Kolkata', false],
+    ['IN', 'Asia/Kolkata', true],
+    ['US', 'Asia/Kolkata', true],
+    ['CA', 'America/Toronto', true],
+    ['BR', 'America/Sao_Paulo', true],
+    ['AU', 'Australia/Sydney', false],
+    ['JP', 'Asia/Tokyo', false],
     ['DE', 'America/New_York', true],
     ['US', 'Europe/Paris', true],
     ['GB', 'Europe/London', true],
@@ -220,6 +226,7 @@ test('the server refuses what Fermat would not send, and says nothing about what
     { id: 'me' },
     { role: 'school' },
     { role: 'king' },
+    { region: 'Paris' },
     { counts: { proof: -1 } },
     { counts: { 'My book': 1 } },
     { weeks: 3 },
@@ -238,5 +245,106 @@ test('the server refuses what Fermat would not send, and says nothing about what
   assert.equal((await answer(new Request('https://x.example/usage'))).status, 404);
   /* both ends know the same names */
   for (const role of ROLES.filter((x) => x !== 'school'))
-    for (const subject of SUBJECTS) assert.ok(usage({ ...good, role, subject, counts: Object.fromEntries(FEATURES.map((f) => [f, 1])) }));
+    for (const subject of SUBJECTS)
+      for (const region of REGIONS)
+        assert.ok(usage({ ...good, role, subject, region, counts: Object.fromEntries(FEATURES.map((f) => [f, 1])) }));
+});
+
+test('finds the part of the world, and sends no more than that', async () => {
+  for (const [country, zone, place] of [
+    ['US', 'Asia/Kolkata', 'india'],
+    ['US', 'Europe/London', 'uk'],
+    ['US', 'Europe/Kyiv', 'europe'],
+    ['DE', '', 'eu'],
+    ['', 'America/Phoenix', 'us'],
+    ['', 'UTC', ''],
+    ['', 'Not/AZone', ''],
+  ])
+    assert.equal(whereabouts(country, zone).place, place, `${country} ${zone}`);
+  const { r, sent } = await copy({ country: 'CH', zone: 'Europe/Zurich' });
+  assert.equal(r.status().place, 'switzerland');
+  assert.equal(r.status().asksFirst, true);
+  r.answer({ on: true, place: 'switzerland' });
+  await settled(r);
+  assert.equal(sent[0].region, 'europe');
+  r.answer({ on: true, place: '' });
+  assert.equal(r.status().place, '');
+  assert.equal(r.status().last.region, '');
+});
+
+test('someone who agreed before the place was asked for does not send it', async () => {
+  const { r, make, file } = await copy();
+  r.answer({ on: true, place: 'us' });
+  await settled(r);
+  const old = JSON.parse(await fs.readFile(file, 'utf8'));
+  delete old.place;
+  await fs.writeFile(file, JSON.stringify(old));
+  const next = make();
+  assert.equal(next.on, true);
+  assert.equal(next.status().place, '');
+  assert.equal(next.status().last.region, '');
+});
+
+test('the privacy policy knows the same places, and the website has the same one', async () => {
+  const Policy = require('../app/policy');
+  assert.deepEqual(Object.keys(Policy.PLACES).sort(), PLACES.filter(Boolean).sort());
+  assert.deepEqual(PLACES.filter((p) => !Policy.asksFirst(p)).sort(), [...SWITCHED_ON].sort());
+  const { page, FILE } = await import('../scripts/policy.mjs');
+  const { format, resolveConfig } = await import('prettier');
+  assert.equal(
+    await fs.readFile(FILE, 'utf8'),
+    await format(page(), { ...(await resolveConfig(FILE)), parser: 'html' }),
+    'run npm run policy',
+  );
+});
+
+test('mails a copy of feedback once, and keeps the address to itself', async () => {
+  const { handler } = await server;
+  const env = { MAIL_KEY: 'key', MAIL_TO: 'maker@example.org' };
+  const id = '3f0e8a52-5b0c-4c39-9f0e-0a4b8f6f1d11';
+  const waiting = [id, 'bug', 'It stops.', 'reader@example.org', '', '2027-01-01 10:00'];
+  const mails = [];
+  let taken = false;
+  let status = 200;
+  const sql = async (query) => {
+    if (/set mailed_at = null/.test(query)) taken = false;
+    else if (/set mailed_at = now/.test(query)) return taken ? [] : ((taken = true), [waiting]);
+    return [[1]];
+  };
+  const get = async (address, options) => (mails.push({ address, ...options }), new Response('maker@example.org', { status }));
+  const said = [];
+  const { error } = console;
+  console.error = (line) => said.push(line);
+  try {
+    const post = (settings) =>
+      handler(
+        sql,
+        get,
+        settings,
+      )(
+        new Request('https://reports.example/feedback', {
+          method: 'POST',
+          body: JSON.stringify({ id, kind: 'bug', text: 'It stops.', email: 'reader@example.org', details: null }),
+        }),
+      );
+    assert.equal((await post({})).status, 204);
+    assert.equal(mails.length, 0);
+    /* a mail that fails is no problem of the reader, and is tried again */
+    status = 403;
+    assert.equal((await post(env)).status, 204);
+    assert.equal(taken, false);
+    status = 200;
+    const answer = await post(env);
+    assert.equal(answer.status, 204);
+    assert.equal(await answer.text(), '');
+    await post(env);
+    assert.equal(mails.length, 2);
+    const sent = JSON.parse(mails[1].body);
+    assert.deepEqual(sent.to, ['maker@example.org']);
+    assert.match(sent.text, /It stops\.[^]*reader@example\.org/);
+    assert.ok(!('reply_to' in sent) && !('cc' in sent) && !('bcc' in sent));
+    assert.doesNotMatch(said.join(), /example\.org/);
+  } finally {
+    console.error = error;
+  }
 });

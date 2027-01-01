@@ -9,7 +9,7 @@ const Rows = (() => {
   const cut = (s) => String(s).match(/\\[A-Za-z]+|\\.|[^\\]/g) || [];
   /* replaces defined letters and functions in a piece of LaTeX */
   function write(s, defs, deep = 0) {
-    if (deep > 6) throw Error('This definition refers to itself');
+    if (deep > 6) throw Error(tr('This definition refers to itself'));
     const T = cut(s),
       out = [];
     for (let i = 0; i < T.length; i++) {
@@ -45,7 +45,8 @@ const Rows = (() => {
         else args[args.length - 1] += T[j] + (/^\\[A-Za-z]+$/.test(T[j]) ? ' ' : '');
       }
       args[args.length - 1] = args.at(-1).replace(/\\right\s*$/, '');
-      if (args.length !== d.args.length) throw Error(`${T[i]} takes ${d.args.length} ${d.args.length === 1 ? 'value' : 'values'}`);
+      if (args.length !== d.args.length)
+        throw Error(tr.n('{name} takes {n} value', '{name} takes {n} values', d.args.length, { name: T[i] }));
       const mine = Object.fromEntries(d.args.map((a, k) => [a, '\\left(' + write(args[k], defs, deep + 1) + '\\right)']));
       /* the body is read with its own letters first */
       const body = cut(write(d.body, Object.fromEntries(Object.entries(defs).filter(([k]) => !d.args.includes(k))), deep + 1));
@@ -101,7 +102,7 @@ const Rows = (() => {
             read.set(k, null);
             read.set(k, Matrix.read(write(d.body, defs), find, deg));
           }
-          if (!read.get(k)) throw Error('This definition refers to itself');
+          if (!read.get(k)) throw Error(tr('This definition refers to itself'));
           return read.get(k);
         };
       l = src.map((s, i) => {
@@ -113,7 +114,7 @@ const Rows = (() => {
             v = !h && VAL.exec(s);
           if (!h && !x.table && (Matrix.written(s) || Matrix.names(s).some((c) => c in mats))) {
             const own = v && !OWN.includes(v[1]);
-            if (own && twice.has(v[1])) throw Error(`${v[1]} is defined more than once`);
+            if (own && twice.has(v[1])) throw Error(tr('{x} is defined more than once', { x: v[1] }));
             const one = Matrix.only(s);
             /* one column or one row with as many numbers as there are axes is a vector, or a field or a curve */
             if (
@@ -135,7 +136,7 @@ const Rows = (() => {
                     type: 'vector',
                     comps: Array.from({ length: dim }, (_, r) => (e) => M.at(e)[r][c]),
                     name: own ? v[1] + (M.c > 1 ? [...String(c + 1)].map((q) => '₀₁₂₃₄₅₆₇₈₉'[q]).join('') : '') : '',
-                    kind: 'Vector',
+                    kind: tr('Vector'),
                     vars: M.need,
                   }))
                 : [];
@@ -147,11 +148,11 @@ const Rows = (() => {
             if (a.type === 'assign') return { type: 'slider', key: a.key, v: +num[1].replace(/\s/g, '') };
           }
           if (v && !OWN.includes(v[1])) {
-            if (twice.has(v[1])) throw Error(`${v[1]} is defined more than once`);
+            if (twice.has(v[1])) throw Error(tr('{x} is defined more than once', { x: v[1] }));
             const f = Tex.plain(write(v[2], defs), deg);
             return { type: 'value', f, need: Formula.parse(f).free };
           }
-          if (h && twice.has(h[1])) throw Error(`${h[1]} is defined more than once`);
+          if (h && twice.has(h[1])) throw Error(tr('{x} is defined more than once', { x: h[1] }));
           const full = h
               ? s.slice(0, s.length - h[3].length) +
                 write(h[3], Object.fromEntries(Object.entries(defs).filter(([k]) => !h[2].includes(k))))

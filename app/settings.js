@@ -20,14 +20,14 @@ const Settings = (() => {
     for (const id of ['keylabel', 'keyrow']) $(id).hidden = local;
     $('localbox').hidden = !local;
     Local.draw();
-    $('keylabel').textContent = `${s.name} API key`;
+    $('keylabel').textContent = tr('{name} API key', { name: s.name });
     $('key').value = '';
-    $('key').placeholder = s.ready ? 'Saved key ending in ' + s.ending : 'Paste your key';
+    $('key').placeholder = s.ready ? tr('Saved key ending in {end}', { end: s.ending }) : tr('Paste your key');
     $('keydel').hidden = local ? !s.done || s.state === 'checking' : !s.ready;
-    $('keydel').textContent = local ? 'Delete the download' : 'Remove key';
+    $('keydel').textContent = local ? tr('Delete the download') : tr('Remove key');
     for (const tip of document.querySelectorAll('#settings [data-for]')) tip.hidden = !tip.dataset.for.split(' ').includes(s.id);
     $('model').innerHTML = '';
-    for (const m of s.models) $('model').add(new Option(m.name, m.id, false, m.id === s.model));
+    for (const m of s.models) $('model').add(new Option(tr(m.name), m.id, false, m.id === s.model));
   }
 
   function drawHighlight() {
@@ -72,29 +72,29 @@ const Settings = (() => {
     const { company } = AI.current();
     switch (code) {
       case 'bad_format':
-        return 'That does not look like an API key.';
+        return tr('That does not look like an API key.');
       case 'bad_key':
-        return `${company} did not accept this key. Check that you copied all of it.`;
+        return tr('{company} did not accept this key. Check that you copied all of it.', { company });
       case 'network':
-        return `Fermat could not reach ${company} to check the key. Check your connection, then try again.`;
+        return tr('Fermat could not reach {company} to check the key. Check your connection, then try again.', { company });
       default:
-        return 'The key could not be checked right now. Try again in a minute.';
+        return tr('The key could not be checked right now. Try again in a minute.');
     }
   }
 
   async function saveKey() {
     const key = $('key').value.trim();
-    if (!key) return note('Paste your API key first.', true);
+    if (!key) return note(tr('Paste your API key first.'), true);
     $('keysave').disabled = $('service').disabled = true;
-    note('Checking the key…');
+    note(tr('Checking the key…'));
     const result = await Fermat.ai.setKey(AI.current().id, key);
     $('keysave').disabled = $('service').disabled = false;
     if (result.error) return note(problem(result.error), true);
     await refresh();
     note(
       result.remembered
-        ? 'Your key works and is saved.'
-        : 'Your key works. This computer cannot encrypt it, so you will need to add it again next time.',
+        ? tr('Your key works and is saved.')
+        : tr('Your key works. This computer cannot encrypt it, so you will need to add it again next time.'),
     );
   }
 
@@ -149,11 +149,11 @@ const Settings = (() => {
       await Fermat.ai.remove();
       $('keydel').disabled = false;
       await refresh();
-      return note('The download was deleted from this computer.');
+      return note(tr('The download was deleted from this computer.'));
     }
     await Fermat.ai.clearKey(AI.current().id);
     await refresh();
-    note('Your key was removed from this computer.');
+    note(tr('Your key was removed from this computer.'));
   };
   for (const b of document.querySelectorAll('#settings .keyget')) b.onclick = () => Fermat.openKeyPage(AI.current().id);
   $('model').addEventListener('change', async () => {
@@ -180,29 +180,35 @@ const Settings = (() => {
     Gpu.ready.then((on) => {
       const name = Gpu.name();
       $('gpu').textContent = on
-        ? `Fermat found your graphics card${name ? ` (${name})` : ''} and draws pages and models with it.`
-        : 'Fermat did not find a graphics card it can use, so your processor draws pages and models. Models get simpler while they move if that keeps them smooth.';
+        ? name
+          ? tr('Fermat found your graphics card ({name}) and draws pages and models with it.', { name })
+          : tr('Fermat found your graphics card and draws pages and models with it.')
+        : tr(
+            'Fermat did not find a graphics card it can use, so your processor draws pages and models. Models get simpler while they move if that keeps them smooth.',
+          );
     });
   /* the version, and what is happening with updates */
   const UPDATE = {
-    idle: () => 'Fermat looks for a new version once a week and updates itself.',
-    current: () => 'You have the latest version. Fermat looks for a new one once a week.',
-    checking: () => 'Checking for updates…',
-    downloading: (u) => `Downloading version ${u.next}… ${u.percent}%`,
-    ready: (u) => `Version ${u.next} is ready. Restart Fermat to use it.`,
-    installing: (u) => `Installing version ${u.next}…`,
-    'check-failed': () => 'Fermat could not check for updates. Check your connection, then try again.',
-    'download-failed': (u) => `Version ${u.next} could not be downloaded. Check your connection, then try again.`,
-    'install-failed': (u) => `Version ${u.next} could not be installed, so nothing has changed. You can try again.`,
+    idle: () => tr('Fermat looks for a new version once a week and updates itself.'),
+    current: () => tr('You have the latest version. Fermat looks for a new one once a week.'),
+    checking: () => tr('Checking for updates…'),
+    downloading: (u) => tr('Downloading version {next}… {percent}%', { next: u.next, percent: u.percent }),
+    ready: (u) => tr('Version {next} is ready. Restart Fermat to use it.', { next: u.next }),
+    installing: (u) => tr('Installing version {next}…', { next: u.next }),
+    'check-failed': () => tr('Fermat could not check for updates. Check your connection, then try again.'),
+    'download-failed': (u) => tr('Version {next} could not be downloaded. Check your connection, then try again.', { next: u.next }),
+    'install-failed': (u) => tr('Version {next} could not be installed, so nothing has changed. You can try again.', { next: u.next }),
     'wrong-place': (u) =>
-      `Version ${u.next} is available. Fermat can only update itself from your Applications folder, so move it there first.`,
-    unsupported: () => 'This copy of Fermat does not update itself.',
+      tr('Version {next} is available. Fermat can only update itself from your Applications folder, so move it there first.', {
+        next: u.next,
+      }),
+    unsupported: () => tr('This copy of Fermat does not update itself.'),
   };
   function drawUpdate(u) {
     const ready = ['ready', 'install-failed'].includes(u.state);
-    $('ver').textContent = `Fermat ${u.version}`;
+    $('ver').textContent = tr('Fermat {version}', { version: u.version });
     $('updn').textContent = UPDATE[u.state](u);
-    $('upd').textContent = ready ? 'Restart to update' : 'Check for updates';
+    $('upd').textContent = ready ? tr('Restart to update') : tr('Check for updates');
     $('upd').disabled = ['checking', 'downloading', 'installing'].includes(u.state);
     $('upd').hidden = u.state === 'unsupported';
     $('upd').onclick = ready ? Fermat.updates.install : Fermat.updates.check;

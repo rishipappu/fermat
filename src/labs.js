@@ -8,6 +8,7 @@ const { writeSafely } = require('./store');
 const { inside, safeName } = require('./library');
 const flab = require('./flab');
 const past = require('./history');
+const { tr } = require('./i18n');
 
 const ID = /^[a-z0-9]{1,24}$/;
 const KEY = /^(doc|img|font):.{1,80}$/s;
@@ -119,7 +120,10 @@ class Labs {
       if (fs.existsSync(this.root)) look(this.root, '');
       else if (this.chosen && !fs.existsSync(path.dirname(this.root))) throw new Error('missing');
     } catch {
-      problem = `Fermat could not find ${this.root}. It may have been moved, renamed or disconnected. You can choose another folder in Settings.`;
+      problem = tr(
+        'Fermat could not find {folder}. It may have been moved, renamed or disconnected. You can choose another folder in Settings.',
+        { folder: this.root },
+      );
     }
     if (!problem) this.bringOld(found);
 
@@ -136,7 +140,7 @@ class Labs {
         bad.push({
           name: path.basename(file),
           folder,
-          why: error instanceof flab.Unreadable ? error.message : 'It could not be read.',
+          why: error instanceof flab.Unreadable ? error.message : tr('It could not be read.'),
         });
       }
     }
@@ -170,7 +174,7 @@ class Labs {
 
   open(file, mtimeMs, size) {
     const { lab, meta, files, earlier, history } = flab.read(file);
-    if (!Array.isArray(lab.items) || !Array.isArray(lab.chat)) throw new flab.Unreadable('It is damaged, or it is not a Fermat lab.');
+    if (!Array.isArray(lab.items) || !Array.isArray(lab.chat)) throw new flab.Unreadable(tr('It is damaged, or it is not a Fermat lab.'));
     if (typeof lab.id !== 'string' || !ID.test(lab.id)) lab.id = this.free();
     return { file, mtimeMs, size, lab: without(lab, LEFT_OUT), meta: known(meta), files, earlier, history };
   }
@@ -210,7 +214,7 @@ class Labs {
     return past.person({ id: this.own, name: String(this.name() || '').trim() });
   }
 
-  /* what the file of a lab says about it. Nothing on the page shows it. A lab from before this was kept has no creator */
+  /* what the file of a lab says about it. The page only shows the names, in the list of versions. A lab from before this was kept has no creator */
   about(was, lab, me, now) {
     const date = (n) => new Date(Number.isFinite(n) && Math.abs(n) < 8e15 ? n : now).toISOString();
     const at = date(now);
@@ -344,7 +348,7 @@ class Labs {
 
   find(id) {
     const it = this.byId.get(id);
-    if (!it) throw new Error('That lab is not in the labs folder.');
+    if (!it) throw new Error(tr('That lab is not in the labs folder.'));
     return it;
   }
 
@@ -375,8 +379,8 @@ class Labs {
     if (name === '') return '';
     if (make) name = safeName(name);
     if (typeof name !== 'string' || name !== path.basename(name) || /^\.+$/.test(name))
-      throw new Error('That is not the name of a folder.');
-    if (!make && !fs.existsSync(path.join(this.root, name))) throw new Error('That folder is not there any more.');
+      throw new Error(tr('That is not the name of a folder.'));
+    if (!make && !fs.existsSync(path.join(this.root, name))) throw new Error(tr('That folder is not there any more.'));
     return name;
   }
   /* the folder with this name, which is made if it is not there */
@@ -414,7 +418,7 @@ class Labs {
     return { labs, others: files.length - labs };
   }
   async removeFolder(name) {
-    if (!name) throw new Error('The labs folder itself cannot be removed.');
+    if (!name) throw new Error(tr('The labs folder itself cannot be removed.'));
     await this.trash(path.join(this.root, this.folder(name)));
   }
 
@@ -438,7 +442,7 @@ class Labs {
       return { id: it.lab.id };
     } catch (error) {
       console.error(`Could not open ${file}: ${error.message}`);
-      return { name: path.basename(file), why: error instanceof flab.Unreadable ? error.message : 'The file could not be read.' };
+      return { name: path.basename(file), why: error instanceof flab.Unreadable ? error.message : tr('The file could not be read.') };
     }
   }
 

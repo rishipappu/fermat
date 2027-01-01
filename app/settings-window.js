@@ -10,6 +10,7 @@ document.body.insertAdjacentHTML(
         </button>
       </div>
       <nav aria-label="Settings">
+        <button type="button" data-part="you">You</button>
         <button type="button" data-part="looks">Appearance</button>
         <button type="button" data-part="answers">Answers</button>
         <button type="button" data-part="usage">Usage</button>
@@ -23,7 +24,24 @@ document.body.insertAdjacentHTML(
         <button type="button" data-part="about">About</button>
       </nav>
       <div id="parts">
+        <section id="you" aria-label="You">
+          <label for="s-name">Your name (optional)</label
+          ><input id="s-name" data-pref="name" maxlength="40" autocomplete="off" aria-describedby="s-namen" />
+          <p class="tip" id="s-namen">
+            Fermat greets you with it, and saves it in the version history of labs you make or change. Anyone you send a lab to can see it
+            there. It is never part of usage data. If you change it, labs get the new name the next time you change them.
+          </p>
+          <div id="aboutyou"></div>
+          <p class="tip" id="aboutyoun">
+            These choose the tour of Fermat that fits you. They are only sent if you share usage data, which is under Privacy.
+          </p>
+        </section>
         <section id="looks" aria-label="Appearance">
+          <label for="s-lang">Language</label
+          ><select id="s-lang" data-pref="language" aria-describedby="s-langn"></select>
+          <p class="tip" id="s-langn">
+            For the app and for Fermat’s answers. Your books and documents stay in the language they are written in.
+          </p>
           <label for="look">Appearance</label
           ><select id="look">
             <option value="auto">Match this device</option>
@@ -175,12 +193,6 @@ document.body.insertAdjacentHTML(
             <option value="300">After 5 minutes</option>
           </select>
           <p class="tip">Fermat also saves when you leave a lab or close the window.</p>
-          <label for="s-name">Your name in labs (optional)</label
-          ><input id="s-name" data-pref="name" maxlength="80" autocomplete="off" aria-describedby="s-namen" />
-          <p class="tip" id="s-namen">
-            Fermat writes it in the files of labs you make or change. It is not shown in the app, but anyone you send a lab to can find it
-            in the file.
-          </p>
           <fieldset>
             <legend>New graphs</legend>
             <label class="ck"><input type="checkbox" data-pref="grid" /> Show the grid</label>
@@ -250,6 +262,7 @@ document.body.insertAdjacentHTML(
           </button>
           <div id="sent" hidden></div>
           <div id="sharing" data-share="yes" hidden></div>
+          <p><button type="button" class="ghost" id="policyb">Read the privacy policy</button></p>
           <h3 class="lab">Saved chats</h3>
           <p class="tip">Removes every question and answer from your notes and your labs. Highlights, notes, labs and your work stay.</p>
           <button type="button" class="ghost" id="wipe">Clear saved chats</button>
@@ -297,3 +310,6 @@ document.body.insertAdjacentHTML(
     </form>
   </dialog>`,
 );
+I18n.page(document.getElementById('settings'));
+for (const [id, name] of Object.entries(globalThis.Words?.languages || { en: 'English' }))
+  document.getElementById('s-lang').add(new Option(name, id));

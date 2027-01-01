@@ -92,7 +92,7 @@
     await until(() => find('#acts'), 3000);
   }
   const press = (name) => async () => {
-    [...doc().querySelectorAll('#acts button')].find((b) => b.textContent === name)?.click();
+    [...doc().querySelectorAll('#acts button')].find((b) => b.textContent === tr(name))?.click();
   };
   const answered = () => find('.ans') && !find('#mb .spin') && find('#acts');
   async function conversation() {
@@ -100,7 +100,7 @@
       await turnTo(EULER);
       await middle(theorem);
       if (!find('#acts')) await highlight();
-      await press('Explain this')();
+      await press(tr('Explain this'))();
       await until(answered);
     }
   }
@@ -116,32 +116,34 @@
 
   LESSONS.push(
     {
-      title: 'Add your textbooks',
+      title: tr('Add your textbooks'),
       place: 'reader',
       ready: library,
       steps: [
         {
           at: () => $('swap'),
-          title: 'Fermat has two parts',
+          title: tr('Fermat has two parts'),
           text: [
-            'The <b>Reader</b> is for reading a textbook and asking about it. The <b>Lab</b> is for working on problems.',
-            'Switch between them here.',
+            tr('The <b>Reader</b> is for reading a textbook and asking about it. The <b>Lab</b> is for working on problems.'),
+            tr('Switch between them here.'),
           ],
         },
         {
           at: () => $('addbook'),
-          title: 'Bring in your own books',
-          text: ['Fermat reads PDFs that you already have. Add one book, or a whole folder.'],
-          turn: 'choose Add a folder or textbook.',
+          title: tr('Bring in your own books'),
+          text: [tr('Fermat reads PDFs that you already have. Add one book, or a whole folder.')],
+          turn: tr('choose Add a folder or textbook.'),
           wait: () => r('adding').open,
           help: () => $('addbook').click(),
         },
         {
           at: () => r('adz'),
-          title: 'Drop a folder or a PDF here',
+          title: tr('Drop a folder or a PDF here'),
           text: [
-            'You can also click the box to choose a folder, or choose single books with the button below it.',
-            'Fermat <b>moves</b> what you add into its own books folder on your computer. Each folder you see in Fermat is a real folder there.',
+            tr('You can also click the box to choose a folder, or choose single books with the button below it.'),
+            tr(
+              'Fermat <b>moves</b> what you add into its own books folder on your computer. Each folder you see in Fermat is a real folder there.',
+            ),
           ],
           before: async () => {
             if (!r('adding').open) $('addbook').click();
@@ -151,20 +153,22 @@
         },
         {
           at: row,
-          title: 'Your books, with their details',
+          title: tr('Your books, with their details'),
           text: [
-            'Fermat finds the cover, title and author in each PDF.',
-            'The three dots at the end of the row let you correct the details, move the book or remove it.',
+            tr('Fermat finds the cover, title and author in each PDF.'),
+            tr('The three dots at the end of the row let you correct the details, move the book or remove it.'),
           ],
           side: 'below',
         },
         {
           at: () => find('.bk .tt'),
-          title: 'Open the sample book',
+          title: tr('Open the sample book'),
           text: [
-            'It is a real textbook, <b>Discrete Mathematics</b> by Oscar Levin. Everyone may share it under the licence CC BY-SA 4.0. The rest of the tutorial uses it.',
+            tr(
+              'It is a real textbook, <b>Discrete Mathematics</b> by Oscar Levin. Everyone may share it under the licence CC BY-SA 4.0. The rest of the tutorial uses it.',
+            ),
           ],
-          turn: 'choose Discrete Mathematics.',
+          turn: tr('choose Discrete Mathematics.'),
           side: 'below',
           wait: () => !r('app').hidden,
           help: () => find('.bk .bt').click(),
@@ -172,15 +176,15 @@
       ],
     },
     {
-      title: 'Find your way around',
+      title: tr('Find your way around'),
       place: 'reader',
       ready: () => book(1),
       steps: [
         {
           at: () => r('toc'),
-          title: 'Jump to a section',
-          text: ['These are the book’s contents. If a book has none, Fermat makes a list from its headings.'],
-          turn: 'choose Planar Graphs.',
+          title: tr('Jump to a section'),
+          text: [tr('These are the book’s contents. If a book has none, Fermat makes a list from its headings.')],
+          turn: tr('choose Planar Graphs.'),
           before: async () => {
             await book();
             await until(chapter);
@@ -192,9 +196,9 @@
         },
         {
           at: () => [r('find'), r('toc')],
-          title: 'Search the whole book',
-          text: ['Type a section name or any phrase, then choose a result to go there.'],
-          turn: 'search for “handshake”.',
+          title: tr('Search the whole book'),
+          text: [tr('Type a section name or any phrase, then choose a result to go there.')],
+          turn: tr('search for “handshake”.'),
           wait: () => /handsh/i.test(r('q').value),
           help: () => type(r('q'), 'handshake'),
           rest: 1600,
@@ -205,17 +209,19 @@
         },
         {
           at: () => r('nav'),
-          title: 'Turn pages and zoom',
+          title: tr('Turn pages and zoom'),
           text: [
-            'The arrows go to the previous or next section. Type a page number to go straight to it, and use − and + to zoom.',
-            `<kbd>${KEY}</kbd> with <kbd>=</kbd>, <kbd>−</kbd> or <kbd>0</kbd> also changes the zoom.`,
+            tr('The arrows go to the previous or next section. Type a page number to go straight to it, and use − and + to zoom.'),
+            `${tr('<kbd>{KEY}</kbd> with <kbd>=</kbd>, <kbd>−</kbd> or <kbd>0</kbd> also changes the zoom.', { KEY })}`,
           ],
           side: 'below',
         },
         {
           at: () => r('cols'),
-          title: 'Make room for the page',
-          text: ['Show or hide the contents, the book and the Ask column. You can also drag the edges between them to change their width.'],
+          title: tr('Make room for the page'),
+          text: [
+            tr('Show or hide the contents, the book and the Ask column. You can also drag the edges between them to change their width.'),
+          ],
           side: 'below',
           free: true,
           after: () => book(),
@@ -223,7 +229,7 @@
       ],
     },
     {
-      title: 'Ask about a passage',
+      title: tr('Ask about a passage'),
       place: 'reader',
       ready: async (step) => {
         await book(EULER);
@@ -232,9 +238,9 @@
       steps: [
         {
           at: theorem,
-          title: 'Highlight what you want explained',
-          text: ['Drag across the text, as you would in any document. Equations can be part of it.'],
-          turn: 'highlight Euler’s formula.',
+          title: tr('Highlight what you want explained'),
+          text: [tr('Drag across the text, as you would in any document. Equations can be part of it.')],
+          turn: tr('highlight Euler’s formula.'),
           before: async () => {
             await turnTo(EULER);
             await middle(theorem);
@@ -245,9 +251,9 @@
         },
         {
           at: () => r('margin'),
-          title: 'Ask with one click',
-          text: ['Your passage appears here, with its equations written out. Two common questions are ready to use.'],
-          turn: 'choose Explain this.',
+          title: tr('Ask with one click'),
+          text: [tr('Your passage appears here, with its equations written out. Two common questions are ready to use.')],
+          turn: tr('choose Explain this.'),
           before: async () => {
             if (find('#acts')) return;
             await middle(theorem);
@@ -255,35 +261,35 @@
           },
           side: 'left',
           wait: () => !!find('.ans'),
-          help: press('Explain this'),
+          help: press(tr('Explain this')),
           rest: 200,
         },
         {
           at: () => r('margin'),
-          title: 'Read the answer',
+          title: tr('Read the answer'),
           before: async () => find('.ans') || conversation(),
           text: [
-            'Page numbers in an answer are links to that page. Choose <b>Simpler</b> if it is still too hard.',
-            'Fermat is AI and can make mistakes, so check anything you rely on. This answer was written for the tutorial.',
+            tr('Page numbers in an answer are links to that page. Choose <b>Simpler</b> if it is still too hard.'),
+            tr('Fermat is AI and can make mistakes, so check anything you rely on. This answer was written for the tutorial.'),
           ],
           side: 'left',
           free: true,
         },
         {
           at: () => r('ask'),
-          title: 'Ask in your own words',
+          title: tr('Ask in your own words'),
           text: [
-            'Ask a follow-up, or ask about the whole book when nothing is highlighted.',
-            'To write an equation, type <kbd>$</kbd> or choose √x. LaTeX turns into math as you type.',
+            tr('Ask a follow-up, or ask about the whole book when nothing is highlighted.'),
+            tr('To write an equation, type <kbd>$</kbd> or choose √x. LaTeX turns into math as you type.'),
           ],
           side: 'left',
           free: true,
         },
         {
           at: () => drawing(),
-          title: 'Ask about a figure',
-          text: ['Fermat finds the figures and tables on a page. Click one, so you don’t have to describe it.'],
-          turn: 'click the square with two crossing lines.',
+          title: tr('Ask about a figure'),
+          text: [tr('Fermat finds the figures and tables on a page. Click one, so you don’t have to describe it.')],
+          turn: tr('click the square with two crossing lines.'),
           before: async () => {
             r('near').hidden = true;
             await turnTo(EULER);
@@ -295,14 +301,14 @@
         },
         {
           at: () => r('area'),
-          title: 'Or draw a box around anything',
-          text: ['Choose this, then drag a box over the page. It can run across two pages, and it also works from the keyboard.'],
+          title: tr('Or draw a box around anything'),
+          text: [tr('Choose this, then drag a box over the page. It can run across two pages, and it also works from the keyboard.')],
           side: 'below',
         },
       ],
     },
     {
-      title: 'Keep useful answers',
+      title: tr('Keep useful answers'),
       place: 'reader',
       ready: async (step) => {
         await book(EULER);
@@ -316,9 +322,9 @@
       steps: [
         {
           at: () => r('save'),
-          title: 'Save a conversation',
-          text: ['A conversation is not kept until you save it. The bookmark turns it into a note.'],
-          turn: 'choose the bookmark.',
+          title: tr('Save a conversation'),
+          text: [tr('A conversation is not kept until you save it. The bookmark turns it into a note.')],
+          turn: tr('choose the bookmark.'),
           side: 'left',
           before: conversation,
           wait: () => !r('sv').hidden,
@@ -326,9 +332,9 @@
         },
         {
           at: () => r('sv'),
-          title: 'Give it a name',
-          text: ['Type a name, or leave it blank and Fermat names it for you.'],
-          turn: 'choose Save.',
+          title: tr('Give it a name'),
+          text: [tr('Type a name, or leave it blank and Fermat names it for you.')],
+          turn: tr('choose Save.'),
           side: 'left',
           before: () => r('sv').hidden && r('save').click(),
           wait: () => r('sv').hidden && r('save').hidden,
@@ -337,9 +343,11 @@
         },
         {
           at: () => r('margin'),
-          title: 'Notes stay with the book',
-          text: ['The passage is marked on the page, and its note is always one click away. Back to Notes lists every note in this book.'],
-          turn: 'choose Back to Notes.',
+          title: tr('Notes stay with the book'),
+          text: [
+            tr('The passage is marked on the page, and its note is always one click away. Back to Notes lists every note in this book.'),
+          ],
+          turn: tr('choose Back to Notes.'),
           side: 'left',
           before: () => until(() => !r('all').hidden, 1500),
           wait: () => r('all').hidden,
@@ -347,19 +355,19 @@
         },
         {
           at: () => find('#mb .item'),
-          title: 'Open it again',
+          title: tr('Open it again'),
           before: () => r('all').hidden || r('all').click(),
           text: [
-            'Choosing a note takes you to its page and continues the conversation where you stopped.',
-            'If you moved on without saving something, <b>Go back</b> returns to it.',
+            tr('Choosing a note takes you to its page and continues the conversation where you stopped.'),
+            tr('If you moved on without saving something, <b>Go back</b> returns to it.'),
           ],
           side: 'left',
         },
         {
           at: () => r('lbar'),
-          title: 'Back to your books',
-          text: ['The library shows how many notes each book has, and lets you search them.'],
-          turn: 'choose Library.',
+          title: tr('Back to your books'),
+          text: [tr('The library shows how many notes each book has, and lets you search them.')],
+          turn: tr('choose Library.'),
           side: 'below',
           wait: () => r('app').hidden,
           help: () => r('lbar').click(),
@@ -367,34 +375,36 @@
         },
         {
           at: row,
-          title: 'Notes from the library',
+          title: tr('Notes from the library'),
           before: library,
-          text: ['Choose <b>1 note</b> in the row to see the notes without opening the book. Saved notes work without the internet.'],
+          text: [tr('Choose <b>1 note</b> in the row to see the notes without opening the book. Saved notes work without the internet.')],
           side: 'below',
         },
       ],
     },
     {
-      title: 'Make Fermat yours',
+      title: tr('Make Fermat yours'),
       place: 'reader',
       ready: library,
       steps: [
         {
           /* first the button, then the menu that it opens */
           at: () => ($('more').matches(':popover-open') ? $('more') : document.querySelector('#bar .more')),
-          title: 'Open Settings',
+          title: tr('Open Settings'),
           text: [
-            'This button has the font, dark mode and your connection. Colors, your folders and where answers come from are in Settings.',
+            tr(
+              'This button has the font, dark mode and your connection. Colors, your folders and where answers come from are in Settings.',
+            ),
           ],
-          turn: 'open this menu and choose Settings.',
+          turn: tr('open this menu and choose Settings.'),
           side: 'below',
           wait: () => $('settings').open,
           help: () => $('set').click(),
         },
         {
           at: () => $('settings'),
-          title: 'Choose how it looks',
-          text: ['Pick a theme, light or dark, and a highlight color. Some highlight colors are made for color blindness.'],
+          title: tr('Choose how it looks'),
+          text: [tr('Pick a theme, light or dark, and a highlight color. Some highlight colors are made for color blindness.')],
           free: true,
           side: 'right',
           before: async () => {
@@ -404,10 +414,12 @@
         },
         {
           at: () => $('settings'),
-          title: 'Turn on answers for your books',
+          title: tr('Turn on answers for your books'),
           text: [
-            'To ask about your own books, paste a key from one of these services. <b>Gemini</b> has a free daily limit. <b>Claude</b> is billed to your Anthropic account.',
-            'Reading, and the notes you saved, work without a key.',
+            tr(
+              'To ask about your own books, paste a key from one of these services. <b>Gemini</b> has a free daily limit. <b>Claude</b> is billed to your Anthropic account.',
+            ),
+            tr('Reading, and the notes you saved, work without a key.'),
           ],
           side: 'right',
           before: async () => {
@@ -421,8 +433,8 @@
         },
         {
           at: () => document.querySelector('#bar .more'),
-          title: 'Come back whenever you like',
-          text: ['Every lesson stays in this menu, under <b>Learn Fermat</b>. You can take them in any order.'],
+          title: tr('Come back whenever you like'),
+          text: [tr('Every lesson stays in this menu, under <b>Learn Fermat</b>. You can take them in any order.')],
           side: 'below',
         },
       ],

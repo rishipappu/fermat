@@ -40,12 +40,13 @@ async function fresh(options = {}) {
   const data = options.data || (await tempDir());
   folders.push(data);
   if (!options.data) {
-    await settle(data);
+    /* without the file that says that the tutorial was seen, as after an install */
+    await settle(data, true);
     await fs.rm(path.join(data, 'usage-data.json'));
     /* settle() would write it again */
     await fs.writeFile(path.join(data, 'usage-data.json'), '{}');
   }
-  run = await launch({ data, reports: url, place: null, ...options });
+  run = await launch({ data, reports: url, place: null, tutorial: true, ...options });
   return { data, page: run.page };
 }
 const until = async (test, ms = 8000) => {
@@ -55,20 +56,42 @@ const until = async (test, ms = 8000) => {
 };
 const shot = async (name) => shots && (await run.page.waitForTimeout(300), run.page.screenshot({ path: path.join(shots, `${name}.png`) }));
 
-test('asks once, and sends an install and what was used', async () => {
+/* the first page of the questions, and on to the second */
+async function first(page, { name = '', role = '', subject = '' } = {}) {
+  await page.waitForSelector('#hi1:not([hidden])');
+  await page.fill('#hi-name', name);
+  await page.selectOption('#hi-role', role);
+  await page.selectOption('#hi-subject', subject);
+  await page.click('#hi-next');
+  await page.waitForSelector('#hi2:not([hidden])');
+}
+
+test('asks once, and sends an install and what was used, but not the name', async () => {
   const { page, data } = await fresh();
-  await page.waitForSelector('#shareq[open]');
-  await shot('question');
-  assert.equal(await page.isChecked('#shq-on'), true);
+  await page.waitForSelector('#hi[open]');
+  await shot('question-1');
+  await first(page, { name: ' Ada <b> ', role: 'faculty', subject: 'math' });
+  assert.equal(await page.isChecked('#hi-on'), true);
+  assert.equal(await page.inputValue('#hi-place'), 'us');
+  await shot('question-2');
+  await page.click('#hi-policy');
+  await page.waitForSelector('#policy[open] >> text=Where you live: The United States');
+  await shot('policy');
+  await page.click('#policy .pri');
   assert.equal(got.length, 0);
-  await page.selectOption('#shq-role', 'faculty');
-  await page.selectOption('#shq-subject', 'math');
-  await page.click('#shareq .pri');
+  await page.click('#hi-go');
   await until(() => got.length === 1);
   assert.equal(got[0].role, 'faculty');
   assert.equal(got[0].subject, 'math');
+  assert.equal(got[0].region, 'us');
   assert.deepEqual(got[0].counts, {});
   assert.equal(got[0].headers['user-agent'], 'Fermat');
+  assert.equal(await page.textContent('#hih3'), 'You are all set, Ada <b>');
+  await shot('question-3');
+  await page.click('#hi-skip');
+  assert.equal(await page.textContent('#wh'), 'What would you like to open, Ada <b>?');
+  assert.doesNotMatch(JSON.stringify(got), /Ada/);
+  assert.doesNotMatch(await fs.readFile(path.join(data, 'usage-data.json'), 'utf8'), /Ada/);
   await page.click('#tolab');
   await page.locator('.bk .bt', { hasText: 'Surfaces' }).click();
   await page.waitForSelector('#lab:not([hidden])');
@@ -87,7 +110,7 @@ test('asks once, and sends an install and what was used', async () => {
   run = await launch({ data, reports: url, place: null });
   await run.page.waitForSelector('.bk');
   await run.page.waitForTimeout(500);
-  assert.equal(await run.page.locator('#shareq[open]').count(), 0);
+  assert.equal(await run.page.locator('#hi[open]').count(), 0);
   assert.deepEqual(run.errors, []);
 });
 
@@ -144,14 +167,25 @@ test('sends feedback, and keeps the text when that fails', async () => {
 
 test('in Europe the switch starts turned off, and for school students it stays off', async () => {
   const { page } = await fresh({ country: 'DE' });
-  await page.waitForSelector('#shareq[open]');
-  assert.equal(await page.isChecked('#shq-on'), false);
-  await page.check('#shq-on');
-  await page.selectOption('#shq-role', 'school');
-  assert.equal(await page.isChecked('#shq-on'), false);
-  assert.equal(await page.isDisabled('#shq-on'), true);
+  await first(page);
+  assert.equal(await page.inputValue('#hi-place'), 'eu');
+  assert.equal(await page.isChecked('#hi-on'), false);
+  await shot('europe');
+  /* the switch follows the place, until it was used */
+  await page.selectOption('#hi-place', 'us');
+  assert.equal(await page.isChecked('#hi-on'), true);
+  await page.uncheck('#hi-on');
+  await page.selectOption('#hi-place', 'japan');
+  assert.equal(await page.isChecked('#hi-on'), false);
+  await page.selectOption('#hi-place', 'eu');
+  await page.check('#hi-on');
+  await page.click('#hi-back');
+  await first(page, { role: 'school' });
+  assert.equal(await page.isChecked('#hi-on'), false);
+  assert.equal(await page.isDisabled('#hi-on'), true);
   await shot('school');
-  await page.click('#shareq .pri');
+  await page.click('#hi-go');
+  await page.click('#hi-skip');
   await page.click('#tolab');
   await page.waitForTimeout(500);
   assert.equal(got.length, 0);
@@ -160,19 +194,29 @@ test('in Europe the switch starts turned off, and for school students it stays o
   assert.equal(await page.isVisible('#fb-mail'), false);
 });
 
-test('Escape leaves the question for the next time, and a copy with nowhere to send does not ask', async () => {
+test('Escape leaves the questions for the next time, and a copy with nowhere to send asks nothing about sharing', async () => {
   const { data, page } = await fresh();
-  await page.waitForSelector('#shareq[open]');
+  await page.waitForSelector('#hi[open]');
   await page.keyboard.press('Escape');
-  await page.waitForSelector('#shareq', { state: 'hidden' });
-  await fresh({ data });
-  await run.page.waitForSelector('#shareq[open]');
-  assert.equal(got.length, 0);
+  await page.waitForSelector('#hi', { state: 'hidden' });
   await fresh({ data, reports: '' });
-  await run.page.waitForSelector('#start:not([hidden])');
-  await run.page.waitForTimeout(600);
-  assert.equal(await run.page.locator('#shareq[open]').count(), 0);
+  await run.page.fill('#hi-name', 'Ada');
+  await run.page.click('#hi-next');
+  await run.page.waitForSelector('#hi3:not([hidden])');
+  assert.equal(got.length, 0);
+  await run.page.click('#hi-skip');
   await run.page.click('#tolab');
   await run.page.locator('.more:visible').first().click();
   assert.equal(await run.page.isVisible('#fbb'), false);
+  /* the answers can be changed */
+  await run.page.click('#set');
+  await run.page.click('[data-part=you]');
+  assert.equal(await run.page.inputValue('#s-name'), 'Ada');
+  await run.page.selectOption('#shs-role', 'researcher');
+  await shot('you');
+  await fresh({ data, reports: '' });
+  await run.page.waitForSelector('.bk');
+  assert.equal((await run.page.evaluate(() => Fermat.share.status())).role, 'researcher');
+  assert.equal(await run.page.locator('#hi[open]').count(), 0);
+  assert.deepEqual(run.errors, []);
 });

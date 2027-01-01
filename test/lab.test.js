@@ -393,19 +393,33 @@ test('draws the same model with a graphics card', async (t) => {
       g.drawImage(c, 0, 0, 60, 60);
       return [...g.getImageData(0, 0, 60, 60).data];
     });
+  /* what a picture depends on, for when they differ */
+  const how = () =>
+    run.page.evaluate(() => {
+      const { c, win, view } = Model.scene;
+      return JSON.stringify({ window: [innerWidth, innerHeight], canvas: [c.width, c.height], win, turned: [view.yaw, view.pitch] });
+    });
+  const size = () => run.page.evaluate(() => [innerWidth, innerHeight]);
   await model('3d', EXPRS);
-  const without = await picture();
+  const without = await picture(),
+    before = await how(),
+    [width, height] = await size();
   await run.app.close();
   run = await launch({ data, url: server.url, place: 'lab', gpu: true });
   await openLab(MINE);
   await run.page.waitForTimeout(500);
   if (!(await run.page.evaluate(() => Gpu.ready.then(() => !!Painter.get()))))
     return t.skip('nothing here can stand in for a graphics card');
+  /* a system can give the second window another size, or change it a moment later */
+  for (let i = 0; i < 20 && String(await size()) !== String([width, height]); i++) {
+    await run.app.evaluate(({ BrowserWindow }, [w, h]) => BrowserWindow.getAllWindows()[0].setContentSize(w, h), [width, height]);
+    await run.page.waitForTimeout(250);
+  }
   await model('3d', EXPRS);
   const withCard = await picture();
   const apart = without.reduce((sum, v, i) => sum + Math.abs(v - withCard[i]), 0) / without.length;
   assert.ok(without.some((v) => v < 100));
-  assert.ok(apart < 6, `the pictures differ by ${apart}`);
+  assert.ok(apart < 6, `the pictures differ by ${apart}: ${before} and ${await how()}`);
 });
 
 test('adds a matrix of any size to a 2D or 3D graph, and calculates with it', async () => {
@@ -507,8 +521,14 @@ test('one font button changes the Reader and the Lab, and the top bar has the sa
   assert.ok([before[0], after[0]].some((f) => /Manrope/.test(f)));
   await more(page, 'aa');
   const x = page.locator('.quit:visible');
-  await x.hover();
-  await page.waitForSelector('#tip:popover-open >> text=Close Fermat');
+  /* the computer's own pointer can be over the window too, and take the hover away before the tooltip shows. So try again */
+  const tip = page.locator('#tip:popover-open', { hasText: 'Close Fermat' });
+  for (let n = 0; n < 5 && !(await tip.isVisible()); n++) {
+    await page.mouse.move(500, 400);
+    await x.hover();
+    await tip.waitFor({ timeout: 3000 }).catch(() => {});
+  }
+  assert.ok(await tip.isVisible());
   assert.equal(await x.getAttribute('title'), null);
 });
 
@@ -623,7 +643,7 @@ test('Escape closes what is open first, then Fermat', async () => {
 test('goes back to an earlier version of a lab, and forward again', async () => {
   await restart('lab');
   const { page } = run;
-  await settings('works');
+  await settings('you');
   await page.fill('#s-name', 'A. Student');
   await done();
   await page.click('#new');
@@ -639,7 +659,8 @@ test('goes back to an earlier version of a lab, and forward again', async () => 
   await page.click('#hist');
   assert.equal(await page.locator('#vers li').count(), 2);
   await page.waitForSelector('#vers >> text=Changed: Proof');
-  assert.ok(!(await page.textContent('#dlg')).includes('A. Student'));
+  assert.deepEqual(await page.locator('#vers .who').allTextContents(), ['By A. Student', 'By A. Student']);
+  if (process.env.FERMAT_SHOTS) await page.screenshot({ path: path.join(process.env.FERMAT_SHOTS, 'versions.png') });
   await page.click('#vers button');
   await page.waitForSelector('#toast >> text=Restored the earlier version.');
   assert.equal(await page.inputValue('#tsrc'), 'The first idea.');

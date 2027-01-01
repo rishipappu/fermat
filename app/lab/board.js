@@ -40,23 +40,23 @@ const Board = (() => {
   };
   const I = (k) => `<svg viewBox="0 0 24 24">${G[k]}</svg>`,
     B = (k, t, a = '') => `<button class="ib" ${a} aria-label="${t}" title="${t}">${I(k)}</button>`;
-  root.innerHTML = `<div id="bv" tabindex="0" aria-label="Whiteboard"><div id="bw"></div><div id="bo"></div><p id="be">Draw, type, or drop in a shape.<br>Start a line with <b>[]</b>, <b>-</b>, <b>1.</b> or <b>a)</b> and it becomes a list.</p></div>
-    <div id="bl0" class="fl">${B('undo', 'Undo', 'data-a="undo"')}${B('redo', 'Redo', 'data-a="redo"')}</div>
-    <div id="br1"><button class="gh fl" data-a="ideas" aria-expanded="false" aria-controls="bsug">Suggest steps</button><button class="ib fl" data-a="more" aria-label="More" title="More" aria-haspopup="menu">${I('dots')}</button></div>
-    <section id="bsug" aria-label="Suggested steps" hidden></section>
-    <div id="bz" class="fl">${B('minus', 'Zoom out', 'data-a="out"')}<button data-a="one" title="Back to 100%">100%</button>${B('plus', 'Zoom in', 'data-a="in"')}${B('home', 'Fit everything', 'data-a="fit"')}</div>
-    <div id="bp" class="fl" role="toolbar" aria-label="Style" hidden></div>
-    <div id="bt0" class="fl" role="toolbar" aria-label="Tools">${[
-      ['sel', 'Select (V)'],
-      ['hand', 'Move the board (H, or hold Space)'],
-      ['pen', 'Pen (P)'],
-      ['hl', 'Highlighter (I)'],
-      ['era', 'Eraser (E)'],
-      ['text', 'Text and lists (T)'],
-      ['eq', 'Equation (M)'],
-      ['shape', 'Shapes (R)'],
-      ['line', 'Line (L)'],
-      ['arrow', 'Arrow (A)'],
+  root.innerHTML = `<div id="bv" tabindex="0" aria-label="${tr('Whiteboard')}"><div id="bw"></div><div id="bo"></div><p id="be">${tr('Draw, type, or drop in a shape.<br>Start a line with <b>[]</b>, <b>-</b>, <b>1.</b> or <b>a)</b> and it becomes a list.')}</p></div>
+    <div id="bl0" class="fl">${B('undo', tr('Undo'), 'data-a="undo"')}${B('redo', tr('Redo'), 'data-a="redo"')}</div>
+    <div id="br1"><button class="gh fl" data-a="ideas" aria-expanded="false" aria-controls="bsug">${tr('Suggest steps')}</button><button class="ib fl" data-a="more" aria-label="${tr('More')}" title="${tr('More')}" aria-haspopup="menu">${I('dots')}</button></div>
+    <section id="bsug" aria-label="${tr('Suggested steps')}" hidden></section>
+    <div id="bz" class="fl">${B('minus', tr('Zoom out'), 'data-a="out"')}<button data-a="one" title="${tr('Back to 100%')}">100%</button>${B('plus', tr('Zoom in'), 'data-a="in"')}${B('home', tr('Fit everything'), 'data-a="fit"')}</div>
+    <div id="bp" class="fl" role="toolbar" aria-label="${tr('Style')}" hidden></div>
+    <div id="bt0" class="fl" role="toolbar" aria-label="${tr('Tools')}">${[
+      ['sel', tr('Select (V)')],
+      ['hand', tr('Move the board (H, or hold Space)')],
+      ['pen', tr('Pen (P)')],
+      ['hl', tr('Highlighter (I)')],
+      ['era', tr('Eraser (E)')],
+      ['text', tr('Text and lists (T)')],
+      ['eq', tr('Equation (M)')],
+      ['shape', tr('Shapes (R)')],
+      ['line', tr('Line (L)')],
+      ['arrow', tr('Arrow (A)')],
     ]
       .map(([k, t]) => B(k, t, `data-tool="${k}" aria-pressed="false"`))
       .join('')}</div>`;
@@ -300,11 +300,11 @@ const Board = (() => {
     const h = `${
       tool === 'shape' && !S.length
         ? Object.entries(SHAPES)
-            .map(([k, t]) => B(k, t, `data-s="${k}" aria-pressed="${k === shape}"`))
+            .map(([k, t]) => B(k, tr(t), `data-s="${k}" aria-pressed="${k === shape}"`))
             .join('') + '<hr>'
         : ''
-    }${Array.from({ length: PAL.length + 1 }, (_, c) => `<button class="dot" data-c="${c}" style="--c:${c ? PAL[c - 1] : 'var(--ink)'}" aria-label="${c ? `Color ${c}` : 'Ink'}" aria-pressed="${(cur.c || 0) === c}"></button>`).join('')}${strokes ? `<hr>${W.map((w, i) => `<button class="wd" data-w="${i}" aria-label="${['Thin', 'Medium', 'Thick'][i]}" title="${['Thin', 'Medium', 'Thick'][i]}" aria-pressed="${(cur.w || 0) === i}"><i style="height:${w}px"></i></button>`).join('')}` : ''}
-      ${txt ? `<hr>${B('ck', 'Checklist', 'data-l="ck"')}${B('ul', 'Bullets', 'data-l="ul"')}${B('ol', 'Numbers', 'data-l="ol"')}${B('al', 'Letters', 'data-l="al"')}${B('h', 'Heading', 'data-l="h"')}` : ''}${S.length && !edit ? `<hr>${S.some(has) ? B('fill', 'Fill', 'data-a="fill"') : ''}${B('front', 'Bring to front', 'data-a="front"')}${B('dup', 'Duplicate (Ctrl+D)', 'data-a="dup"')}${B('rm', 'Delete', 'data-a="rm"')}` : ''}`;
+    }${Array.from({ length: PAL.length + 1 }, (_, c) => `<button class="dot" data-c="${c}" style="--c:${c ? PAL[c - 1] : 'var(--ink)'}" aria-label="${c ? tr('Color {n}', { n: c }) : tr('Ink')}" aria-pressed="${(cur.c || 0) === c}"></button>`).join('')}${strokes ? `<hr>${W.map((w, i) => `<button class="wd" data-w="${i}" aria-label="${[tr('Thin'), tr('Medium'), tr('Thick')][i]}" title="${[tr('Thin'), tr('Medium'), tr('Thick')][i]}" aria-pressed="${(cur.w || 0) === i}"><i style="height:${w}px"></i></button>`).join('')}` : ''}
+      ${txt ? `<hr>${B('ck', tr('Checklist'), 'data-l="ck"')}${B('ul', tr('Bullets'), 'data-l="ul"')}${B('ol', tr('Numbers'), 'data-l="ol"')}${B('al', tr('Letters'), 'data-l="al"')}${B('h', tr('Heading'), 'data-l="h"')}` : ''}${S.length && !edit ? `<hr>${S.some(has) ? B('fill', tr('Fill'), 'data-a="fill"') : ''}${B('front', tr('Bring to front'), 'data-a="front"')}${B('dup', tr('Duplicate (Ctrl+D)'), 'data-a="dup"')}${B('rm', tr('Delete'), 'data-a="rm"')}` : ''}`;
     if (p.dataset.h !== h) ((p.dataset.h = h), (p.innerHTML = h));
   }
   function pick(t) {
@@ -386,7 +386,7 @@ const Board = (() => {
     b.spellcheck = false;
     b.setAttribute('role', 'textbox');
     b.ariaMultiLine = 'true';
-    b.ariaLabel = 'Text';
+    b.ariaLabel = tr('Text');
     edit = { id: e.id, box: b };
     node(e.id).classList.add('ed');
     b.focus();
@@ -617,7 +617,7 @@ const Board = (() => {
     const n = node(e.id),
       f = new MathfieldElement();
     f.value = e.s;
-    f.setAttribute('aria-label', 'Equation');
+    f.setAttribute('aria-label', tr('Equation'));
     n.replaceChildren(f);
     n.classList.add('ed');
     edit = { id: e.id, field: f };
@@ -1076,26 +1076,26 @@ const Board = (() => {
       ideas(false);
       menu(b, [
         [
-          'Start a proof from the lists',
+          tr('Start a proof from the lists'),
           () => {
             const t = els().filter((x) => x.l?.some((y) => y.s.trim()));
-            t.length ? App.carry(on, proofText()) : toast('Write some text or a list first.');
+            t.length ? App.carry(on, proofText()) : toast(tr('Write some text or a list first.'));
           },
         ],
         [
-          'Ask what is missing in this plan',
+          tr('Ask what is missing in this plan'),
           () =>
-            Chat.ask('What do you think of my plan?', {
+            Chat.ask(tr('What do you think of my plan?'), {
               say: 'Look at my plan on the whiteboard. Say in at most three sentences whether it can work and what is missing, without giving the answer away.',
               show: true,
             }),
         ],
         [
-          'Clear the board',
+          tr('Clear the board'),
           () => {
             if (!els().length) return;
             remove(new Set(els().map((x) => x.id)));
-            toast('Cleared the board', () => back(-1));
+            toast(tr('Cleared the board'), () => back(-1));
           },
         ],
       ]);
@@ -1139,8 +1139,8 @@ const Board = (() => {
     return (
       [
         ...order(l.filter((e) => e.t === 'text' && md(e.l))).map((e) => md(e.l)),
-        ...order(l.filter((e) => e.t === 'eq')).map((e) => `Equation: $${e.s}$`),
-        ...l.filter(has).map((e) => `${SHAPES[e.t]}${e.l && md(e.l) ? `: ${md(e.l)}` : ' without text'}`),
+        ...order(l.filter((e) => e.t === 'eq')).map((e) => 'Equation: $' + e.s + '$'),
+        ...l.filter(has).map((e) => SHAPES[e.t] + (e.l && md(e.l) ? ': ' + md(e.l) : ' without text')),
         ...l
           .filter((e) => wire(e) && (e.from || e.to))
           .map((e) => `${e.t === 'arrow' ? 'Arrow' : 'Line'} from ${name(e.from)} to ${name(e.to)}`),
@@ -1162,7 +1162,7 @@ const Board = (() => {
         const out = [];
         let n = 0;
         for (const x of e.l.filter((y) => y.s.trim()).map((y) => ({ ...y, s: signs(y.s) }))) {
-          if (/^(ck|ol|al)$/.test(x.k)) out.push(`**Step ${++n}.** ${x.s}`);
+          if (/^(ck|ol|al)$/.test(x.k)) out.push(`**${tr('Step {n}', { n: ++n })}.** ${x.s}`);
           else out.push(x.k === 'h' ? `**${x.s}.**` : x.s);
         }
         return out.join('\n\n');
@@ -1171,11 +1171,11 @@ const Board = (() => {
 
   /* ---- suggestions: grey offers, and the student decides which to add ---- */
   const GENERAL = [
-    'Write down what is given and what has to be shown.',
-    'Try the smallest cases by hand and look for a pattern.',
-    'Find a definition or theorem that connects the two.',
-    'Decide on a method, such as induction, cases or contradiction.',
-    'Write out the argument, and check every place the assumptions are used.',
+    tr('Write down what is given and what has to be shown.'),
+    tr('Try the smallest cases by hand and look for a pattern.'),
+    tr('Find a definition or theorem that connects the two.'),
+    tr('Decide on a method, such as induction, cases or contradiction.'),
+    tr('Write out the argument, and check every place the assumptions are used.'),
   ];
   const bare = (s) =>
     s
@@ -1195,7 +1195,7 @@ const Board = (() => {
     if (!yes) return;
     if (!i.sug && !i.wait) return void fetch(i);
     const l = left(i);
-    p.innerHTML = `<h3>${i.wait ? 'Looking for suggestions…' : 'Suggested steps'}<button class="ib" data-x aria-label="Hide the suggestions" title="Hide">${CROSS}</button></h3>${i.from ? `<p>${esc(i.from)}</p>` : ''}${i.wait ? '' : l.map((s) => `<button data-i="${i.sug.indexOf(s)}" title="Add this step to your list">${I('plus')}<span>${rich(s, true)}</span></button>`).join('') + `<button class="lk" data-more>${l.length ? 'Suggest others' : 'Suggest more'}</button>`}`;
+    p.innerHTML = `<h3>${i.wait ? tr('Looking for suggestions…') : tr('Suggested steps')}<button class="ib" data-x aria-label="${tr('Hide the suggestions')}" title="${tr('Hide')}">${CROSS}</button></h3>${i.from ? `<p>${esc(i.from)}</p>` : ''}${i.wait ? '' : l.map((s) => `<button data-i="${i.sug.indexOf(s)}" title="${tr('Add this step to your list')}">${I('plus')}<span>${rich(s, true)}</span></button>`).join('') + `<button class="lk" data-more>${l.length ? tr('Suggest others') : tr('Suggest more')}</button>`}`;
   }
   $('bsug').onclick = (e) => {
     const b = e.target.closest('button');
@@ -1227,12 +1227,12 @@ const Board = (() => {
     if (s && !more) return ((i.sug = s.plan), (i.from = ''), on === i && ideas(true));
     if (!p && !i.board.els.length) {
       i.sug = GENERAL;
-      i.from = Doc.list.length ? 'General advice. Assign a problem to this tab for steps that fit it.' : 'General advice.';
+      i.from = Doc.list.length ? tr('General advice. Assign a problem to this tab for steps that fit it.') : tr('General advice.');
       return on === i && ideas(true);
     }
     if (!AI.ready() && !have.length) {
       i.sug = GENERAL;
-      i.from = 'General advice. To get steps that fit this problem, add an API key in Settings.';
+      i.from = tr('General advice. To get steps that fit this problem, add an API key in Settings.');
       return on === i && ideas(true);
     }
     i.wait = true;
@@ -1249,8 +1249,8 @@ const Board = (() => {
           .map((x) => x.trim().slice(0, 300))
       : [];
     if (l.length) ((i.sug = l), (i.from = ''));
-    else if (have.length) toast(r?.e ? Answer.why(r.e) : 'No new suggestions came back. Try again.');
-    else ((i.sug = GENERAL), (i.from = `General advice. ${r?.e ? Answer.why(r.e) : ''}`.trim()));
+    else if (have.length) toast(r?.e ? Answer.why(r.e) : tr('No new suggestions came back. Try again.'));
+    else ((i.sug = GENERAL), (i.from = `${tr('General advice.')} ${r?.e ? Answer.why(r.e) : ''}`.trim()));
     if (on === i) ideas(true);
   }
 
@@ -1272,7 +1272,7 @@ const Board = (() => {
                 w: 460,
                 c: 0,
                 l: [
-                  { k: 'h', d: 0, s: 'Plan' },
+                  { k: 'h', d: 0, s: tr('Plan') },
                   ...plan.filter((s) => s.t?.trim()).map((s) => ({ k: 'ck', d: 0, s: s.t, ...(s.done && { x: true }) })),
                 ],
               },

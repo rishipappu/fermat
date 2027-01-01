@@ -16,7 +16,7 @@ const ADDED = {
     ['<script src="../early.js">', script('practice'), 'before'],
     ['<link rel="stylesheet" href="app.css" />', '<link rel="stylesheet" href="/tutorial/tutorial.css" />', 'after'],
     ['<script src="homework.js"></script>', script('homework-1'), 'after'],
-    ['<script src="app.js"></script>', ['tutorial', 'reader-lessons', 'lab-lessons', 'start'].map(script).join(''), 'after'],
+    ['<script src="app.js"></script>', ['tutorial', 'reader-lessons', 'lab-lessons', 'tours', 'start'].map(script).join(''), 'after'],
   ],
 };
 function withTutorial(name, html) {
@@ -29,7 +29,7 @@ function withTutorial(name, html) {
 
 class Practice {
   /* file: where the finished lessons are kept. onChange: what is on the screen or in front changed */
-  constructor(file, { serve, options, onChange, onLesson, onQuit, onWindow }) {
+  constructor(file, { serve, options, onChange, onLesson, onTour, onQuit, onWindow }) {
     Object.assign(this, { file, serve, options, onChange, view: null, window: null, place: 'start', done: [], isNew: false });
     try {
       this.done = lessons(JSON.parse(fs.readFileSync(file, 'utf8')).done);
@@ -47,6 +47,7 @@ class Practice {
       this.finish(done);
       if (this.done.length > before) onLesson?.();
     });
+    ipcMain.on('practice:toured', (event) => own(event) && onTour?.());
     ipcMain.on('practice:place', (event, name) => {
       if (!own(event)) return;
       this.place = String(name);

@@ -14,6 +14,10 @@ const Tutorial = (() => {
     return false;
   }
   const LESSONS = [];
+  /* the tour is a lesson that is not in the list, and does not count as one that was finished */
+  const TOUR = 'tour';
+  let tour = null;
+  const lessonAt = (i) => (i === TOUR ? tour : LESSONS[i]);
   const CROSS = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 7l10 10M17 7L7 17" /></svg>';
 
   let done = new Set(Fermat.learned);
@@ -54,7 +58,7 @@ const Tutorial = (() => {
     Object.assign(el.style, { left: l + 'px', top: t + 'px', width: Math.max(0, w) + 'px', height: Math.max(0, h) + 'px' });
   function place() {
     if (!now) return;
-    const step = LESSONS[now.lesson].steps[now.step],
+    const step = lessonAt(now.lesson).steps[now.step],
       /* an open window is the only thing that can be used, so the card has to be inside it */
       home = [...document.querySelectorAll('dialog[open]')].at(-1) || document.body;
     if (root.parentNode !== home) home.append(root);
@@ -101,22 +105,22 @@ const Tutorial = (() => {
   })();
 
   function draw() {
-    const lesson = LESSONS[now.lesson],
+    const lesson = lessonAt(now.lesson),
       step = lesson.steps[now.step],
       last = now.step === lesson.steps.length - 1,
-      next = LESSONS[now.lesson + 1],
+      next = now.lesson !== TOUR && LESSONS[now.lesson + 1],
       wait = step.wait && !now.did;
-    card.innerHTML = `<div class="count"><span>${lesson.title}, ${now.step + 1} of ${lesson.steps.length}</span><button class="x" aria-label="Leave the tutorial" title="Leave the tutorial">${CROSS}</button></div>
+    card.innerHTML = `<div class="count"><span>${tr('{title}, {n} of {count}', { title: lesson.title, n: now.step + 1, count: lesson.steps.length })}</span><button class="x" aria-label="${tr('Leave the tutorial')}" title="${tr('Leave the tutorial')}">${CROSS}</button></div>
       <h2 id="tuth" tabindex="-1">${step.title}</h2><div id="tutb">${step.text.map((t) => `<p>${t}</p>`).join('')}</div>
-      ${wait ? `<p class="turn" role="status">Your turn: ${step.turn}</p>` : ''}
-      <div class="row">${now.step ? '<button class="ghost" data-t="back"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M15 5l-7 7 7 7"/></svg>Back</button>' : ''}<button class="${wait ? 'ghost' : 'pri'}" data-t="${wait ? 'help' : 'next'}"${wait ? ' style="margin-left:auto"' : ''}>${
-        wait ? 'Do it for me' : last ? (next ? `Next: ${next.title}` : 'Finish') : 'Next'
+      ${wait ? `<p class="turn" role="status">${tr('Your turn: {turn}', { turn: step.turn })}</p>` : ''}
+      <div class="row">${now.step ? `<button class="ghost" data-t="back"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M15 5l-7 7 7 7"/></svg>${tr('Back')}</button>` : ''}<button class="${wait ? 'ghost' : 'pri'}" data-t="${wait ? 'help' : 'next'}"${wait ? ' style="margin-left:auto"' : ''}>${
+        wait ? tr('Do it for me') : last ? (next ? tr('Next: {title}', { title: next.title }) : tr('Finish')) : tr('Next')
       }${wait || (last && !next) ? '' : '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 5l7 7-7 7"/></svg>'}</button></div>`;
   }
 
   async function show(lesson, step, forward) {
     const mine = ++run;
-    const L = LESSONS[lesson];
+    const L = lessonAt(lesson);
     closeLearn();
     if (now) now.hold = true;
     if (!forward && root.matches(':popover-open')) root.hidePopover();
@@ -143,14 +147,19 @@ const Tutorial = (() => {
     if (mine !== run) return;
     const turn = q('.turn', card);
     turn.classList.add('ok');
-    turn.textContent = 'Done.';
+    turn.textContent = tr('Done.');
     await pause(s.rest ?? 450);
     if (mine === run) go(1);
   }
   async function go(by) {
-    const L = LESSONS[now.lesson];
+    const L = lessonAt(now.lesson);
     if (by > 0) await L.steps[now.step].after?.();
     if (now.step + by < L.steps.length) return show(now.lesson, now.step + by, by > 0);
+    if (now.lesson === TOUR) {
+      Practice.toured();
+      stop();
+      return finished();
+    }
     done.add(now.lesson);
     Practice.finished([...done]);
     if (now.lesson + 1 < LESSONS.length) return show(now.lesson + 1, 0);
@@ -174,7 +183,7 @@ const Tutorial = (() => {
     else if (b.dataset.t === 'back') go(-1);
     else if (b.dataset.t === 'help') {
       b.disabled = true;
-      await LESSONS[now.lesson].steps[now.step].help();
+      await lessonAt(now.lesson).steps[now.step].help();
     }
   });
   card.addEventListener('keydown', (e) => {
@@ -197,7 +206,7 @@ const Tutorial = (() => {
   }
   listen(self);
 
-  /* ---- the welcome, and the list of lessons ---- */
+  /* ---- the end of the tour, and the list of lessons ---- */
   /* the first n odd numbers make a square, so every finished lesson adds the next layer */
   function squares(n, of) {
     let s = '';
@@ -213,26 +222,29 @@ const Tutorial = (() => {
   dialog.setAttribute('aria-labelledby', 'leh');
   document.body.append(dialog);
   const closeLearn = () => dialog.open && dialog.close();
-  function welcome() {
+  const NAME = String(Practice.start.you?.name || '').replace(/[&<>"']/g, (c) => `&#${c.charCodeAt(0)};`);
+  /* after the tour */
+  function finished() {
     dialog.innerHTML = `<div class="art">${squares(LESSONS.length, LESSONS.length)}</div>
-      <div class="in"><h2 id="leh" tabindex="-1">Welcome to Fermat</h2>
-      <p>Fermat is a place to read math textbooks and work through their problems.</p>
-      <p>This tutorial uses the real app and a real textbook that anyone may share, so you can try everything before you add a book of your own. You don’t need an account or a key for it.</p>
-      <p>You can leave at any time and come back to it from the menu at the top right. Everything here is for practice, so nothing you do changes your own books, labs or settings.</p>
-      <div class="end"><button class="ghost" data-l="close">Skip for now</button><button class="ghost" data-l="list">See the lessons</button><button class="pri" data-l="0" style="margin-left:auto">Start</button></div></div>`;
+      <div class="in"><h2 id="leh" tabindex="-1">${NAME ? tr('That was the tour, {name}', { name: NAME }) : tr('That was the tour')}</h2>
+      <p>${tr('You can start with your own books and homework now.')}</p>
+      <p>${tr('The lessons show every tool step by step. They stay in the menu at the top right, under <b>Learn Fermat</b>.')}</p>
+      <div class="end"><button class="ghost" data-l="list">${tr('See the lessons')}</button><button class="pri" data-l="close" style="margin-left:auto">${tr('Start using Fermat')}</button></div></div>`;
     dialog.showModal();
     q('.pri', dialog).focus();
   }
+  const steps = (l) => tr.n('{n} step', '{n} steps', l.steps.length);
   function learn() {
     const n = done.size,
       next = LESSONS.findIndex((_, i) => !done.has(i));
     const item = (l, i) =>
-      `<li><button data-l="${i}" class="${done.has(i) ? 'fin' : ''}"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="10"/>${done.has(i) ? '<path d="M7.500 12.500l3 3 6-6.500"/>' : ''}</svg><b>${l.title}${done.has(i) ? '<span class="sr">, finished</span>' : ''}</b><small>${l.steps.length} steps</small><svg class="go" viewBox="0 0 24 24" aria-hidden="true"><path d="M9 5l7 7-7 7"/></svg></button></li>`;
+      `<li><button data-l="${i}" class="${done.has(i) ? 'fin' : ''}"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="10"/>${done.has(i) ? '<path d="M7.500 12.500l3 3 6-6.500"/>' : ''}</svg><b>${l.title}${done.has(i) ? `<span class="sr">, ${tr('finished')}</span>` : ''}</b><small>${steps(l)}</small><svg class="go" viewBox="0 0 24 24" aria-hidden="true"><path d="M9 5l7 7-7 7"/></svg></button></li>`;
     const group = (place) => LESSONS.map((l, i) => (l.place === place ? item(l, i) : '')).join('');
-    dialog.innerHTML = `<div class="art">${squares(n, LESSONS.length)}<p>${n === LESSONS.length ? `You finished every lesson, and the square is complete.` : `Each lesson you finish adds a layer to the square: 1 tile, then 3, then 5. Exercise 4 on page 190 of the sample book asks you to prove that this always works.`}</p></div>
-      <div class="in"><h2 id="leh" tabindex="-1">Learn Fermat</h2>
-      <h3>Reader</h3><ul>${group('reader')}</ul>${LESSONS.some((l) => l.place === 'lab') ? `<h3>Lab</h3><ul>${group('lab')}</ul>` : ''}
-      <div class="end"><button class="ghost" data-l="close">Close</button>${next < 0 ? '' : `<button class="pri" data-l="${next}" style="margin-left:auto">${n ? 'Continue' : 'Start'}</button>`}</div></div>`;
+    dialog.innerHTML = `<div class="art">${squares(n, LESSONS.length)}<p>${n === LESSONS.length ? tr('You finished every lesson, and the square is complete.') : tr('Each lesson you finish adds a layer to the square: 1 tile, then 3, then 5. Exercise 4 on page 190 of the sample book asks you to prove that this always works.')}</p></div>
+      <div class="in"><h2 id="leh" tabindex="-1">${tr('Learn Fermat')}</h2>
+      <ul><li><button data-l="${TOUR}"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="10"/><path d="M10 8.500l5 3.500-5 3.500z"/></svg><b>${tr('Take the short tour')}</b><small>${steps(tour)}</small><svg class="go" viewBox="0 0 24 24" aria-hidden="true"><path d="M9 5l7 7-7 7"/></svg></button></li></ul>
+      <h3>${tr('Reader')}</h3><ul>${group('reader')}</ul>${LESSONS.some((l) => l.place === 'lab') ? `<h3>${tr('Lab')}</h3><ul>${group('lab')}</ul>` : ''}
+      <div class="end"><button class="ghost" data-l="close">${tr('Close')}</button>${next < 0 ? '' : `<button class="pri" data-l="${next}" style="margin-left:auto">${n ? tr('Continue') : tr('Start')}</button>`}</div></div>`;
     if (!dialog.open) dialog.showModal();
     q('h2', dialog).focus();
   }
@@ -246,8 +258,8 @@ const Tutorial = (() => {
     if (!b) return;
     if (b.dataset.l === 'close') Practice.close();
     else if (b.dataset.l === 'list') learn();
-    else show(+b.dataset.l, 0);
+    else show(b.dataset.l === TOUR ? TOUR : +b.dataset.l, 0);
   });
 
-  return { LESSONS, $, q, seen, pause, until, listen, learn, welcome, show };
+  return { LESSONS, $, q, seen, pause, until, listen, learn, show, addTour: (t) => (tour = t), startTour: () => show(TOUR, 0) };
 })();

@@ -24,10 +24,16 @@ const page = {
   Highlight: 'writable',
   Colors: 'writable',
   store: 'writable',
+  I18n: 'writable',
+  LANGUAGE: 'writable',
+  tr: 'writable',
+  Policy: 'writable',
+  Share: 'writable',
+  module: 'writable',
 };
 
 const LAB =
-  `App Auto Blocks CROSS Cases Chat Conf Doc Figs Files reopened Flab Shelf Pick Fit Formula Board Rows Marks Link Share Keypad HL BIN GRAPHS GREEK HOMEWORK IDEAS Keep Labs Matrix Model PAL Painter Proof SOLIDS Answer Scene
+  `App Auto Blocks CROSS Cases Chat Conf Doc Figs Files reopened Flab Shelf Pick Fit Formula Board Rows Marks Link Share Hello Keypad HL BIN GRAPHS GREEK HOMEWORK IDEAS Keep Labs Matrix Model PAL Painter Proof SOLIDS Answer Scene
   Tex TexDoc applyConf ask$ copy dirty draftLab $ drawEditor esc lab letter measure menu net onLook rich selected setConf show texHtml toast touch uid V3 under
   ticks clamp keyName`.split(/\s+/);
 
@@ -43,7 +49,7 @@ export default [
         {
           caughtErrors: 'none',
           varsIgnorePattern:
-            '^(AI|Colors|Equations|Figures|Gpu|Highlight|Lib|Local|Outline|Prompt|Settings|Theme|Look|Prefs|Keys|Win|markSettings|LabLink|Share|fade|store)$',
+            '^(AI|Colors|Equations|Figures|Gpu|Highlight|I18n|LANGUAGE|Lib|Local|Outline|Prompt|Settings|Theme|Look|Prefs|Keys|Win|markSettings|LabLink|Share|Hello|Policy|fade|store|tr)$',
         },
       ],
     },

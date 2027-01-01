@@ -8,7 +8,7 @@
   const { look, keys, saved, gpu } = Practice.start;
 
   /* ---- one book ---- */
-  const SAMPLE = 'Sample book';
+  const SAMPLE = tr('Sample book');
   const PLACE = 'Documents/Fermat';
   const book = { path: `${SAMPLE}/Discrete Mathematics.pdf`, name: 'Discrete Mathematics.pdf', size: Practice.start.size };
   let file;
@@ -37,14 +37,14 @@
       id: 'homework',
       folder: SAMPLE,
       title: 'Homework 1',
-      desc: 'Four problems about graphs, sums and solids, based on the sample book.',
+      desc: tr('Four problems about graphs, sums and solids, based on the sample book.'),
       doc: { kind: 'text', name: 'Homework 1', text: '', sample: true },
     }),
     lab({
       id: 'curves',
-      folder: 'Examples',
-      title: 'Curves and a vector field',
-      desc: 'A rose, a circle and the field that turns around the origin.',
+      folder: tr('Examples'),
+      title: tr('Curves and a vector field'),
+      desc: tr('A rose, a circle and the field that turns around the origin.'),
       updated: now - 1,
       cur: 0,
       items: [
@@ -54,7 +54,7 @@
           at: 0,
           models: [
             {
-              name: 'Rose',
+              name: tr('Rose'),
               view: '2d',
               vars: { a: slide(4, 0, 6, 0.1), k: slide(3, 1, 9, 1) },
               axes: { equal: true },
@@ -70,87 +70,92 @@
       ],
     }),
   ];
-  const labFolders = new Set([SAMPLE, 'Examples']);
+  const labFolders = new Set([SAMPLE, tr('Examples')]);
   const parts = new Map();
   const at = (id) => labs.find((l) => l.id === id);
 
   /* ---- the prepared answers ---- */
-  const NO_KEY =
-    'This is a prepared answer, because the tutorial runs without a key and sends nothing. Once you add a key in Settings, questions like this one get a real hint or explanation that fits your problem and your work.';
+  const NO_KEY = tr(
+    'This is a prepared answer, because the tutorial runs without a key and sends nothing. Once you add a key in Settings, questions like this one get a real hint or explanation that fits your problem and your work.',
+  );
   const CHAT = [
     [
-      /what does this picture show/i,
-      'It shows the curve $y = \\frac{6x}{4 + x}$ from problem 3 and the level line $y = c$. The slider $c$ moves the line up and down.\n\nWhere they cross, $x$ is the number of faces of a solid with $c$ triangles at each corner. Try $c = 3$, $4$ and $5$. What happens when $c$ gets close to $6$?',
+      [tr('What does this picture show?')],
+      tr(
+        'It shows the curve $y = \\frac{6x}{4 + x}$ from problem 3 and the level line $y = c$. The slider $c$ moves the line up and down.\n\nWhere they cross, $x$ is the number of faces of a solid with $c$ triangles at each corner. Try $c = 3$, $4$ and $5$. What happens when $c$ gets close to $6$?',
+      ),
     ],
     [
-      /what is this problem asking/i,
-      'You know how the number of triangles at a corner, $y$, depends on the number of faces, $x$. The problem gives you one of the two and asks for the other, so try putting the number that you know into the formula.',
+      [tr('What is this problem asking?')],
+      tr(
+        'You know how the number of triangles at a corner, $y$, depends on the number of faces, $x$. The problem gives you one of the two and asks for the other, so try putting the number that you know into the formula.',
+      ),
     ],
     [
-      /which concepts/i,
-      "You need two ideas: Euler's formula for solids, $v - e + f = 2$, and how to solve an equation with a fraction for $x$.",
+      [tr('Which concepts do I need?')],
+      tr("You need two ideas: Euler's formula for solids, $v - e + f = 2$, and how to solve an equation with a fraction for $x$."),
     ],
     [
-      /hint for (this|the next) step/i,
-      'Before the step from $n$ to $n + 1$, induction needs a place to start. What does the formula say for the smallest $n$?',
+      [tr('Give me a hint for this step'), 'hint for the next step'],
+      tr('Before the step from $n$ to $n + 1$, induction needs a place to start. What does the formula say for the smallest $n$?'),
     ],
     [
-      /what do you think of my plan|look at my plan/i,
-      'The plan can work. Say which case comes first, and where you use the formula for $n$ to get the one for $n + 1$.',
+      [tr('What should I try first?'), tr('Is this plan complete?')],
+      tr('The plan can work. Say which case comes first, and where you use the formula for $n$ to get the one for $n + 1$.'),
     ],
   ];
-  const PLAN = ['Say clearly where you use the formula for $n$.', 'Check your formula for $n = 1$ and $n = 2$.'];
+  const PLAN = [tr('Say clearly where you use the formula for $n$.'), tr('Check your formula for $n = 1$ and $n = 2$.')];
   const CHECK = {
     steps: [
       {
         verdict: 'gap',
         quote: 'Suppose the claim holds for some $n$.',
-        note: 'The first case is missing. Induction needs one case that is shown directly, here $n = 0$.',
+        note: tr('The first case is missing. Induction needs one case that is shown directly, here $n = 0$.'),
       },
-      { verdict: 'ok', quote: '2^{n+1} - 1 + 2^{n+1} = 2^{n+2} - 1', note: 'This step is right. Two copies of $2^{n+1}$ make $2^{n+2}$.' },
+      {
+        verdict: 'ok',
+        quote: '2^{n+1} - 1 + 2^{n+1} = 2^{n+2} - 1',
+        note: tr('This step is right. Two copies of $2^{n+1}$ make $2^{n+2}$.'),
+      },
     ],
   };
-  const FORMULA = `Draw a connected graph on paper so that no edges cross. Count three things: the vertices $v$, the edges $e$ and the faces $f$. The formula says that $v-e+f$ is always $2$.
-
-- **Connected** means you can get from any vertex to any other along the edges.
-- **Planar** means that it can be drawn without crossings.
-- The **faces** are the regions that the drawing cuts the paper into. The outside counts as one too.
-
-A triangle has $v=3$, $e=3$ and $f=2$, the inside and the outside, and $3-3+2=2$.`;
-  const EXAMPLE = `Take a square with one diagonal. It has $v=4$ vertices, $e=5$ edges and $f=3$ faces: two triangles and the outside.
-
-$$v-e+f=4-5+3=2.$$
-
-You can also use it backwards. A connected planar graph with $8$ vertices and $12$ edges must have $f=2-8+12=6$ faces. A cube is one example.`;
-  const FIGURE = `This is $K_4$: four vertices, with an edge between every two of them. In this drawing the two diagonals cross, so you can't count its faces yet.
-
-The drawing beside it shows the same graph with one diagonal moved to the outside. Nothing crosses there, so now you can count: $v=4$, $e=6$ and $f=4$. That fits Euler's formula, since $4-6+4=2$.`;
-  const SIMPLE = `Start with one dot. That is $1$ vertex, no edges and $1$ face, the whole paper: $1-0+1=2$.
-
-Now draw. Each new edge either leads to a new dot, or joins two old dots and cuts a face in two. Either way you add one edge and one other thing, so $v-e+f$ stays $2$.`;
+  const FORMULA = tr(
+    'Draw a connected graph on paper so that no edges cross. Count three things: the vertices $v$, the edges $e$ and the faces $f$. The formula says that $v-e+f$ is always $2$.\n\n- **Connected** means you can get from any vertex to any other along the edges.\n- **Planar** means that it can be drawn without crossings.\n- The **faces** are the regions that the drawing cuts the paper into. The outside counts as one too.\n\nA triangle has $v=3$, $e=3$ and $f=2$, the inside and the outside, and $3-3+2=2$.',
+  );
+  const EXAMPLE = tr(
+    'Take a square with one diagonal. It has $v=4$ vertices, $e=5$ edges and $f=3$ faces: two triangles and the outside.\n\n$$v-e+f=4-5+3=2.$$\n\nYou can also use it backwards. A connected planar graph with $8$ vertices and $12$ edges must have $f=2-8+12=6$ faces. A cube is one example.',
+  );
+  const FIGURE = tr(
+    "This is $K_4$: four vertices, with an edge between every two of them. In this drawing the two diagonals cross, so you can't count its faces yet.\n\nThe drawing beside it shows the same graph with one diagonal moved to the outside. Nothing crosses there, so now you can count: $v=4$, $e=6$ and $f=4$. That fits Euler's formula, since $4-6+4=2$.",
+  );
+  const SIMPLE = tr(
+    'Start with one dot. That is $1$ vertex, no edges and $1$ face, the whole paper: $1-0+1=2$.\n\nNow draw. Each new edge either leads to a new dot, or joins two old dots and cuts a face in two. Either way you add one edge and one other thing, so $v-e+f$ stays $2$.',
+  );
   /* in the Reader, by the question and the passage it is about */
   function aboutBook(messages) {
     const words = (m) => (typeof m === 'string' ? m : m.map((p) => p.text || '').join(' '));
-    const q = words(messages.at(-1).content);
-    if (/^Name this study note/.test(q)) return 'Euler’s formula for planar graphs';
+    /* without the rule about the language, which AI.ask puts first */
+    const q = words(messages.at(-1).content).replace(/^Language: .*\n\n/, '');
+    if (/Name this study note/.test(q)) return tr('Euler’s formula for planar graphs');
     const asked = q.slice(-400);
-    if (/more simply/i.test(asked)) return SIMPLE;
-    if (/an example/i.test(asked)) return EXAMPLE;
-    if (/explain this/i.test(asked)) return /planar graph with/i.test(q.slice(0, 900) + asked) ? FORMULA : FIGURE;
+    if (asked.includes(tr('Explain that more simply'))) return SIMPLE;
+    if ([tr('Provide an example'), tr('Give an example')].some((a) => asked.includes(a))) return EXAMPLE;
+    if (asked.includes(tr('Explain this'))) return /planar graph with/i.test(q.slice(0, 900) + asked) ? FORMULA : FIGURE;
     return NO_KEY;
   }
   /* in the Lab. Some of its questions ask for data */
   async function aboutLab(id, prompt, tools) {
     const said = prompt.slice(prompt.lastIndexOf('Student: '));
-    if (/^Write a title and a description/.test(prompt)) return '{"title":"My lab","desc":"A lab from the tutorial."}';
+    if (/Write a title and a description/.test(prompt))
+      return JSON.stringify({ title: tr('My lab'), desc: tr('A lab from the tutorial.') });
     if (/planning how to solve/.test(prompt)) return JSON.stringify(PLAN);
     if (/Check the student's written proof/.test(prompt)) return JSON.stringify(CHECK);
     if (/Give the student a hint for the next step/.test(prompt)) return CHAT[3][1];
     if (/show_model/.test(said) && tools.some((t) => t.name === 'show_model')) {
       await use(id, 'show_model', { model: HOMEWORK.problems[0].models[0] });
-      return 'This picture was prepared for the tutorial. Move the slider to add people. With a key, the Lab draws what you describe.';
+      return tr('This picture was prepared for the tutorial. Move the slider to add people. With a key, the Lab draws what you describe.');
     }
-    return CHAT.find(([ask]) => ask.test(said))?.[1] || NO_KEY;
+    return CHAT.find(([asked]) => asked.some((a) => said.includes(a)))?.[1] || NO_KEY;
   }
   let tell = () => {};
   const stopped = new Set();
@@ -279,10 +284,9 @@ Now draw. Each new edge either leads to a new dot, or joins two old dots and cut
     onCommand: Practice.onCommand,
     /* Learn Fermat, in the menu at the top right */
     learn: () => (globalThis.Tutorial ?? parent.Tutorial).learn(),
-    onLearned: nothing,
     /* nothing in the tutorial is counted */
     share: {
-      status: async () => ({ offered: false, role: '', subject: '' }),
+      status: async () => ({ offered: false, answered: true, role: '', subject: '', place: '' }),
       answer: closed,
       count: nothing,
       details: closed,

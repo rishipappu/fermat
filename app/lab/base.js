@@ -130,7 +130,7 @@ const Keep = {
     store.set('lab', Keep.all);
   },
 };
-const BIN = /Windows/.test(navigator.userAgent) ? 'Recycle Bin' : 'Trash';
+const BIN = /Windows/.test(navigator.userAgent) ? tr('Recycle Bin') : tr('Trash');
 /* saved labs. The main process keeps each one as a .flab file in the labs folder, and a lab's folder there in lab.folder */
 const Labs = (() => {
   const api = {
@@ -155,7 +155,7 @@ const Labs = (() => {
           good ??= { ...Flab.check(l), folder: l.folder, saved: true };
         } catch (e) {
           console.warn(e);
-          now.bad.push({ name: l.title || 'A lab', why: 'It is damaged.' });
+          now.bad.push({ name: l.title || tr('A lab'), why: tr('It is damaged.') });
           return [];
         }
         seen.set(text, good);
@@ -242,7 +242,7 @@ const Figs = (() => {
       mem.set(id, url);
       (lab.figs ??= []).push(id);
       if (!(await Files.set('img:' + id, Uint8Array.fromBase64(url.slice(url.indexOf(',') + 1)))))
-        toast('The figure is in your proof, but it could not be saved on this computer.');
+        toast(tr('The figure is in your proof, but it could not be saved on this computer.'));
       return id;
     },
     async load(l) {
@@ -371,13 +371,13 @@ const Conf = {
   },
 };
 const HL = {
-  yellow: ['Yellow', '255 221 0'],
-  green: ['Green', '105 218 85'],
-  blue: ['Blue', '80 180 255'],
-  pink: ['Pink', '255 115 175'],
-  sky: ['Blue, underlined (colorblind-friendly)', '86 180 233'],
-  amber: ['Orange, underlined (colorblind-friendly)', '255 170 0'],
-  bold: ['High-contrast yellow (colorblind-friendly)', '255 235 0'],
+  yellow: [tr('Yellow'), '255 221 0'],
+  green: [tr('Green'), '105 218 85'],
+  blue: [tr('Blue'), '80 180 255'],
+  pink: [tr('Pink'), '255 115 175'],
+  sky: [tr('Blue, underlined (colorblind-friendly)'), '86 180 233'],
+  amber: [tr('Orange, underlined (colorblind-friendly)'), '255 170 0'],
+  bold: [tr('High-contrast yellow (colorblind-friendly)'), '255 235 0'],
 };
 const PRESET = ['Fira Code', 'JetBrains Mono', 'Source Code Pro', 'IBM Plex Mono'],
   LOCAL = ['Consolas', 'Cascadia Code', 'Menlo', 'Monaco', 'SF Mono', 'Ubuntu Mono', 'Courier New'];
@@ -431,7 +431,7 @@ $('ffile').onchange = async () => {
     setConf({ mono: n, fonts: [...new Set([...Conf.fonts, n])] });
     drawEditor();
   } catch {
-    $('fnote').textContent = 'That file could not be read as a font.';
+    $('fnote').textContent = tr('That file could not be read as a font.');
   }
 };
 
@@ -441,11 +441,11 @@ function drawEditor() {
     l
       .map(
         (f) =>
-          `<option value="${esc(f)}" ${f === Conf.mono ? 'selected' : ''}>${esc(f === 'Fira Code' ? 'Fira Code (default)' : f === 'ui-monospace' ? 'System mono' : f)}</option>`,
+          `<option value="${esc(f)}" ${f === Conf.mono ? 'selected' : ''}>${esc(f === 'Fira Code' ? tr('Fira Code (default)') : f === 'ui-monospace' ? tr('System mono') : f)}</option>`,
       )
       .join('');
   $('mf').innerHTML =
-    `<optgroup label="Included">${opt(PRESET)}</optgroup><optgroup label="On this computer">${opt([...LOCAL.filter(hasFont), 'ui-monospace'])}</optgroup>${Conf.fonts.length ? `<optgroup label="Uploaded">${opt(Conf.fonts)}</optgroup>` : ''}`;
+    `<optgroup label="${tr('Included')}">${opt(PRESET)}</optgroup><optgroup label="${tr('On this computer')}">${opt([...LOCAL.filter(hasFont), 'ui-monospace'])}</optgroup>${Conf.fonts.length ? `<optgroup label="${tr('Uploaded')}">${opt(Conf.fonts)}</optgroup>` : ''}`;
   $('ms').value = Conf.msize;
   $('ln0').checked = Conf.nums;
 }
@@ -464,7 +464,7 @@ $('th').onclick = () => Theme.set(Theme.now() === 'dark' ? 'light' : 'dark');
 function net() {
   const on = navigator.onLine;
   document.documentElement.classList.toggle('offline', !on);
-  Topbar.net(on ? 'Online' : 'Offline', on ? '' : 'Your work still saves');
+  Topbar.net(on ? tr('Online') : tr('Offline'), on ? '' : tr('Your work still saves'));
 }
 addEventListener('online', net);
 addEventListener('offline', net);

@@ -1130,8 +1130,8 @@ class Scene {
       n = clamp(Math.round(this.val(l.n, 4)), 1, 10),
       all = tilings(n);
     const groups = [
-      ['|', 'Last column is one upright domino'],
-      ['=', 'Last two columns are flat dominoes'],
+      ['|', tr('Last column is one upright domino')],
+      ['=', tr('Last two columns are flat dominoes')],
     ]
       .map(([c, s]) => [s, all.filter((t) => t.endsWith(c)), c])
       .filter((x) => x[1].length);

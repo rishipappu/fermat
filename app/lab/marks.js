@@ -98,7 +98,7 @@ const Marks = (() => {
     mine()
       .map(
         (c) =>
-          `<button class="dot" data-c="${c}" style="--c:${shade(c)}" aria-label="Highlight in ${HL[c][0].toLowerCase()}" title="${esc(HL[c][0])}" aria-pressed="${c === on}"></button>`,
+          `<button class="dot" data-c="${c}" style="--c:${shade(c)}" aria-label="${esc(tr('Highlight: {color}', { color: HL[c][0] }))}" title="${esc(HL[c][0])}" aria-pressed="${c === on}"></button>`,
       )
       .join('');
   const place = (el, r) => {
@@ -110,7 +110,7 @@ const Marks = (() => {
     passage = text;
     held = places();
     if (!held.length) return;
-    near.innerHTML = `${dots()}<span></span><button data-w="ask">Ask about this</button><button data-w="see">Visualize this</button><button data-w="book">Find in a textbook</button>`;
+    near.innerHTML = `${dots()}<span></span><button data-w="ask">${tr('Ask about this')}</button><button data-w="see">${tr('Visualize this')}</button><button data-w="book">${tr('Find in a textbook')}</button>`;
     near.hidden = false;
     place(near, getSelection().getRangeAt(0).getBoundingClientRect());
   }
@@ -143,7 +143,7 @@ const Marks = (() => {
   }
   function open(h, at) {
     on = h;
-    pop.innerHTML = `<div>${dots(h.c)}</div><button data-w="ask">Ask about this</button><button data-w="see">Visualize this</button><button data-w="book">Find in a textbook</button><button data-w="rm">Remove highlight</button>`;
+    pop.innerHTML = `<div>${dots(h.c)}</div><button data-w="ask">${tr('Ask about this')}</button><button data-w="see">${tr('Visualize this')}</button><button data-w="book">${tr('Find in a textbook')}</button><button data-w="rm">${tr('Remove highlight')}</button>`;
     pop.showPopover();
     place(pop, at);
   }
@@ -161,7 +161,7 @@ const Marks = (() => {
     l.splice(k, 1);
     paint();
     touch();
-    toast('Removed the highlight', () => {
+    toast(tr('Removed the highlight'), () => {
       l.splice(k, 0, h);
       paint();
       touch();
@@ -198,7 +198,7 @@ const Marks = (() => {
   }
   function move(d) {
     if (hits.length) ((now = (now + d + hits.length) % hits.length), go(hits[now]));
-    $('dfn').textContent = !field.value.trim() ? '' : hits.length ? `${now + 1} of ${hits.length}` : 'No matches';
+    $('dfn').textContent = !field.value.trim() ? '' : hits.length ? tr('{n} of {all}', { n: now + 1, all: hits.length }) : tr('No matches');
     paint();
   }
   function find(yes = true) {

@@ -73,7 +73,7 @@ const Proof = (() => {
   }
 
   /* ---- the finished page ---- */
-  const title = () => [lab.title || lab.doc?.name, on?.prob].filter(Boolean).join(', ') || 'Proof';
+  const title = () => [lab.title || lab.doc?.name, on?.prob].filter(Boolean).join(', ') || tr('Proof');
   /* the page has the title that the exported file gets */
   function page(src) {
     const r = TexDoc.render(src);
@@ -85,7 +85,7 @@ const Proof = (() => {
     const top = pv.scrollTop,
       empty = !on.proof.trim(),
       r = (drawn = page(on.proof));
-    pv.firstElementChild.innerHTML = empty ? '<p class="soft">Your proof appears here as you write it.</p>' : r.html;
+    pv.firstElementChild.innerHTML = empty ? `<p class="soft">${tr('Your proof appears here as you write it.')}</p>` : r.html;
     /* a long equation gets smaller before it has to scroll */
     for (const e of pv.querySelectorAll('.katex-display'))
       if (e.scrollWidth > e.clientWidth + 1 && e.clientWidth) e.style.fontSize = Math.max(0.62, (e.clientWidth - 2) / e.scrollWidth) + 'em';
@@ -98,9 +98,9 @@ const Proof = (() => {
     const n = r.errors.length,
       b = $('verr');
     b.hidden = !n;
-    b.textContent = n === 1 ? '1 LaTeX error' : `${n} LaTeX errors`;
+    b.textContent = tr.n('{n} LaTeX error', '{n} LaTeX errors', n);
     $('verrs').innerHTML = r.errors
-      .map((e) => `<li><button data-line="${e.line}"><b>Line ${e.line}</b> ${esc(e.text)}.</button></li>`)
+      .map((e) => `<li><button data-line="${e.line}"><b>${tr('Line {n}', { n: e.line })}</b> ${esc(e.text)}.</button></li>`)
       .join('');
     if (!n) shut();
   }
@@ -559,7 +559,7 @@ const Proof = (() => {
     try {
       await figure(await Figs.read(f));
     } catch {
-      toast('That picture could not be read. Use a PNG, JPEG, GIF, WebP or SVG file.');
+      toast(tr('That picture could not be read. Use a PNG, JPEG, GIF, WebP or SVG file.'));
     }
   };
   $('pfile').onchange = () => {
@@ -572,20 +572,20 @@ const Proof = (() => {
       (i.models || [])
         .filter((m) => m.exprs?.length || m.layers?.length)
         .map((m) => [
-          `Figure from “${m.name === 'Blank' ? (i.prob ? `Model, ${i.prob}` : 'your model') : m.name}”`,
+          tr('Figure from “{name}”', { name: m.name === 'Blank' ? i.prob || tr('My graph') : m.name }),
           () => figure(Model.picture(m), m.name === 'Blank' ? '' : m.name),
         ]),
     );
-  const figureMenu = () => menu($('ib'), [['Figure from a file', () => $('pfile').click()], ...pictures()]);
+  const figureMenu = () => menu($('ib'), [[tr('Figure from a file'), () => $('pfile').click()], ...pictures()]);
   $('ib').onclick = () =>
     menu($('ib'), [
-      ['Equation on its own line', () => block('\\[\n  \n\\]', 5)],
-      ['Aligned equations', () => envs('align*', '  ')],
-      ['Heading', () => block('\\section*{}', 10)],
-      ['Table', table],
-      ['Figure from a file', () => $('pfile').click()],
+      [tr('Equation on its own line'), () => block('\\[\n  \n\\]', 5)],
+      [tr('Aligned equations'), () => envs('align*', '  ')],
+      [tr('Heading'), () => block('\\section*{}', 10)],
+      [tr('Table'), table],
+      [tr('Figure from a file'), () => $('pfile').click()],
       ...pictures(),
-      ...['Theorem', 'Lemma', 'Claim', 'Definition', 'Proof'].map((n) => [n, () => envs(n.toLowerCase())]),
+      ...[tr('Theorem'), tr('Lemma'), tr('Claim'), tr('Definition'), tr('Proof')].map((n) => [tr(n), () => envs(n.toLowerCase())]),
     ]);
   t.addEventListener('paste', (e) => {
     const f = [...e.clipboardData.files].find((x) => /^image\//.test(x.type));
@@ -599,12 +599,12 @@ const Proof = (() => {
     });
 
   /* ---- the proof assistant, inside the editor ---- */
-  const said = { ok: 'Holds', gap: 'Gap', wrong: 'Wrong' };
+  const said = { ok: tr('Holds'), gap: tr('Gap'), wrong: tr('Wrong') };
   function openPanel(yes) {
     Keep.set('panel', yes);
     $('pa').classList.toggle('shut', !yes);
     $('pax').ariaExpanded = String(yes);
-    $('pax').title = $('pax').ariaLabel = yes ? 'Hide the proof assistant' : 'Show the proof assistant';
+    $('pax').title = $('pax').ariaLabel = yes ? tr('Hide the proof assistant') : tr('Show the proof assistant');
   }
   function panel(lit = -1) {
     if (!on) return;
@@ -612,14 +612,14 @@ const Proof = (() => {
       h = on.hint,
       l = ideas();
     for (const [id, k, w] of [
-      ['pah', 'hint', 'Thinking…'],
-      ['pac', 'check', 'Checking…'],
+      ['pah', 'hint', tr('Thinking…')],
+      ['pac', 'check', tr('Checking…')],
     ])
       (($(id).disabled = !!busy), ($(id).textContent = busy === k ? w : $(id).dataset.t));
     $('pab').innerHTML =
-      `${h ? `<div class="hint"><button class="ib" data-d="unhint" aria-label="Remove the hint" title="Remove">${CROSS}</button>${h.err ? `<p class="err">${esc(h.err)}</p>` : `<b>Hint</b>${rich(h.text)}`}</div>` : ''}
-      ${c ? `<h3>Check<button class="lk" data-d="uncheck">Clear</button></h3>${c.of !== on.proof ? '<p>You have changed the proof since this check.</p>' : ''}<ul class="chk">${c.steps.map((s, k) => `<li class="${s.verdict} ${k === lit ? 'glow' : ''}"><button data-step="${k}"><b>${said[s.verdict]}</b>${rich(s.note, true)}</button></li>`).join('')}</ul>` : ''}
-      ${l.length ? `<h3>May help here</h3><ul class="ideas">${l.map((x) => `<li><b>${rich(x.n, true)}</b><button class="lk" data-idea="${x.i}" aria-label="Insert ${esc(x.n)}">Insert</button><span>${rich(x.s, true)}</span></li>`).join('')}</ul>` : h || c ? '' : '<p>Ask for a hint, or have your proof checked. Theorems that fit appear here as you write.</p>'}`;
+      `${h ? `<div class="hint"><button class="ib" data-d="unhint" aria-label="${tr('Remove the hint')}" title="${tr('Remove')}">${CROSS}</button>${h.err ? `<p class="err">${esc(h.err)}</p>` : `${tr('<b>Hint</b>{text}', { text: rich(h.text) })}`}</div>` : ''}
+      ${c ? `<h3>${tr('Check')}<button class="lk" data-d="uncheck">${tr('Clear')}</button></h3>${c.of !== on.proof ? `<p>${tr('You have changed the proof since this check.')}</p>` : ''}<ul class="chk">${c.steps.map((s, k) => `<li class="${s.verdict} ${k === lit ? 'glow' : ''}"><button data-step="${k}"><b>${said[s.verdict]}</b>${rich(s.note, true)}</button></li>`).join('')}</ul>` : ''}
+      ${l.length ? `<h3>${tr('May help here')}</h3><ul class="ideas">${l.map((x) => `<li><b>${rich(x.n, true)}</b><button class="lk" data-idea="${x.i}" aria-label="${tr('Insert {n}', { n: esc(x.n) })}">${tr('Insert')}</button><span>${rich(x.s, true)}</span></li>`).join('')}</ul>` : h || c ? '' : `<p>${tr('Ask for a hint, or have your proof checked. Theorems that fit appear here as you write.')}</p>`}`;
     if (lit >= 0) $('pab').querySelector('.glow')?.scrollIntoView({ block: 'nearest' });
   }
   $('pax').onclick = () => openPanel($('pa').classList.contains('shut'));
@@ -652,12 +652,12 @@ const Proof = (() => {
       d = b?.dataset;
     if (!d) return;
     if (d.idea) {
-      const [n, s] = IDEAS[d.idea];
+      const [n, s] = IDEAS[d.idea].slice(0, 2).map((x) => tr(x));
       block(TexDoc.fromMd(`**${n.replace(/\$/g, '')}.** ${s}`));
     }
     if (d.step) {
       const p = place(on.check.steps[d.step].quote);
-      p ? go(lineAt(p[0]), p) : toast('That passage has changed since the check.');
+      p ? go(lineAt(p[0]), p) : toast(tr('That passage has changed since the check.'));
     }
     if (d.d === 'uncheck') ((on.check = null), panel(), paint(), touch());
     if (d.d === 'unhint') (delete on.hint, panel(), touch());
@@ -755,16 +755,16 @@ const Proof = (() => {
     }
   }
   async function save(kind) {
-    if (!on.proof.trim()) return toast('Write something first.');
+    if (!on.proof.trim()) return toast(tr('Write something first.'));
     const name = (
       title()
         .replace(/[^\p{L}\p{N} _-]+/gu, '')
-        .trim() || 'Proof'
+        .trim() || tr('Proof')
     ).slice(0, 60);
     try {
       if (kind === 'copy') {
         await navigator.clipboard.writeText(TexDoc.file(on.proof, title()));
-        return toast('Copied the LaTeX file.');
+        return toast(tr('Copied the LaTeX file.'));
       }
       const figs = figFiles(on.proof),
         tex = TexDoc.file(on.proof, title());
@@ -774,28 +774,33 @@ const Proof = (() => {
           : figs.length
             ? await Fermat.saveFile(`${name}.zip`, await zip([[name + '.tex', tex], ...figs]))
             : await Fermat.saveFile(`${name}.tex`, new TextEncoder().encode(tex));
-      if (saved) toast(`Saved as ${saved}.`);
+      if (saved) toast(tr('Saved as {saved}.', { saved }));
     } catch (e) {
       console.error(e);
-      toast('The file could not be saved. It may be open in another program.');
+      toast(tr('The file could not be saved. It may be open in another program.'));
     }
   }
   $('exb').onclick = () =>
     menu($('exb'), [
       ['PDF', () => save('pdf')],
-      [figFiles(on.proof).length ? 'LaTeX file with its figures (.zip)' : 'LaTeX file (.tex)', () => save('tex')],
-      ['Copy LaTeX', () => save('copy')],
+      [figFiles(on.proof).length ? tr('LaTeX file with its figures (.zip)') : tr('LaTeX file (.tex)'), () => save('tex')],
+      [tr('Copy LaTeX'), () => save('copy')],
     ]);
 
   /* ---- ideas that fit what is being written ---- */
+  /* the start of each long word in the name of an idea, for proofs that are not in English */
+  const stems = (name) =>
+    LANGUAGE === 'en'
+      ? []
+      : (tr(name).match(LANGUAGE === 'zh-CN' ? /^\p{Script=Han}{2,3}/gu : /\p{L}{7,}/gu) || []).map((w) => w.slice(0, 7));
   function ideas() {
     const here = stage().now,
       all = on?.proof || '',
       prob = App.problem(on) ? Doc.text(on.p) : '';
     return IDEAS.map(([n, s, re], i) => {
-      const g = new RegExp(re.source, 'gi'),
+      const g = new RegExp([re.source, ...stems(n)].join('|'), 'gi'),
         k = (x, w) => Math.min(3, (x.match(g) || []).length) * w;
-      return { n, s, i, score: k(here, 4) + k(all, 1.5) + k(prob, 1.2) };
+      return { n: tr(n), s: tr(s), i, score: k(here, 4) + k(all, 1.5) + k(prob, 1.2) };
     })
       .filter((x) => x.score > 0)
       .sort((a, b) => b.score - a.score)
